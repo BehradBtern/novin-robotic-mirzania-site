@@ -86,12 +86,14 @@ window.SITE_CONTENT = {
   /* The closing gallery: real competition photographs, each with its outlet.
      Same coverage that supplies the award frames above. */
   gallery: [
+    { src: "assets/gallery/g1.jpg", credit: "Jamaran (IRNA)", caption: "Iran and Malaysia squad with the flags, IRC 2019" }  ,
+    { src: "assets/gallery/g2.jpg", credit: "Young Journalists Club", caption: "Team with the robot, Beijing 2023" }  ,
     { src: "assets/gallery/i01.jpg", credit: "Instagram @robotic_mirzania", caption: "Student beside the Iran flags" }  ,
-    { src: "assets/gallery/i03.jpg", credit: "Instagram @robotic_mirzania", caption: "Portrait of a team member" }  ,
     { src: "assets/gallery/i04.jpg", credit: "Instagram @robotic_mirzania", caption: "Two students at the bench" }  ,
-    { src: "assets/gallery/g1.jpg", credit: "Jamaran (IRNA)", caption: "Iran and Malaysia flags, IRC 2019" }  ,
-    { src: "assets/gallery/g2.jpg", credit: "Young Journalists Club", caption: "Team and robots, Beijing 2023" }  ,
-    { src: "assets/gallery/g8.jpg", credit: "Sinapress", caption: "Champion with the flag, 2025" }
+    { src: "assets/gallery/g4.jpg", credit: "Sinapress", caption: "Asia-Pacific squad with medals, 2025" }  ,
+    { src: "assets/gallery/g8.jpg", credit: "Sinapress", caption: "Champions with the flag, 2025" }  ,
+    { src: "assets/gallery/g5.jpg", credit: "Mehr News Agency", caption: "ROBO OBSTACLE RACE delegation, APRC 2026" }  ,
+    { src: "assets/gallery/g7.jpg", credit: "Mehr News Agency", caption: "Drone Aerial Combat trio, APRC 2026" }
   ],
   places: {
     kicker: "International places",

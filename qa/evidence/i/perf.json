@@ -24,25 +24,27 @@
       "http://localhost:8123/assets/photos/event-3.jpg",
       "http://localhost:8123/assets/photos/event-4.jpg",
       "http://localhost:8123/assets/photos/event-5.jpg",
-      "http://localhost:8123/assets/gallery/i01.jpg",
-      "http://localhost:8123/assets/gallery/i03.jpg",
-      "http://localhost:8123/assets/gallery/i04.jpg",
       "http://localhost:8123/assets/gallery/g1.jpg",
       "http://localhost:8123/assets/gallery/g2.jpg",
-      "http://localhost:8123/assets/gallery/g8.jpg"
+      "http://localhost:8123/assets/gallery/i01.jpg",
+      "http://localhost:8123/assets/gallery/i04.jpg",
+      "http://localhost:8123/assets/gallery/g4.jpg",
+      "http://localhost:8123/assets/gallery/g8.jpg",
+      "http://localhost:8123/assets/gallery/g5.jpg",
+      "http://localhost:8123/assets/gallery/g7.jpg"
     ]
   },
   "pageData": {
     "cls": 0,
-    "resources": 25,
-    "transfer": 806265,
+    "resources": 27,
+    "transfer": 996066,
     "hosts": {
-      "localhost:8123": 25
+      "localhost:8123": 27
     }
   },
   "frames": {
     "n": 372,
     "median": 6.900000000000091,
-    "p95": 7.099999999999909
+    "p95": 7
   }
 }
