@@ -577,7 +577,11 @@ a:hover { color: var(--ink-1); }
   pointer-events: none;
 }
 .hero__side--left { left: clamp(24px, 9vw, 140px); width: min(340px, 27vw); }
-.hero__side--right { right: clamp(16px, 6vw, 96px); text-align: right; }
+.hero__side--right {
+  right: clamp(16px, 6vw, 96px);
+  width: min(340px, 27vw);
+  text-align: left;
+}
 
 /* ---------- binary rain (matrix) for the founder-text phase; morphs in/out ---------- */
 .hero__matrix {
@@ -628,6 +632,13 @@ a:hover { color: var(--ink-1); }
 .hero__side--left .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
 .hero__side--left .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
 .hero__side--left .hero__side-body { font-size: 1.05rem; }
+
+/* the right column now carries a long-form passage about the competition
+   countries, so it takes the founder column's measure and type scale; a
+   ragged-right paragraph at 14px on the right edge was unreadable. */
+.hero__side--right .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
+.hero__side--right .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
+.hero__side--right .hero__side-body { font-size: 1.05rem; }
 
 /* =========================================================================
    INTERNATIONAL PLACES — mirrored staircase overlay while the mark grows big

@@ -55,9 +55,9 @@ window.SITE_CONTENT = {
       body: "Hadis Mirzania is the founder and head coach of Iran’s National Student Robotics Team. Originally from Bijar, Kurdistan Province, and now based in Tehran, she has successfully brought students from both Kurdistan and Tehran to national and international stages. For seven consecutive years, she has helped school-aged students achieve podium finishes in international robotics competitions, while also serving as a referee in university-level competitions across Iran. She is also the founder of her own institute, Novin Robotic Mirzania, which provides robotics classes for students of all ages. More recently, the institute has expanded its reach around the globe through online classes powered by Google Meet. Her journey from Bijar to international robotics stages is a testament to the idea that where you come from does not have to determine where you can go—hard work, passion, and dedication can open doors anywhere."
     },
     right: {
-      kicker: "Who we serve",
-      title: "Research habits that hold up outside the lab",
-      body: "Our projects serve learners, researchers, and partners. We test ideas with real materials and machines, compare results, and welcome collaboration on problems worth solving together."
+      kicker: "Where we compete",
+      title: "Five countries, one set of habits",
+      body: "Since 2019 our students have packed their robots for India, Malaysia, Turkey, the United Kingdom, and the United States, and each country has asked something different of them. A third place in India in 2019 taught us how much of a competition is decided before the first match is played. A second place in Malaysia in 2022 showed how fast a repaired joint has to become a reliable one. Turkey in 2023 brought our first international title, and with it the discovery that a winning design still has to survive a second day of judging. The United Kingdom in 2025 and the United States in 2026 ended in second places and in a clearer understanding of what distance does to a machine: crates, customs, voltage, and a timetable that leaves no room for improvisation. The students carry the same things every time: a notebook, a spare set of parts, and the habit of testing before believing. Five countries, five podiums, one method."
     }
   },
 

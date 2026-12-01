@@ -37,14 +37,14 @@
   "pageData": {
     "cls": 0,
     "resources": 27,
-    "transfer": 996066,
+    "transfer": 997304,
     "hosts": {
       "localhost:8123": 27
     }
   },
   "frames": {
-    "n": 372,
+    "n": 373,
     "median": 6.900000000000091,
-    "p95": 7
+    "p95": 7.099999999999909
   }
 }
