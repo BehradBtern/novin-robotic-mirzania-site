@@ -414,7 +414,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           const ogCount = document.querySelectorAll('#hero-mark-og, .hero__mark--og').length;
           const mw = document.getElementById('hero-matrix');
           const band = document.querySelectorAll('#hero-diagram, .hero__diagram, [id^="diagram-"]').length;
-          return { ogCount, band, mtx0: mw ? +getComputedStyle(mw).opacity : -1, ff: b ? getComputedStyle(b).fontFamily : '', fontOk: document.fonts.check('16px "Cormorant Garamond"') };
+          /* SF Pro Display where the OS ships it, Inter as the webfont stand-in.
+             The check fails if a serif or a monospace is still in play. */
+          const ff = b ? getComputedStyle(b).fontFamily : '';
+          const sansStack = /SF Pro Display/i.test(ff) && !/Cormorant|Georgia|Times/i.test(ff);
+          let fontOk = sansStack && document.fonts.check('16px Inter');
+          if (!document.fonts.check('16px Inter')) { await document.fonts.load('16px Inter'); fontOk = sansStack && document.fonts.check('16px Inter'); }
+          return { ogCount, band, mtx0: mw ? +getComputedStyle(mw).opacity : -1, ff, sansStack, fontOk };
         });
         const mcx = stt.markbox.x + stt.markbox.w / 2;
         const mcy = stt.markbox.y + stt.markbox.h / 2;
@@ -425,7 +431,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         const noOverlap = w > 640
           ? (o.sl.r + 8 <= mcx - rMark) && (o.sr.x - 8 >= mcx + rMark)
           : (o.sl.b + 4 <= mcy - rMark) && (o.sr.y - 4 >= mcy + rMark);
-        const ok = centered && visible && noOverlap && noGhost && o.titleL > 5 && o.titleR > 5 && ffq.ogCount === 0 && /Cormorant/i.test(ffq.ff) && ffq.fontOk === true && ffq.band === 0 && ffq.mtx0 >= 0.9;
+        const ok = centered && visible && noOverlap && noGhost && o.titleL > 5 && o.titleR > 5 && ffq.ogCount === 0 && ffq.sansStack === true && ffq.fontOk === true && ffq.band === 0 && ffq.mtx0 >= 0.9;
         rows.push({ vp: w + 'x' + h, centered, visible, noGhost, noOverlap, ogCount: ffq.ogCount, band: ffq.band, mtx0: ffq.mtx0, ff: ffq.ff.slice(0, 42), fontOk: ffq.fontOk, mcx: +mcx.toFixed(1), mcy: +mcy.toFixed(1), rMark: +rMark.toFixed(1), ok });
         await shot(pg, 'b/sidetext-' + w + 'x' + h + '.png');
         await pg.close();
@@ -436,7 +442,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg2.close();
       }
       writeJson(evPath('b', 'sidecopy-audit.json'), rows);
-      add('c', 'side copy: serif type beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; Cormorant Garamond active; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
+      add('c', 'side copy: SF/Inter type beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; SF Pro Display stack active with Inter loaded; no serif; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
     }
 
     // hero end state: mark docked just above the bottom edge, upright

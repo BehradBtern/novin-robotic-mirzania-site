@@ -12,7 +12,6 @@
       "http://localhost:8123/assets/js/main.js",
       "http://localhost:8123/assets/logo/logo-mark.svg",
       "http://localhost:8123/assets/js/gate.js",
-      "http://localhost:8123/assets/fonts/cormorant-garamond-latin.woff2",
       "http://localhost:8123/assets/logo/logo-wordmark.svg",
       "http://localhost:8123/assets/flags/Flag_of_India.svg",
       "http://localhost:8123/assets/flags/Flag_of_Malaysia.svg",
@@ -36,15 +35,15 @@
   },
   "pageData": {
     "cls": 0,
-    "resources": 27,
-    "transfer": 997304,
+    "resources": 26,
+    "transfer": 959929,
     "hosts": {
-      "localhost:8123": 27
+      "localhost:8123": 26
     }
   },
   "frames": {
-    "n": 373,
+    "n": 370,
     "median": 6.900000000000091,
-    "p95": 7.099999999999909
+    "p95": 7.199999999999818
   }
 }

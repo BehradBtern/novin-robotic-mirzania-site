@@ -1,12 +1,15 @@
 /* =========================================================================
    Site stylesheet — logo stage + footer.
-   Design tokens are defined once in /* ---------- Cormorant Garamond (latin, variable) for content texts ---------- */
+   Design tokens are defined once in /* ---------- type: SF Pro Display via the system, Inter elsewhere ---------- */
+/* Inter (SIL OFL) is the cross-platform stand-in for SF Pro: Apple devices get
+   the real SF Pro Display through the system stack, everything else gets Inter,
+   which shares its proportions instead of falling back to Segoe/Roboto. */
 @font-face {
-  font-family: "Cormorant Garamond";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 300 700;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("../fonts/cormorant-garamond-latin.woff2") format("woff2");
+  src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
 :root; main.js also applies the values
@@ -463,9 +466,12 @@ a:hover { color: var(--ink-1); }
   --accent-active: #3FA6AE;
   --focus: #7AD3D9;
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  /* One family across the site: SF Pro Display where the operating system has it
+     (macOS, iOS, iPadOS), Inter everywhere else. No monospace, no serif fallback. */
+  --font-sf: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-sf);
+  --font-mono: var(--font-sf);
+  --font-serif: var(--font-sf);
 
   --content: min(1180px, 100% - 2 * clamp(20px, 5vw, 64px));
   --gutter: clamp(16px, 2.5vw, 32px);
@@ -615,9 +621,13 @@ a:hover { color: var(--ink-1); }
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--ink-2);
+  /* the sans sits optically larger than the serif it replaced, so the long
+     columns run slightly shorter to keep the same column height */
+  font-size: 0.9375rem;
+  line-height: 1.56;
 }
 
-/* content texts render in the supplied serif (Cormorant Garamond) */
+/* content texts use the same SF/Inter stack as the interface */
 .hero__side-title,
 .hero__side-body,
 .footer__blurb {
@@ -628,17 +638,17 @@ a:hover { color: var(--ink-1); }
   font-weight: 500;
 }
 
-/* founder column: 20% larger type, tucked a little closer to the mark */
+/* founder column: larger type, tucked a little closer to the mark */
 .hero__side--left .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
 .hero__side--left .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--left .hero__side-body { font-size: 1.05rem; }
+.hero__side--left .hero__side-body { font-size: 1.0625rem; line-height: 1.54; }
 
 /* the right column now carries a long-form passage about the competition
    countries, so it takes the founder column's measure and type scale; a
    ragged-right paragraph at 14px on the right edge was unreadable. */
 .hero__side--right .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
 .hero__side--right .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--right .hero__side-body { font-size: 1.05rem; }
+.hero__side--right .hero__side-body { font-size: 1.0625rem; line-height: 1.54; }
 
 /* =========================================================================
    INTERNATIONAL PLACES — mirrored staircase overlay while the mark grows big

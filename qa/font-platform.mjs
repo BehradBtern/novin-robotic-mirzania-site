@@ -1,0 +1,18 @@
+﻿import puppeteer from "puppeteer-core";
+import { CHROME } from "./lib.mjs";
+const b = await puppeteer.launch({ executablePath: CHROME, headless: true, args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"] });
+const pg = await b.newPage(); await pg.setViewport({ width: 1440, height: 900 });
+const woff = [];
+pg.on("response", r => { if (r.url().includes(".woff2")) woff.push([r.status(), r.url().split("/").pop()]); });
+await pg.goto("http://localhost:8080/?qa=0.47", { waitUntil:"networkidle0", timeout: 60000 });
+await pg.waitForFunction('document.documentElement.dataset.ready === "true"', { timeout: 25000 });
+const forced = await pg.evaluate(async () => { await document.fonts.load('16px Inter'); await document.fonts.ready; return { check: document.fonts.check('16px Inter'), states: [...document.fonts].map(f => f.family+":"+f.status) }; });
+const cdp = await pg.target().createCDPSession();
+await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
+const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: ".hero__side-title" });
+const fonts = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+console.log("FORCED", JSON.stringify(forced));
+console.log("PLATFORM FONT", JSON.stringify(fonts.fonts));
+console.log("WOFF", JSON.stringify(woff));
+await b.close();
