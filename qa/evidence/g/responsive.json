@@ -2,16 +2,18 @@
   {
     "vp": "360x740",
     "ok": true,
-    "gated": true,
-    "noticeShown": true,
-    "overflow@gate": 0
+    "mobile": "1",
+    "hero": "none",
+    "phone-page": "block",
+    "overflow@phone": 0
   },
   {
     "vp": "810x1080",
     "ok": true,
-    "gated": true,
-    "noticeShown": true,
-    "overflow@gate": 0
+    "mobile": "1",
+    "hero": "none",
+    "phone-page": "block",
+    "overflow@phone": 0
   },
   {
     "vp": "1024x768",

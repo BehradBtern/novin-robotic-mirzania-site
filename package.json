@@ -5,6 +5,7 @@
   "description": "Static one-page site with a four-stage scroll-linked logo choreography for Novin Robotic Mirzania.",
   "scripts": {
     "dev": "node server.js",
-    "qa": "node qa/run-qa.mjs"
+    "qa": "node qa/run-qa.mjs",
+    "qa:mobile": "node qa/mobile-check.mjs"
   }
 }

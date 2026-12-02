@@ -1,0 +1,70 @@
+[
+  {
+    "vp": "1440x900",
+    "qa": 0,
+    "mobile": "",
+    "h1": [
+      "Novin Robotic Mirzania"
+    ],
+    "mobilePage": "none",
+    "heroDisplay": "block",
+    "state": {
+      "p": 0,
+      "spin": 0,
+      "sF": 1
+    },
+    "overflow": 0,
+    "ok": true
+  },
+  {
+    "vp": "1440x900",
+    "qa": 0.5,
+    "mobile": "",
+    "h1": [
+      "Novin Robotic Mirzania"
+    ],
+    "mobilePage": "none",
+    "heroDisplay": "block",
+    "state": {
+      "p": 0.5,
+      "spin": 180,
+      "sF": 0.782
+    },
+    "overflow": 0,
+    "ok": true
+  },
+  {
+    "vp": "1920x1080",
+    "qa": 0.84,
+    "mobile": "",
+    "h1": [
+      "Novin Robotic Mirzania"
+    ],
+    "mobilePage": "none",
+    "heroDisplay": "block",
+    "state": {
+      "p": 0.84,
+      "spin": 360,
+      "sF": 1.539
+    },
+    "overflow": 0,
+    "ok": true
+  },
+  {
+    "vp": "1280x800",
+    "qa": 1,
+    "mobile": "",
+    "h1": [
+      "Novin Robotic Mirzania"
+    ],
+    "mobilePage": "none",
+    "heroDisplay": "block",
+    "state": {
+      "p": 1,
+      "spin": 360,
+      "sF": 0.533
+    },
+    "overflow": 0,
+    "ok": true
+  }
+]

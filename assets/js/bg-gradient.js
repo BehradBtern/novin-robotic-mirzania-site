@@ -8,6 +8,10 @@
 (function () {
   "use strict";
 
+  /* phone edition: the static page paints its own gradients, so the shader
+     stays off and the phone keeps its battery. */
+  if (document.documentElement.classList.contains("is-mobile")) return;
+
   var host = document.getElementById("page-bg");
   if (!host) return;
   /* support / diagnostics: ?bg=0 keeps the flat stage colour */

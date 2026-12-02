@@ -2,13 +2,13 @@
   "env": {
     "os": "win32 x64",
     "node": "v22.22.0",
-    "puppeteer": "25.12.0",
-    "chrome": "Chrome/158.0.8127.38",
+    "puppeteer": "25.19.0",
+    "chrome": "Chrome/158.0.8127.89",
     "edge": "Edg/158.0.4370.45",
-    "generatedAt": "2026-12-01T20:01:10.080Z",
-    "sha": "bd2b1b8"
+    "generatedAt": "2026-12-02T15:24:42.732Z",
+    "sha": "85f5505"
   },
-  "generatedAt": "2026-12-01T20:01:10.080Z",
+  "generatedAt": "2026-12-02T15:24:42.732Z",
   "counts": {
     "PASS": 35,
     "FAIL": 0,
@@ -32,7 +32,7 @@
       "id": "a",
       "entry": "old placeholder elements removed from DOM (legacy programmes/cards, not the new gallery)",
       "status": "PASS",
-      "value": "{\"copy\":0,\"indicator\":0,\"hint\":0,\"rmMark\":0} galleryGone=undefined body=[\"DIV#mobile-gate.gate\",\"SCRIPT\",\"A.skip-link\",\"NOSCRIPT\",\"SECTION#story.hero\",\"FOOTER#footer.footer\",\"DIV#gallery-lightbox.gallery__lightbox\"]",
+      "value": "{\"copy\":0,\"indicator\":0,\"hint\":0,\"rmMark\":0} galleryGone=undefined body=[\"A.skip-link\",\"NOSCRIPT\",\"SECTION#story.hero\",\"MAIN#m-page.m-page\",\"DIV#m-lightbox.m-lightbox\",\"FOOTER#footer.footer\"]",
       "threshold": "copy/indicator/hint/rm-mark/gallery counts all 0; body = skip-link + noscript + hero + footer",
       "evidence": [
         "evidence/a/nav-sweep.json"
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":8120,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":7865,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -159,7 +159,7 @@
       "id": "d",
       "entry": "international places overlay (rows fanned to the logo contour, per-line alignment)",
       "status": "PASS",
-      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":193,\"gap\":97,\"hits\":0},{\"left\":434,\"edge\":338,\"gap\":96,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":302,\"gap\":97,\"hits\":0},{\"left\":249,\"edge\":152,\"gap\":97,\"hits\":0},{\"left\":75,\"edge\":63,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":170,\"gap\":88,\"hits\":0},{\"left\":386,\"edge\":300,\"gap\":86,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":268,\"gap\":87,\"hits\":0},{\"left\":222,\"edge\":134,\"gap\":88,\"hits\":0},{\"left\":67,\"edge\":55,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}}]",
+      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":193,\"gap\":97,\"hits\":0},{\"left\":434,\"edge\":338,\"gap\":96,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":302,\"gap\":97,\"hits\":0},{\"left\":249,\"edge\":152,\"gap\":97,\"hits\":0},{\"left\":75,\"edge\":63,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":170,\"gap\":88,\"hits\":0},{\"left\":386,\"edge\":300,\"gap\":86,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":268,\"gap\":87,\"hits\":0},{\"left\":222,\"edge\":135,\"gap\":87,\"hits\":0},{\"left\":67,\"edge\":55,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}}]",
       "threshold": "at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone",
       "evidence": [
         "evidence/d/hero-places-1440x900.png",
@@ -178,12 +178,12 @@
     },
     {
       "id": "d",
-      "entry": "phones get the desktop-only notice instead of the site",
+      "entry": "phones get the static phone edition instead of the gate",
       "status": "PASS",
-      "value": "{\"gated\":true,\"noticeShown\":true,\"title\":\"Built for a bigger screen.\",\"rows\":0,\"scrollable\":false}",
-      "threshold": "at 390 wide: gate class set, notice visible, no overlay rows built, page not scrollable",
+      "value": "{\"mobile\":\"1\",\"hero\":\"none\",\"page\":\"block\",\"h1\":[\"Novin Robotic Mirzania\"],\"medals\":5,\"rows\":0,\"scrollable\":true,\"overflow\":0}",
+      "threshold": "at 390 wide: phone page visible, one real h1, 5 medals, no overlay rows, scrollable, no overflow",
       "evidence": [
-        "evidence/d/gate-390x844.png"
+        "evidence/d/phone-390x844.png"
       ],
       "note": ""
     },
@@ -279,10 +279,10 @@
     },
     {
       "id": "g",
-      "entry": "responsive: gate below 1024px, no overflow at or above it",
+      "entry": "responsive: phone edition below 1024px, no overflow at or above it",
       "status": "PASS",
-      "value": "[{\"vp\":\"360x740\",\"ok\":true,\"gated\":true,\"noticeShown\":true,\"overflow@gate\":0},{\"vp\":\"810x1080\",\"ok\":true,\"gated\":true,\"noticeShown\":true,\"overflow@gate\":0},{\"vp\":\"1024x768\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1194x834\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1280x800\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1440x900\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1920x1080\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"2560x1080\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1280x500\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0}]",
-      "threshold": "sub-1024 viewports show the desktop-only notice; 1024+ (tablet landscape included) lay out with overflow <= 1px",
+      "value": "[{\"vp\":\"360x740\",\"ok\":true,\"mobile\":\"1\",\"hero\":\"none\",\"phone-page\":\"block\",\"overflow@phone\":0},{\"vp\":\"810x1080\",\"ok\":true,\"mobile\":\"1\",\"hero\":\"none\",\"phone-page\":\"block\",\"overflow@phone\":0},{\"vp\":\"1024x768\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1194x834\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1280x800\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1440x900\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1920x1080\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"2560x1080\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0},{\"vp\":\"1280x500\",\"ok\":true,\"overflow@0.7\":0,\"overflow@1\":0}]",
+      "threshold": "sub-1024 viewports swap to the static phone page; 1024+ (tablet landscape included) lay out with overflow <= 1px",
       "evidence": [
         "evidence/g/responsive.json"
       ],
@@ -290,10 +290,10 @@
     },
     {
       "id": "l",
-      "entry": "tablets: landscape allowed with clearance, portrait and phones gated",
+      "entry": "tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition",
       "status": "PASS",
-      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"gated\":true,\"want\":true,\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"gated\":false,\"want\":false,\"gap\":12,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"gated\":false,\"want\":false,\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"gated\":false,\"want\":false,\"gap\":29,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"gated\":false,\"want\":false,\"gap\":12,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"gated\":true,\"want\":true,\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"gated\":true,\"want\":true,\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"gated\":true,\"want\":true,\"gap\":null,\"ok\":true}]",
-      "threshold": "iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode stay gated",
+      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":12,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":29,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":12,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true}]",
+      "threshold": "iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page",
       "evidence": [
         "evidence/l/tablet-matrix.json"
       ],
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":495,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(362.33deg)\",\"box1\":{\"open\":true,\"cap\":\"Iran and Malaysia squad with the flags, IRC 2019 — Jamaran (IRNA)\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":495,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(103.33deg)\",\"box1\":{\"open\":true,\"cap\":\"ROBO OBSTACLE RACE delegation, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -337,7 +337,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":26},\"resources\":26,\"transferBytes\":959929}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":28},\"resources\":28,\"transferBytes\":988403}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -348,7 +348,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.2}",
+      "value": "{\"cls\":0,\"frameMedianMs\":7,\"frameP95Ms\":8.6}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""

@@ -1,0 +1,462 @@
+/* =========================================================================
+   PHONE EDITION — static layout below 1024px
+   Loaded with media="(max-width: 1023.98px)"; mobile.js promotes it to
+   media="all" on a phone that reports a desktop-width layout. The desktop
+   choreography in style.css stays exactly as it was above 1024px. Here the
+   same copy becomes a normal page: finished mark, real h1, founder story,
+   medal wall, gallery and contact. Every image keeps its own box, so a fast
+   scroll never opens a tall blank hole.
+   ========================================================================= */
+.hero { display: none !important; }
+.m-page { display: block; overflow-x: clip; }
+.m-lightbox { display: grid; }
+.m-lightbox[hidden] { display: none; }
+
+html.m-lightbox-open,
+html.m-lightbox-open body { overflow: hidden; }
+
+.m-page {
+  --m-pad: clamp(20px, 5.4vw, 40px);
+  position: relative;
+  z-index: 1;
+  background: var(--stage);
+}
+
+/* ---------------- hero ---------------- */
+.m-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: max(28px, env(safe-area-inset-top)) var(--m-pad) 34px;
+  text-align: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--hairline);
+  background:
+    radial-gradient(120% 76% at 50% 0%, #1E3C41 0%, rgba(23, 25, 27, 0) 62%),
+    radial-gradient(80% 50% at 50% 100%, rgba(86, 193, 201, 0.08) 0%, rgba(23, 25, 27, 0) 70%),
+    var(--stage);
+}
+.m-hero__halo {
+  position: absolute;
+  left: 50%;
+  top: clamp(48px, 11vh, 118px);
+  width: min(82vw, 330px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(86, 193, 201, 0.19) 0%, rgba(86, 193, 201, 0.06) 46%, rgba(86, 193, 201, 0) 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+.m-hero > *:not(.m-hero__halo) { position: relative; z-index: 1; }
+
+.m-hero__mark {
+  width: clamp(116px, 33vw, 168px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 18px 46px rgba(86, 193, 201, 0.26));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.m-hero__kicker {
+  margin-top: clamp(22px, 4vh, 34px);
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.m-hero__title {
+  margin-top: 12px;
+  max-width: 11ch;
+  font-family: var(--font-sans);
+  font-size: clamp(2.15rem, 10.2vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.032em;
+  color: var(--ink-1);
+  text-wrap: balance;
+}
+.m-hero__tagline {
+  margin-top: 16px;
+  max-width: 30ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.m-hero__meta {
+  margin-top: 20px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.m-hero__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(34px, 8vh, 66px);
+  padding: 9px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.02);
+}
+.m-hero__cue span { color: var(--accent); }
+.m-hero__cue:active { background: rgba(86, 193, 201, 0.1); }
+
+/* ---------------- section shell ---------------- */
+.m-section {
+  padding: clamp(52px, 9vw, 78px) var(--m-pad);
+  border-bottom: 1px solid var(--hairline);
+}
+.m-section > * {
+  width: 100%;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.m-story { background: linear-gradient(180deg, #17191B 0%, #15181A 100%); }
+.m-compete { background: #181B1D; }
+.m-gallery { background: #141618; }
+.m-contact {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(86, 193, 201, 0.08) 0%, rgba(23, 25, 27, 0) 65%),
+    #181B1D;
+  border-bottom: 0;
+}
+
+.m-kicker {
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.m-title {
+  margin-top: 12px;
+  font-family: var(--font-sans);
+  font-size: clamp(1.6rem, 6.6vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  color: var(--ink-1);
+  text-wrap: balance;
+}
+.m-lede {
+  margin-top: 14px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--ink-3);
+}
+.m-body {
+  margin-top: 20px;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+/* ---------------- stats ---------------- */
+.m-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-top: 28px;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.m-stat {
+  padding: 15px 8px 13px;
+  text-align: center;
+  background: var(--surface);
+}
+.m-stat strong {
+  display: block;
+  font-size: clamp(1.05rem, 4.6vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink-1);
+}
+.m-stat span {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------------- countries ---------------- */
+.m-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.m-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 0.76rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.m-flag img {
+  width: 24px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  border-radius: 2px;
+}
+
+/* ---------------- medal wall ---------------- */
+.m-medals__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 0;
+  list-style: none;
+}
+.m-medal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.m-medal:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.m-medal__photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: linear-gradient(135deg, #1E2529 0%, #171B1D 100%);
+}
+.m-medal__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 36px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(10, 12, 13, 0.82);
+  color: var(--ink-1);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.m-medal.is-1 .m-medal__badge { background: #E8C568; border-color: #F3D98D; color: #17191B; }
+.m-medal.is-2 .m-medal__badge { background: #D6DBE2; border-color: #E9EDF2; color: #17191B; }
+.m-medal.is-3 .m-medal__badge { background: #D68D55; border-color: #E7A97B; color: #17191B; }
+.m-medal__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 10px 11px 12px;
+}
+.m-medal__top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 2.4em;
+}
+.m-medal__top img {
+  width: 21px;
+  height: 14px;
+  object-fit: contain;
+  flex: none;
+  border-radius: 2px;
+}
+.m-medal__country {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-1);
+}
+.m-medal__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.m-medal__credit {
+  margin-top: 6px;
+  font-size: 0.56rem;
+  line-height: 1.3;
+  color: var(--ink-3);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---------------- gallery ---------------- */
+.m-shots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 22px;
+}
+.m-shot {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #12181A;
+  cursor: zoom-in;
+  color: inherit;
+  font: inherit;
+}
+.m-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.m-shot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  background: linear-gradient(to top, rgba(8, 10, 11, 0.82), rgba(8, 10, 11, 0));
+  pointer-events: none;
+}
+.m-shot__cap {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  z-index: 1;
+  font-size: 0.56rem;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: rgba(242, 245, 245, 0.82);
+  text-align: left;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------------- contact ---------------- */
+.m-contact__list {
+  margin-top: 24px;
+  border-top: 1px solid var(--hairline);
+}
+.m-contact__row {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hairline);
+  text-decoration: none;
+  color: var(--ink-2);
+}
+.m-contact__row:hover { color: var(--ink-1); }
+.m-contact__label {
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.m-contact__value {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+.m-contact__arrow { color: var(--accent); font-size: 0.9rem; }
+.m-contact__row > .m-contact__value:only-child { grid-column: 2 / -1; }
+
+/* ---------------- lightbox ---------------- */
+.m-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  place-items: center;
+  gap: 14px;
+  padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+  background: rgba(9, 11, 12, 0.94);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  cursor: zoom-out;
+}
+.m-lightbox.is-open { opacity: 1; }
+.m-lightbox img {
+  max-width: 100%;
+  max-height: 76vh;
+  max-height: 76svh;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  object-fit: contain;
+}
+.m-lightbox__cap {
+  max-width: 42ch;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  text-align: center;
+}
+.m-lightbox__close {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(20, 24, 26, 0.9);
+  color: var(--ink-1);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------------- footer on phones ---------------- */
+.footer { padding-block: 52px 26px; }
+.footer__grid { gap: 30px; }
+.footer__blurb { display: none; }
+.footer__col#contact { display: none; }
+.footer__signature { margin-top: 34px; }
+.footer__logo { width: 132px; }
+.footer__legal { margin-top: 34px; }
+
+@media (prefers-reduced-motion: reduce) {
+.m-hero__halo { background: radial-gradient(circle, rgba(86, 193, 201, 0.16) 0%, rgba(86, 193, 201, 0) 70%); }
+.m-shot, .m-lightbox { transition: none; }
+}

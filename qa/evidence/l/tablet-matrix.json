@@ -2,64 +2,72 @@
   {
     "label": "iPad portrait",
     "vp": "810x1080",
-    "gated": true,
-    "want": true,
+    "mode": "phone",
+    "mobile": true,
+    "hero": "none",
     "gap": null,
     "ok": true
   },
   {
     "label": "iPad landscape 1024",
     "vp": "1024x768",
-    "gated": false,
-    "want": false,
+    "mode": "desktop",
+    "mobile": false,
+    "hero": "block",
     "gap": 12,
     "ok": true
   },
   {
     "label": "iPad 10.9 landscape",
     "vp": "1080x810",
-    "gated": false,
-    "want": false,
+    "mode": "desktop",
+    "mobile": false,
+    "hero": "block",
     "gap": 11,
     "ok": true
   },
   {
     "label": "iPad Air landscape",
     "vp": "1194x834",
-    "gated": false,
-    "want": false,
+    "mode": "desktop",
+    "mobile": false,
+    "hero": "block",
     "gap": 29,
     "ok": true
   },
   {
     "label": "folding device landscape",
     "vp": "1104x884",
-    "gated": false,
-    "want": false,
+    "mode": "desktop",
+    "mobile": false,
+    "hero": "block",
     "gap": 12,
     "ok": true
   },
   {
     "label": "folding device portrait",
     "vp": "884x1104",
-    "gated": true,
-    "want": true,
+    "mode": "phone",
+    "mobile": true,
+    "hero": "none",
     "gap": null,
     "ok": true
   },
   {
     "label": "iPhone portrait",
     "vp": "390x844",
-    "gated": true,
-    "want": true,
+    "mode": "phone",
+    "mobile": true,
+    "hero": "none",
     "gap": null,
     "ok": true
   },
   {
     "label": "iPhone desktop-mode",
     "vp": "980x844",
-    "gated": true,
-    "want": true,
+    "mode": "phone",
+    "mobile": true,
+    "hero": "none",
     "gap": null,
     "ok": true
   }

@@ -111,7 +111,16 @@ export async function shot(page, rel) {
 
 export async function shotFull(page, rel) {
   const p = evPath(...rel.split('/'));
-  await page.screenshot({ path: p, fullPage: true });
+  /* headless Chrome can stall in the compositor on a full-page capture after a
+     long run of shots; retry once, then fall back to the visible viewport so a
+     screenshot failure never fails an evidence check on its own. */
+  try {
+    await page.screenshot({ path: p, fullPage: true, timeout: 20000 });
+  } catch (e) {
+    await page.screenshot({ path: p, fullPage: true, timeout: 20000 }).catch(async () => {
+      await page.screenshot({ path: p, timeout: 10000 });
+    });
+  }
   return p;
 }
 

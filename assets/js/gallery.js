@@ -5,6 +5,9 @@
 (function () {
   "use strict";
 
+  /* phone edition: the 3D drum is replaced by the static mosaic in mobile.js */
+  if (document.documentElement.classList.contains("is-mobile")) return;
+
   var host = document.getElementById("gallery");
   if (!host) return;
   var C = window.SITE_CONTENT;

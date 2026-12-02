@@ -10,15 +10,21 @@
 (function () {
   "use strict";
 
-  /* desktop-only gate: when the notice is shown there is nothing to animate,
-     so the whole scroll sequence (and every image it would load) stays off */
-  if (document.documentElement.classList.contains("is-gated")) return;
+  /* phone edition: mobile.js has already rendered the static page. The scroll
+     sequence and every image it would load stay dormant below 1024px. */
+  var mobileUI = document.documentElement.classList.contains("is-mobile") ||
+    window.matchMedia("(max-width: 1023.98px)").matches;
+  if (mobileUI) document.documentElement.classList.add("is-mobile");
 
   var C = window.SITE_CONTENT;
   if (!C) return;
 
   var doc = document;
   var root = doc.documentElement;
+
+  /* the visible desktop headline is drawn as SVG; keep the real h1 in sync */
+  var pageH1 = doc.querySelector("h1.sr-only");
+  if (pageH1 && C.brand && C.brand.name) pageH1.textContent = C.brand.name;
 
   /* ---------------- theme ---------------- */
   var themeMap = {
@@ -168,7 +174,7 @@
     fit = Math.max(150, Math.min(fit, 520));
     root.style.setProperty("--pl-photo-w", Math.round(fit) + "px");
   }
-  if (placesEl && C.places && Array.isArray(C.places.items)) {
+  if (!mobileUI && placesEl && C.places && Array.isArray(C.places.items)) {
     placesEl.innerHTML = "";
     if (C.places.kicker) {
       var pk = doc.createElement("p");
@@ -729,6 +735,7 @@
 
   var resizeScheduled = false;
   function onResize() {
+    if (mobileUI) return;
     if (resizeScheduled) return;
     resizeScheduled = true;
     window.requestAnimationFrame(function () {
@@ -747,7 +754,7 @@
     });
   }
 
-  if ("IntersectionObserver" in window && heroEl) {
+  if (!mobileUI && "IntersectionObserver" in window && heroEl) {
     var hio = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) {
@@ -833,6 +840,13 @@
   }
 
   /* ---------------- init ---------------- */
+  if (mobileUI) {
+    /* The phone edition is fully static: footer + signature are already wired
+       above, and the hidden stage is never measured or animated. */
+    doc.documentElement.dataset.ready = "true";
+    return;
+  }
+
   computeGeo();
   window.addEventListener("load", function () { onResize(); });
 

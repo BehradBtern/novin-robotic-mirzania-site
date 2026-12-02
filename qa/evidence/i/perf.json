@@ -6,13 +6,15 @@
     "requests": [
       "http://localhost:8123/",
       "http://localhost:8123/assets/css/style.css",
-      "http://localhost:8123/assets/js/bg-gradient.js",
       "http://localhost:8123/content.js",
+      "http://localhost:8123/assets/js/mobile.js",
+      "http://localhost:8123/assets/js/bg-gradient.js",
       "http://localhost:8123/assets/js/gallery.js",
       "http://localhost:8123/assets/js/main.js",
       "http://localhost:8123/assets/logo/logo-mark.svg",
-      "http://localhost:8123/assets/js/gate.js",
+      "http://localhost:8123/assets/css/mobile.css",
       "http://localhost:8123/assets/logo/logo-wordmark.svg",
+      "http://localhost:8123/assets/favicon.svg",
       "http://localhost:8123/assets/flags/Flag_of_India.svg",
       "http://localhost:8123/assets/flags/Flag_of_Malaysia.svg",
       "http://localhost:8123/assets/flags/Flag_of_Turkey.svg",
@@ -35,15 +37,15 @@
   },
   "pageData": {
     "cls": 0,
-    "resources": 26,
-    "transfer": 959929,
+    "resources": 28,
+    "transfer": 988403,
     "hosts": {
-      "localhost:8123": 26
+      "localhost:8123": 28
     }
   },
   "frames": {
-    "n": 370,
-    "median": 6.900000000000091,
-    "p95": 7.199999999999818
+    "n": 339,
+    "median": 7,
+    "p95": 8.599999999999909
   }
 }

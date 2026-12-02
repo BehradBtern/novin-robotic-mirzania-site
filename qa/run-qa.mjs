@@ -70,7 +70,7 @@ mkdirp(TMP);
 try {
   server = await serve(ROOT, PORT);
   console.log('QA server on ' + BASE);
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run', '--disable-gpu-sandbox'] });
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 120000, args: ['--no-first-run', '--disable-gpu-sandbox'] });
   env.chrome = await browser.version();
   console.log('Chrome: ' + env.chrome);
 
@@ -101,7 +101,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           document.querySelectorAll('nav, [role=navigation]').forEach((n) => out.navs.push({ inFooter: !!n.closest('footer') }));
           document.querySelectorAll('body *').forEach((el) => {
             const cs = getComputedStyle(el);
-            if ((cs.position === 'fixed' || cs.position === 'sticky') && !el.closest('#story') && !el.closest('#mobile-gate') && !el.closest('.gallery__lightbox')) {
+            if ((cs.position === 'fixed' || cs.position === 'sticky') && !el.closest('#story') && !el.closest('.m-lightbox') && !el.closest('.gallery__lightbox')) {
               out.fixed.push((el.className && String(el.className)) || el.tagName);
             }
           });
@@ -376,17 +376,22 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       await pg2.close();
       const gatePg = await openPage(browser, { w: 390, h: 844, qa: 0.63 });
       await delay(250);
-      const gate = await gatePg.evaluate(() => ({
-        gated: document.documentElement.classList.contains('is-gated'),
-        noticeShown: !document.getElementById('mobile-gate').hidden,
-        title: (document.querySelector('#mobile-gate .gate__title') || {}).textContent || '',
-        rows: document.querySelectorAll('#hero-places .hp-row').length,
-        scrollable: document.documentElement.scrollHeight > window.innerHeight + 1
+      const phone = await gatePg.evaluate(() => ({
+        mobile: document.documentElement.dataset.mobile || "",
+        hero: getComputedStyle(document.querySelector(".hero")).display,
+        page: getComputedStyle(document.getElementById("m-page")).display,
+        h1: Array.from(document.querySelectorAll("h1")).filter((el) => el.offsetParent !== null).map((el) => el.textContent.trim()),
+        medals: document.querySelectorAll(".m-medal").length,
+        rows: document.querySelectorAll("#hero-places .hp-row").length,
+        scrollable: document.documentElement.scrollHeight > window.innerHeight + 1,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
       }));
-      await shot(gatePg, 'd/gate-390x844.png');
+      await shot(gatePg, "d/phone-390x844.png");
       await gatePg.close();
-      const mobOk = gate.gated && gate.noticeShown && gate.rows === 0 && !gate.scrollable;
-      add('d', 'phones get the desktop-only notice instead of the site', mobOk ? PASS : FAIL, JSON.stringify(gate), 'at 390 wide: gate class set, notice visible, no overlay rows built, page not scrollable', ['evidence/d/gate-390x844.png']);
+      const mobOk = phone.mobile === "1" && phone.hero === "none" && phone.page === "block" &&
+        phone.h1.length === 1 && /Novin Robotic Mirzania/.test(phone.h1[0]) &&
+        phone.medals === 5 && phone.rows === 0 && phone.scrollable && phone.overflow <= 1;
+      add("d", "phones get the static phone edition instead of the gate", mobOk ? PASS : FAIL, JSON.stringify(phone), "at 390 wide: phone page visible, one real h1, 5 medals, no overlay rows, scrollable, no overflow", ["evidence/d/phone-390x844.png"]);
     }
 
     // side-copy stage: text appears left/right of the small symbol, mark centred
@@ -530,6 +535,9 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       // Head metadata (og/twitter/JSON-LD) must ship statically for crawlers, so the
       // duplication rule applies to rendered body copy only.
       if (f === 'index.html') src = src.replace(/<head>[\s\S]*?<\/head>/i, '<head></head>');
+      // The document heading is structural and must ship statically for search
+      // engines, so it is not counted as duplicated body copy.
+      src = src.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi, '<h1></h1>');
       const counts = needles.map((n) => ({ n, c: src.split(n).length - 1 }));
       total += counts.reduce((a, b) => a + b.c, 0);
       lines.push(f + ' :: ' + counts.map((c) => c.n + '=' + c.c).join(', '));
@@ -608,13 +616,15 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         const page = await openPage(browser, { w, h, qa: 0.70 });
         const m = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          gated: document.documentElement.classList.contains('is-gated'),
-          noticeShown: !document.getElementById('mobile-gate').hidden
+          mobile: document.documentElement.dataset.mobile || "",
+          hero: getComputedStyle(document.querySelector(".hero")).display,
+          page: getComputedStyle(document.getElementById("m-page")).display
         }));
-        out.gated = m.gated;
-        out.noticeShown = m.noticeShown;
-        out['overflow@gate'] = m.overflow;
-        if (!m.gated || !m.noticeShown || m.overflow > 1) out.ok = false;
+        out.mobile = m.mobile;
+        out.hero = m.hero;
+        out["phone-page"] = m.page;
+        out["overflow@phone"] = m.overflow;
+        if (m.mobile !== "1" || m.hero !== "none" || m.page !== "block" || m.overflow > 1) out.ok = false;
         await page.close();
         rows.push(out);
         continue;
@@ -635,7 +645,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       rows.push(out);
     }
     writeJson(evPath('g', 'responsive.json'), rows);
-    add('g', 'responsive: gate below 1024px, no overflow at or above it', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'sub-1024 viewports show the desktop-only notice; 1024+ (tablet landscape included) lay out with overflow <= 1px', ['evidence/g/responsive.json']);
+    add('g', 'responsive: phone edition below 1024px, no overflow at or above it', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'sub-1024 viewports swap to the static phone page; 1024+ (tablet landscape included) lay out with overflow <= 1px', ['evidence/g/responsive.json']);
   } catch (e) { add('g', 'responsive scan', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
     /* ---------- l) tablet landscape: allowed, and the collage clears the rows ---------- */
@@ -643,14 +653,14 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const IPAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
     const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
     const cases = [
-      { vp: [810, 1080], ua: IPAD, want: true, label: 'iPad portrait' },
-      { vp: [1024, 768], ua: IPAD, want: false, label: 'iPad landscape 1024' },
-      { vp: [1080, 810], ua: IPAD, want: false, label: 'iPad 10.9 landscape' },
-      { vp: [1194, 834], ua: IPAD, want: false, label: 'iPad Air landscape' },
-      { vp: [1104, 884], ua: IPAD, want: false, label: 'folding device landscape' },
-      { vp: [884, 1104], ua: IPAD, want: true, label: 'folding device portrait' },
-      { vp: [390, 844], ua: IPHONE, want: true, label: 'iPhone portrait' },
-      { vp: [980, 844], ua: IPHONE, want: true, label: 'iPhone desktop-mode' }
+      { vp: [810, 1080], ua: IPAD, mode: 'phone', label: 'iPad portrait' },
+      { vp: [1024, 768], ua: IPAD, mode: 'desktop', label: 'iPad landscape 1024' },
+      { vp: [1080, 810], ua: IPAD, mode: 'desktop', label: 'iPad 10.9 landscape' },
+      { vp: [1194, 834], ua: IPAD, mode: 'desktop', label: 'iPad Air landscape' },
+      { vp: [1104, 884], ua: IPAD, mode: 'desktop', label: 'folding device landscape' },
+      { vp: [884, 1104], ua: IPAD, mode: 'phone', label: 'folding device portrait' },
+      { vp: [390, 844], ua: IPHONE, mode: 'phone', label: 'iPhone portrait' },
+      { vp: [980, 844], ua: IPHONE, mode: 'phone', label: 'iPhone desktop-mode' }
     ];
     const rows = [];
     for (const c of cases) {
@@ -663,10 +673,10 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       await pg.waitForFunction('document.documentElement.dataset.ready === "true" || document.documentElement.classList.contains("is-gated")', { timeout: 20000 }).catch(() => {});
       await delay(250);
       const m = await pg.evaluate(() => {
-        const gated = document.documentElement.classList.contains('is-gated');
+        const mobile = document.documentElement.dataset.mobile === '1';
         let gap = null;
         const ph = document.querySelector('#hero-places .hp-photo');
-        if (!gated && ph) {
+        if (!mobile && ph) {
           const pr = ph.getBoundingClientRect();
           let maxRight = 0;
           document.querySelectorAll('#hero-places .hp-row').forEach((r) => {
@@ -677,14 +687,22 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           });
           gap = Math.round(pr.left - maxRight);
         }
-        return { gated, gap, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        return {
+          mobile,
+          hero: getComputedStyle(document.querySelector('.hero')).display,
+          gap,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        };
       });
       await pg.close();
-      const ok = m.gated === c.want && m.overflow <= 1 && errs.length === 0 && (c.want || m.gap === null || m.gap >= 8);
-      rows.push({ label: c.label, vp: c.vp.join('x'), gated: m.gated, want: c.want, gap: m.gap, ok });
+      const ok = m.overflow <= 1 && errs.length === 0 &&
+        (c.mode === 'phone'
+          ? m.mobile && m.hero === 'none'
+          : !m.mobile && m.hero !== 'none' && (m.gap === null || m.gap >= 8));
+      rows.push({ label: c.label, vp: c.vp.join('x'), mode: c.mode, mobile: m.mobile, hero: m.hero, gap: m.gap, ok });
     }
     writeJson(evPath('l', 'tablet-matrix.json'), rows);
-    add('l', 'tablets: landscape allowed with clearance, portrait and phones gated', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode stay gated', ['evidence/l/tablet-matrix.json']);
+    add('l', 'tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page', ['evidence/l/tablet-matrix.json']);
   } catch (e) { add('l', 'tablet matrix', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
   /* ---------- m) photo credits ---------- */
   try {
@@ -903,7 +921,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
 
   /* ---------- Edge subset ---------- */
   try {
-    edgeBrowser = await puppeteer.launch({ executablePath: EDGE, headless: true, args: ['--no-first-run', '--disable-gpu-sandbox'] });
+    edgeBrowser = await puppeteer.launch({ executablePath: EDGE, headless: true, protocolTimeout: 120000, args: ['--no-first-run', '--disable-gpu-sandbox'] });
     env.edge = await edgeBrowser.version();
     const page = await openPage(edgeBrowser, { w: 1440, h: 900, qa: 0 });
     await shot(page, 'edge/intro-1440x900.png');

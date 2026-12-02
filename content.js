@@ -14,6 +14,7 @@ window.SITE_CONTENT = {
   brand: {
     name: "Novin Robotic Mirzania",
     short: "Novin Robotic",
+    kicker: "Institute for Applied Robotics",
     tagline: "Robotics research, teaching, and outreach."
   },
 

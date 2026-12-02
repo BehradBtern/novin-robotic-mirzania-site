@@ -42,35 +42,20 @@
   }
   </script>
   <link rel="stylesheet" href="assets/css/style.css">
-  <script src="assets/js/bg-gradient.js" defer></script>
+  <link rel="stylesheet" href="assets/css/mobile.css" id="m-styles" media="(max-width: 1023.98px)">
   <script src="content.js" defer></script>
+  <script src="assets/js/mobile.js" defer></script>
+  <script src="assets/js/bg-gradient.js" defer></script>
   <script src="assets/js/gallery.js" defer></script>
   <script src="assets/js/main.js" defer></script>
 </head>
 <body id="top">
-  <!-- desktop-only gate: shown below 900px or on phone user agents -->
-  <div class="gate" id="mobile-gate" hidden>
-    <div class="gate__inner">
-      <img class="gate__mark" src="assets/logo/logo-mark.svg" alt="" aria-hidden="true">
-      <p class="gate__brand" id="gate-brand"></p>
-      <h1 class="gate__title">Built for a bigger screen.</h1>
-      <p class="gate__body">The logo sequence needs a wide screen and a pointer. Open this link on a computer, or on a tablet or folding device held in landscape.</p>
-      <button class="gate__copy" id="gate-copy" type="button" data-state="idle">
-        <span class="gate__copy-idle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.4 9.6 9.6 6.4M6.9 4.6 8.5 3a3 3 0 0 1 4.2 4.2L11.1 8.8M9.1 11.4 7.5 13a3 3 0 0 1-4.2-4.2L4.9 7.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Copy link</span>
-        <span class="gate__copy-done"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.6 6.3 11.6 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Link copied</span>
-        <span class="gate__copy-fail"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.2v4.4M8 11.4v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/></svg>Copy unavailable</span>
-      </button>
-      <p class="gate__url" id="gate-url" hidden></p>
-      <p class="gate__foot">Phones are not supported</p>
-      <p class="gate__status" id="gate-status" role="status" aria-live="polite"></p>
-    </div>
-  </div>
-  <script src="assets/js/gate.js"></script>
   <a class="skip-link" href="#footer">Skip to footer</a>
   <noscript><p class="noscript-note">This site requires JavaScript.</p></noscript>
 
   <!-- ====================== LOGO STAGE (spins, travels, docks) ====================== -->
   <section class="hero" id="story" aria-label="Logo animation">
+    <h1 class="sr-only">Novin Robotic Mirzania</h1>
     <div class="hero__sticky">
       <div class="page-bg" id="page-bg" aria-hidden="true"></div>
       <div class="hero__stage">
@@ -111,6 +96,62 @@
       </div>
     </div>
   </section>
+
+  <!-- ============================= PHONE EDITION =============================
+       Static phone layout. Hidden above 1024px, where the scroll choreography
+       above stays exactly as it was. All copy is filled from content.js. -->
+  <main class="m-page" id="m-page">
+    <section class="m-hero">
+      <div class="m-hero__halo" aria-hidden="true"></div>
+      <img class="m-hero__mark" src="assets/logo/logo-mark.svg" alt="" aria-hidden="true" width="1195" height="1187" decoding="async" fetchpriority="high">
+      <p class="m-hero__kicker" id="m-kicker"></p>
+      <h1 class="m-hero__title" id="m-title">Novin Robotic Mirzania</h1>
+      <p class="m-hero__tagline" id="m-tagline"></p>
+      <p class="m-hero__meta" id="m-meta"></p>
+      <a class="m-hero__cue" href="#m-story">Our story <span aria-hidden="true">&darr;</span></a>
+    </section>
+
+    <section class="m-section m-story" id="m-story" aria-labelledby="m-story-title">
+      <p class="m-kicker" id="m-story-kicker"></p>
+      <h2 class="m-title" id="m-story-title"></h2>
+      <p class="m-body" id="m-story-body"></p>
+      <div class="m-stats" id="m-stats" aria-label="The institute at a glance"></div>
+    </section>
+
+    <section class="m-section m-compete" id="m-compete" aria-labelledby="m-compete-title">
+      <p class="m-kicker" id="m-compete-kicker"></p>
+      <h2 class="m-title" id="m-compete-title"></h2>
+      <div class="m-flags" id="m-flags" aria-label="Countries where our students have competed"></div>
+      <p class="m-body" id="m-compete-body"></p>
+    </section>
+
+    <section class="m-section m-medals" id="m-medals" aria-labelledby="m-medals-title">
+      <p class="m-kicker">International places</p>
+      <h2 class="m-title" id="m-medals-title">Five countries. Five podiums.</h2>
+      <p class="m-lede">Every flag below is a trip the team packed for, and a result the students brought home.</p>
+      <ol class="m-medals__grid" id="m-medals-list"></ol>
+    </section>
+
+    <section class="m-section m-gallery" id="m-gallery" aria-labelledby="m-gallery-title">
+      <p class="m-kicker">Gallery</p>
+      <h2 class="m-title" id="m-gallery-title">Moments with the team</h2>
+      <p class="m-lede">Tap a frame to open it.</p>
+      <div class="m-shots" id="m-shots"></div>
+    </section>
+
+    <section class="m-section m-contact" id="m-contact" aria-labelledby="m-contact-title">
+      <p class="m-kicker">Contact</p>
+      <h2 class="m-title" id="m-contact-title">Get in touch</h2>
+      <p class="m-body" id="m-contact-blurb"></p>
+      <div class="m-contact__list" id="m-contact-list"></div>
+    </section>
+  </main>
+
+  <div class="m-lightbox" id="m-lightbox" hidden tabindex="-1" role="dialog" aria-modal="true" aria-label="Photograph">
+    <button class="m-lightbox__close" type="button" aria-label="Close photograph">&times;</button>
+    <img alt="">
+    <p class="m-lightbox__cap"></p>
+  </div>
 
   <!-- ================================== FOOTER =================================== -->
   <!-- Columns, then the giant animated brand text over a radial glow,

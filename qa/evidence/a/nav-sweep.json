@@ -18,13 +18,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -46,13 +45,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -74,13 +72,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -102,13 +99,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -130,13 +126,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -158,13 +153,12 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
-      "FOOTER#footer.footer",
-      "DIV#gallery-lightbox.gallery__lightbox"
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
+      "FOOTER#footer.footer"
     ]
   },
   {
@@ -186,11 +180,11 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
       "FOOTER#footer.footer",
       "DIV#gallery-lightbox.gallery__lightbox"
     ]
@@ -214,11 +208,11 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
       "FOOTER#footer.footer",
       "DIV#gallery-lightbox.gallery__lightbox"
     ]
@@ -242,11 +236,11 @@
     },
     "legacyGone": 0,
     "bodyChildren": [
-      "DIV#mobile-gate.gate",
-      "SCRIPT",
       "A.skip-link",
       "NOSCRIPT",
       "SECTION#story.hero",
+      "MAIN#m-page.m-page",
+      "DIV#m-lightbox.m-lightbox",
       "FOOTER#footer.footer",
       "DIV#gallery-lightbox.gallery__lightbox"
     ]
