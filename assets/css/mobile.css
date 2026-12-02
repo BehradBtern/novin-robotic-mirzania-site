@@ -76,7 +76,7 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-hero__title {
   margin-top: 12px;
   max-width: 11ch;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: clamp(2.15rem, 10.2vw, 3.5rem);
   font-weight: 600;
   line-height: 1.02;
@@ -149,7 +149,7 @@ html.m-lightbox-open body { overflow: hidden; }
 }
 .m-title {
   margin-top: 12px;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: clamp(1.6rem, 6.6vw, 2.25rem);
   font-weight: 600;
   line-height: 1.12;

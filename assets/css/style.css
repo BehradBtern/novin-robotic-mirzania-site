@@ -1,9 +1,13 @@
 /* =========================================================================
    Site stylesheet — logo stage + footer.
-   Design tokens are defined once in /* ---------- type: SF Pro Display via the system, Inter elsewhere ---------- */
+   Design tokens are defined once in the :root block below; main.js also applies
+   the values from content.js (theme.*) over these defaults, so content.js stays
+   the single place to retheme the stage.
+   ========================================================================= */
+
 /* Inter (SIL OFL) is the cross-platform stand-in for SF Pro: Apple devices get
-   the real SF Pro Display through the system stack, everything else gets Inter,
-   which shares its proportions instead of falling back to Segoe/Roboto. */
+   the real SF Pro through the system stack, everything else gets Inter, which
+   shares its proportions instead of falling back to Segoe/Roboto. */
 @font-face {
   font-family: "Inter";
   font-style: normal;
@@ -12,16 +16,12 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
-:root; main.js also applies the values
-   from content.js (theme.*) over these defaults, so content.js stays the
-   single place to retheme the stage.
-   ========================================================================= */
-
 /* ---------- base ---------- */
-*,
-*::before,
-*::after { box-sizing: border-box; }
-
+/* Deliberately content-box: every measurement in this file was authored and
+   tuned against the CSS default. A broken comment at the top of this file used
+   to swallow an old `* { box-sizing: border-box }` reset, so border-box was
+   never actually applied. Switching it on now would shrink every bordered box
+   by its border and reflow the stage, so the reset stays out. */
 html { -webkit-text-size-adjust: 100%; }
 
 /* ---------- gallery phase: rides the sticky stage after the places overlay ---------- */
@@ -237,6 +237,14 @@ body {
   font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem);
   line-height: 1.65;
   overflow-x: clip;
+  /* Apple-style rendering: grayscale smoothing, optical sizing, and the slight
+     negative tracking Apple applies to SF at text sizes. Inter is a touch wider
+     than SF, so the same tracking brings the fallback closer to the real thing. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+  letter-spacing: -0.011em;
 }
 
 img { max-width: 100%; }
@@ -267,12 +275,20 @@ a:hover { color: var(--ink-1); }
   --accent-active: #3FA6AE;
   --focus: #7AD3D9;
 
-  /* One family across the site: SF Pro Display where the operating system has it
-     (macOS, iOS, iPadOS), Inter everywhere else. No monospace, no serif fallback. */
-  --font-sf: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-sans: var(--font-sf);
-  --font-mono: var(--font-sf);
-  --font-serif: var(--font-sf);
+  /* Apple's own type system, in its own order.
+     -apple-system / BlinkMacSystemFont give the real SF Pro on Apple devices,
+     where the family name "SF Pro" is not exposed to web content.
+     Body copy uses SF Pro Text (the small-size cut Apple uses for UI text);
+     headings and the wordmark use SF Pro Display (the large-size cut).
+     Inter (self-hosted, SIL OFL) is the stand-in everywhere else, so Windows
+     and Android never fall back to Arial/Segoe. */
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-text);
+  /* labels and the places overlay keep the Display cut so the mirrored
+     staircase still tracks the logo contour exactly */
+  --font-mono: var(--font-display);
+  --font-serif: var(--font-display);
 
   --content: min(1180px, 100% - 2 * clamp(20px, 5vw, 64px));
   --gutter: clamp(16px, 2.5vw, 32px);
@@ -428,14 +444,13 @@ a:hover { color: var(--ink-1); }
   line-height: 1.56;
 }
 
-/* content texts use the same SF/Inter stack as the interface */
-.hero__side-title,
-.hero__side-body,
-.footer__blurb {
+/* titles use the Display cut; running text uses the Text cut, as Apple does */
+.hero__side-title {
   font-family: var(--font-serif);
 }
 .hero__side-body,
 .footer__blurb {
+  font-family: var(--font-sans);
   font-weight: 500;
 }
 
