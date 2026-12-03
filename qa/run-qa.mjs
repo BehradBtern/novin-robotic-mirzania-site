@@ -419,13 +419,28 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           const ogCount = document.querySelectorAll('#hero-mark-og, .hero__mark--og').length;
           const mw = document.getElementById('hero-matrix');
           const band = document.querySelectorAll('#hero-diagram, .hero__diagram, [id^="diagram-"]').length;
-          /* SF Pro Display where the OS ships it, Inter as the webfont stand-in.
-             The check fails if a serif or a monospace is still in play. */
+          /* The prose is Cormorant Garamond (self-hosted latin subset, 500);
+             every label beside it — title, kicker — stays on SF Pro / Inter.
+             Fails if the prose falls back to sans, or the serif leaks into
+             the titles. */
           const ff = b ? getComputedStyle(b).fontFamily : '';
-          const sansStack = /SF Pro Display/i.test(ff) && !/Cormorant|Georgia|Times/i.test(ff);
-          let fontOk = sansStack && document.fonts.check('16px Inter');
-          if (!document.fonts.check('16px Inter')) { await document.fonts.load('16px Inter'); fontOk = sansStack && document.fonts.check('16px Inter'); }
-          return { ogCount, band, mtx0: mw ? +getComputedStyle(mw).opacity : -1, ff, sansStack, fontOk };
+          const t = document.querySelector('#hero-side-left .hero__side-title');
+          const tff = t ? getComputedStyle(t).fontFamily : '';
+          const probe = '500 20px "Cormorant Garamond"';
+          let proseLoaded = document.fonts.check(probe);
+          if (!proseLoaded) {
+            try { await document.fonts.load(probe); } catch (e) {}
+            proseLoaded = document.fonts.check(probe);
+          }
+          const proseOk = /Cormorant Garamond/i.test(ff) && proseLoaded;
+          const sansStack = /SF Pro Display|Inter/i.test(tff) && !/Cormorant|Georgia|Times/i.test(tff);
+          let interOk = document.fonts.check('16px Inter');
+          if (!interOk) {
+            try { await document.fonts.load('16px Inter'); } catch (e) {}
+            interOk = document.fonts.check('16px Inter');
+          }
+          const fontOk = proseOk && sansStack && interOk;
+          return { ogCount, band, mtx0: mw ? +getComputedStyle(mw).opacity : -1, ff, tff, sansStack, proseOk, fontOk };
         });
         const mcx = stt.markbox.x + stt.markbox.w / 2;
         const mcy = stt.markbox.y + stt.markbox.h / 2;
@@ -447,7 +462,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg2.close();
       }
       writeJson(evPath('b', 'sidecopy-audit.json'), rows);
-      add('c', 'side copy: SF/Inter type beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; SF Pro Display stack active with Inter loaded; no serif; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
+      add('c', 'side copy: Cormorant prose beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; prose in loaded Cormorant Garamond 500; titles still SF Pro Display/Inter; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
     }
 
     // hero end state: mark docked just above the bottom edge, upright

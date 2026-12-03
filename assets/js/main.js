@@ -849,6 +849,9 @@
 
   computeGeo();
   window.addEventListener("load", function () { onResize(); });
+  /* the prose column is set in a webfont; its line count changes the hero's
+     height, which drives the scroll choreography. Re-measure once fonts settle. */
+  if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { onResize(); }); }
 
   if (qaMode) {
     pSmooth = pTarget = qaPinned;

@@ -16,6 +16,21 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
+/* The site's editorial voice: Cormorant Garamond for the two prose columns and
+   the footer blurb, and nowhere else. Titles, kickers, labels and numerals stay
+   on SF Pro. 500 is the floor: at 400 the hairlines dissolve on #17191B. Latin
+   subset only (23 KB) so the first paint is not held up by four alphabets. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/cormorant-garamond-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- base ---------- */
 /* Deliberately content-box: every measurement in this file was authored and
    tuned against the CSS default. A broken comment at the top of this file used
@@ -286,6 +301,11 @@ a:hover { color: var(--ink-1); }
      staircase still tracks the logo contour exactly */
   --font-mono: var(--font-display);
   --font-serif: var(--font-display);
+  /* Cormorant's x-height is much smaller than Inter's, so it is set larger and
+     only where the page wants a human voice: the founder column, the long
+     passage in the right column, and the footer blurb. */
+  --font-prose: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype",
+    Palatino, Georgia, "Times New Roman", serif;
 
   --content: min(1180px, 100% - 2 * clamp(20px, 5vw, 64px));
   --gutter: clamp(16px, 2.5vw, 32px);
@@ -437,29 +457,30 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-2);
 }
 
-/* titles use the Display cut; running text uses the Text cut at regular weight,
-   as Apple does. Medium-weight body copy is what made the page read as a
-   template: it erased the contrast with the 600 titles. */
+/* titles use the Display cut; the long prose uses Cormorant, at 500 — the page
+   needs one second voice, and medium-weight sans body copy is what made it read
+   as a template: it erased the contrast with the 600 titles. */
 .hero__side-title {
   font-family: var(--font-serif);
 }
 .hero__side-body,
 .footer__blurb {
-  font-family: var(--font-sans);
-  font-weight: 400;
+  font-family: var(--font-prose);
+  font-weight: 500;
+  letter-spacing: 0.008em;
 }
 
 /* founder column: larger type, tucked a little closer to the mark */
 .hero__side--left .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
 .hero__side--left .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--left .hero__side-body { font-size: 1.0625rem; line-height: 1.47; }
+.hero__side--left .hero__side-body { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.5; max-width: 36ch; }
 
 /* the right column now carries a long-form passage about the competition
    countries, so it takes the founder column's measure and type scale; a
    ragged-right paragraph at 14px on the right edge was unreadable. */
 .hero__side--right .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
 .hero__side--right .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--right .hero__side-body { font-size: 1.0625rem; line-height: 1.47; }
+.hero__side--right .hero__side-body { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.5; max-width: 36ch; }
 
 /* =========================================================================
    INTERNATIONAL PLACES — mirrored staircase overlay while the mark grows big
@@ -670,9 +691,9 @@ a:hover { color: var(--ink-1); }
 
 .footer__blurb {
   margin-top: 18px;
-  max-width: 40ch;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  max-width: 36ch;
+  font-size: 18px;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
