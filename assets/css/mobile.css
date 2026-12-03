@@ -69,7 +69,7 @@ html.m-lightbox-open body { overflow: hidden; }
   font-family: var(--font-sans);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -79,8 +79,8 @@ html.m-lightbox-open body { overflow: hidden; }
   font-family: var(--font-serif);
   font-size: clamp(2.15rem, 10.2vw, 3.5rem);
   font-weight: 600;
-  line-height: 1.02;
-  letter-spacing: -0.032em;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
   color: var(--ink-1);
   text-wrap: balance;
 }
@@ -88,14 +88,14 @@ html.m-lightbox-open body { overflow: hidden; }
   margin-top: 16px;
   max-width: 30ch;
   font-size: 0.9375rem;
-  line-height: 1.55;
+  line-height: 1.47;
   color: var(--ink-2);
 }
 .m-hero__meta {
   margin-top: 20px;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -143,7 +143,7 @@ html.m-lightbox-open body { overflow: hidden; }
   font-family: var(--font-sans);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -160,13 +160,13 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-lede {
   margin-top: 14px;
   font-size: 0.875rem;
-  line-height: 1.55;
+  line-height: 1.47;
   color: var(--ink-3);
 }
 .m-body {
   margin-top: 20px;
   font-size: 1rem;
-  line-height: 1.7;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
@@ -197,9 +197,9 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-stat span {
   display: block;
   margin-top: 5px;
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -268,7 +268,7 @@ html.m-lightbox-open body { overflow: hidden; }
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(10, 12, 13, 0.82);
   color: var(--ink-1);
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-align: center;
@@ -306,14 +306,14 @@ html.m-lightbox-open body { overflow: hidden; }
   justify-content: space-between;
   gap: 6px;
   margin-top: 8px;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
 .m-medal__credit {
   margin-top: 6px;
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   line-height: 1.3;
   color: var(--ink-3);
   overflow: hidden;
@@ -363,7 +363,7 @@ html.m-lightbox-open body { overflow: hidden; }
   right: 8px;
   bottom: 7px;
   z-index: 1;
-  font-size: 0.56rem;
+  font-size: 0.6875rem;
   line-height: 1.25;
   letter-spacing: 0.02em;
   color: rgba(242, 245, 245, 0.82);
@@ -388,9 +388,9 @@ html.m-lightbox-open body { overflow: hidden; }
 }
 .m-contact__row:hover { color: var(--ink-1); }
 .m-contact__label {
-  font-size: 0.58rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
