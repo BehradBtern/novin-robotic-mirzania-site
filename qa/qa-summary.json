@@ -5,10 +5,10 @@
     "puppeteer": "25.19.0",
     "chrome": "Chrome/158.0.8127.89",
     "edge": "Edg/158.0.4370.45",
-    "generatedAt": "2026-12-02T15:24:42.732Z",
-    "sha": "85f5505"
+    "generatedAt": "2026-12-04T11:30:00.077Z",
+    "sha": "67e3e20"
   },
-  "generatedAt": "2026-12-02T15:24:42.732Z",
+  "generatedAt": "2026-12-04T11:30:00.077Z",
   "counts": {
     "PASS": 35,
     "FAIL": 0,
@@ -55,7 +55,7 @@
       "entry": "intro: big wordmark centered on dark gray, unclipped",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"dx\":0,\"dy\":0,\"frameW\":979.7,\"expectedW\":979.7,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0},{\"vp\":\"1440x900\",\"dx\":0,\"dy\":0,\"frameW\":1102.2,\"expectedW\":1102.2,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0},{\"vp\":\"1920x1080\",\"dx\":0,\"dy\":0,\"frameW\":1322.6,\"expectedW\":1322.6,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0}]",
-      "threshold": "hero size == min(92vw, 96vh*1.2757, 1600px) ±3; centered ±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)",
+      "threshold": "hero size == min(92vw, 96vh*1.2757, 1600px) Â±3; centered Â±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)",
       "evidence": [
         "evidence/a/intro-1440x900.png",
         "evidence/a/intro-audit.json"
@@ -66,8 +66,8 @@
       "id": "c",
       "entry": "motion trace (60 steps)",
       "status": "PASS",
-      "value": "{\"mapErr\":0,\"monoSpin\":true,\"spinEnd\":360,\"maxSpinStep\":34.1,\"maxPosStep\":436.9,\"orderOk\":true,\"opacityOk\":true,\"cEndTx\":719.54,\"dEndTy\":366.5}",
-      "threshold": "clockwise monotonic to 360±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1",
+      "value": "{\"mapErr\":0,\"monoSpin\":true,\"spinEnd\":360,\"maxSpinStep\":34.1,\"maxPosStep\":436.9,\"orderOk\":true,\"opacityOk\":true,\"cEndTx\":719.54,\"dEndTy\":360.67}",
+      "threshold": "clockwise monotonic to 360Â±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1",
       "evidence": [
         "evidence/b/motion-trace.json"
       ],
@@ -96,7 +96,7 @@
       "entry": "enlarged state (right edge): half clipped, exact 45-degree pose, no overflow",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"visFrac\":0.497,\"markCx\":1282.6,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1440x900\",\"visFrac\":0.497,\"markCx\":1443,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"visFrac\":0.497,\"markCx\":1923.5,\"spin\":360,\"overflow\":0,\"ok\":true}]",
-      "threshold": "visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0",
+      "threshold": "visible width fraction 0.42-0.58 at max size; centre on the right edge Â±5; spin 360Â±1 (exact 45-degree diamond pose); scrollWidth overflow 0",
       "evidence": [
         "evidence/b/halfclip-audit.json",
         "evidence/b/bigright-1440x900.png"
@@ -108,7 +108,7 @@
       "entry": "big left: half clipped at the left edge, 45-degree pose",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true},{\"vp\":\"1440x900\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true}]",
-      "threshold": "visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone",
+      "threshold": "visible fraction 0.42-0.58 with the centre on the left edge; spin 270Â±1 (45-degree pose); overflow 0; OG overlay gone",
       "evidence": [
         "evidence/b/bigleft-audit.json",
         "evidence/b/bigleft-1440x900.png"
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":7865,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":7861,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -159,7 +159,7 @@
       "id": "d",
       "entry": "international places overlay (rows fanned to the logo contour, per-line alignment)",
       "status": "PASS",
-      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":193,\"gap\":97,\"hits\":0},{\"left\":434,\"edge\":338,\"gap\":96,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":302,\"gap\":97,\"hits\":0},{\"left\":249,\"edge\":152,\"gap\":97,\"hits\":0},{\"left\":75,\"edge\":63,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":170,\"gap\":88,\"hits\":0},{\"left\":386,\"edge\":300,\"gap\":86,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":268,\"gap\":87,\"hits\":0},{\"left\":222,\"edge\":135,\"gap\":87,\"hits\":0},{\"left\":67,\"edge\":55,\"gap\":12,\"hits\":0}],\"hits\":0,\"minGap\":12}}]",
+      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":192,\"gap\":98,\"hits\":0},{\"left\":434,\"edge\":337,\"gap\":97,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":303,\"gap\":96,\"hits\":0},{\"left\":249,\"edge\":153,\"gap\":96,\"hits\":0},{\"left\":75,\"edge\":62,\"gap\":13,\"hits\":0}],\"hits\":0,\"minGap\":13}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":169,\"gap\":89,\"hits\":0},{\"left\":386,\"edge\":299,\"gap\":87,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":269,\"gap\":86,\"hits\":0},{\"left\":222,\"edge\":135,\"gap\":87,\"hits\":0},{\"left\":67,\"edge\":54,\"gap\":13,\"hits\":0}],\"hits\":0,\"minGap\":13}}]",
       "threshold": "at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone",
       "evidence": [
         "evidence/d/hero-places-1440x900.png",
@@ -189,10 +189,10 @@
     },
     {
       "id": "c",
-      "entry": "side copy: SF/Inter type beside the small symbol, then gone before the growth",
+      "entry": "side copy: Cormorant throughout beside the small symbol, then gone before the growth",
       "status": "PASS",
-      "value": "[{\"vp\":\"1440x900\",\"centered\":true,\"visible\":true,\"noGhost\":true,\"noOverlap\":true,\"ogCount\":0,\"band\":0,\"mtx0\":1,\"ff\":\"\\\"SF Pro Display\\\", \\\"SF Pro Text\\\", -apple-sy\",\"fontOk\":true,\"mcx\":718.5,\"mcy\":450,\"rMark\":219.6,\"ok\":true,\"goneAt07\":[0,0]},{\"vp\":\"1280x800\",\"centered\":true,\"visible\":true,\"noGhost\":true,\"noOverlap\":true,\"ogCount\":0,\"band\":0,\"mtx0\":1,\"ff\":\"\\\"SF Pro Display\\\", \\\"SF Pro Text\\\", -apple-sy\",\"fontOk\":true,\"mcx\":638.8,\"mcy\":400,\"rMark\":172.8,\"ok\":true,\"goneAt07\":[0,0]}]",
-      "threshold": "both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; SF Pro Display stack active with Inter loaded; no serif; no OG overlay",
+      "value": "[{\"vp\":\"1440x900\",\"centered\":true,\"visible\":true,\"noGhost\":true,\"noOverlap\":true,\"ogCount\":0,\"band\":0,\"mtx0\":1,\"ff\":\"\\\"Cormorant Garamond\\\", \\\"Iowan Old Style\\\", \\\"\",\"fontOk\":true,\"mcx\":718.5,\"mcy\":450,\"rMark\":219.6,\"ok\":true,\"goneAt07\":[0,0]},{\"vp\":\"1280x800\",\"centered\":true,\"visible\":true,\"noGhost\":true,\"noOverlap\":true,\"ogCount\":0,\"band\":0,\"mtx0\":1,\"ff\":\"\\\"Cormorant Garamond\\\", \\\"Iowan Old Style\\\", \\\"\",\"fontOk\":true,\"mcx\":638.8,\"mcy\":400,\"rMark\":172.8,\"ok\":true,\"goneAt07\":[0,0]}]",
+      "threshold": "both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; prose and title both in loaded Cormorant Garamond; no OG overlay",
       "evidence": [
         "evidence/b/sidecopy-audit.json",
         "evidence/b/sidetext-1440x900.png"
@@ -203,8 +203,8 @@
       "id": "d",
       "entry": "hero end: mark docked upright just above the bottom edge",
       "status": "PASS",
-      "value": "[{\"vp\":\"1440x900\",\"center\":[721,740.6],\"expY\":740.6,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1280x800\",\"center\":[640.9,647.1],\"expY\":647.1,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"center\":[961,910.5],\"expY\":910.5,\"spin\":360,\"overflow\":0,\"ok\":true}]",
-      "threshold": "centre == (vw/2, vh−dockR−20) ±6; spin 360±1.5; fully visible; no overflow",
+      "value": "[{\"vp\":\"1440x900\",\"center\":[721,727.7],\"expY\":727.8,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1280x800\",\"center\":[641,634.5],\"expY\":634.5,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"center\":[961.1,897.7],\"expY\":897.7,\"spin\":360,\"overflow\":0,\"ok\":true}]",
+      "threshold": "centre == (vw/2, vhâˆ’dockRâˆ’20) Â±6; spin 360Â±1.5; fully visible; no overflow",
       "evidence": [
         "evidence/b/herodock-audit.json"
       ],
@@ -226,7 +226,7 @@
       "id": "d2",
       "entry": "footer stability: page height steady across scrolling",
       "status": "PASS",
-      "value": "{\"h1\":3724,\"h2\":3724}",
+      "value": "{\"h1\":3785,\"h2\":3785}",
       "threshold": "scrollHeight shift <= 2px",
       "evidence": [],
       "note": ""
@@ -235,7 +235,7 @@
       "id": "e",
       "entry": "enlarged mark rendered from vector (SVG) source",
       "status": "PASS",
-      "value": "{\"markSrc\":\"http://localhost:8123/assets/logo/logo-mark.svg\",\"dpr\":2}",
+      "value": "{\"markSrc\":\"http://localhost:8160/assets/logo/logo-mark.svg\",\"dpr\":2}",
       "threshold": "mark displayed from .svg (scale-free)",
       "evidence": [
         "evidence/e/mark-zoom-2x.png"
@@ -257,7 +257,7 @@
       "id": "f",
       "entry": "footer: links land + contact/legal intact",
       "status": "PASS",
-      "value": "{\"landings\":[{\"label\":\"Our story\",\"href\":\"#story\",\"top\":0},{\"label\":\"Get in touch\",\"href\":\"#contact\",\"top\":309},{\"label\":\"Back to top\",\"href\":\"#top\",\"top\":0}],\"contactCheck\":{\"emailAbsent\":true,\"phoneHref\":true,\"phoneText\":true,\"mobileHref\":true,\"instagramHref\":true,\"address\":true,\"legal\":true,\"noPlaceholders\":true,\"_domLegal\":\"© 2026 Novin Robotic Mirzania. All rights reserved.\",\"_contentLegal\":\"© 2026 Novin Robotic Mirzania. All rights reserved.\"}}",
+      "value": "{\"landings\":[{\"label\":\"Our story\",\"href\":\"#story\",\"top\":0},{\"label\":\"Get in touch\",\"href\":\"#contact\",\"top\":248},{\"label\":\"Back to top\",\"href\":\"#top\",\"top\":0}],\"contactCheck\":{\"emailAbsent\":true,\"phoneHref\":true,\"phoneText\":true,\"mobileHref\":true,\"instagramHref\":true,\"address\":true,\"legal\":true,\"noPlaceholders\":true,\"_domLegal\":\"© 2026 Novin Robotic Mirzania. All rights reserved.\",\"_contentLegal\":\"© 2026 Novin Robotic Mirzania. All rights reserved.\"}}",
       "threshold": "3 links land within viewport; phone/mobile tel hrefs; address + legal == content; email row hidden when unpublished; no placeholder copy anywhere",
       "evidence": [
         "evidence/f/footer-links.json",
@@ -292,7 +292,7 @@
       "id": "l",
       "entry": "tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition",
       "status": "PASS",
-      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":12,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":29,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":12,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true}]",
+      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":44,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true}]",
       "threshold": "iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page",
       "evidence": [
         "evidence/l/tablet-matrix.json"
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":495,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(103.33deg)\",\"box1\":{\"open\":true,\"cap\":\"ROBO OBSTACLE RACE delegation, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(408.33deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -337,7 +337,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":28},\"resources\":28,\"transferBytes\":988403}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8160\":28},\"resources\":28,\"transferBytes\":1018282}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -348,7 +348,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":7,\"frameP95Ms\":8.6}",
+      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.1}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""
@@ -367,7 +367,7 @@
       "entry": "fling (wheel bursts)",
       "status": "PASS",
       "value": "{\"p\":1,\"mapP\":1}",
-      "threshold": "end state == mapping ±0.002",
+      "threshold": "end state == mapping Â±0.002",
       "evidence": [],
       "note": ""
     },

@@ -16,16 +16,16 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
-/* The site's editorial voice: Cormorant Garamond for the two prose columns and
-   the footer blurb, and nowhere else. Titles, kickers, labels and numerals stay
-   on SF Pro. 500 is the floor: at 400 the hairlines dissolve on #17191B. Latin
-   subset only (23 KB) so the first paint is not held up by four alphabets. */
+/* The site is set in one voice: Cormorant Garamond, everywhere. Because its
+   x-height is far smaller than Inter's, every size below is optically corrected
+   (see font-size-adjust on body) rather than swapped one-for-one. Variable
+   Latin subset, 37 KB, so weights 300-700 cost one request. */
 @font-face {
   font-family: "Cormorant Garamond";
   font-style: normal;
-  font-weight: 500;
+  font-weight: 300 700;
   font-display: swap;
-  src: url("../fonts/cormorant-garamond-500-latin.woff2") format("woff2");
+  src: url("../fonts/cormorant-garamond-var-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
     U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
     U+2212, U+2215, U+FEFF, U+FFFD;
@@ -76,7 +76,7 @@ html { -webkit-text-size-adjust: 100%; }
 }
 
 .gallery__kicker {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-3);
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
@@ -98,7 +98,7 @@ html { -webkit-text-size-adjust: 100%; }
 }
 
 .gallery__hint {
-  margin: 10px 0 0;
+  margin: var(--space-4) 0 0;
   font-family: var(--font-sans);
   font-size: 13px;
   letter-spacing: 0.04em;
@@ -109,7 +109,7 @@ html { -webkit-text-size-adjust: 100%; }
   position: relative;
   width: 100%;
   height: min(58vh, 560px);
-  margin: 26px 0 0;
+  margin: var(--space-6) 0 0;
   perspective: 1100px;
   cursor: grab;
   touch-action: pan-y;
@@ -155,7 +155,7 @@ html { -webkit-text-size-adjust: 100%; }
   right: 8px;
   bottom: 8px;
   font-family: var(--font-sans);
-  font-size: 9.5px;
+  font-size: 10px;
   letter-spacing: 0.03em;
   color: rgba(242, 245, 245, 0.78);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
@@ -250,13 +250,16 @@ body {
   color: var(--ink-2);
   font-family: var(--font-sans);
   font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem);
-  /* Apple's text styles run tight: 17px body sits on 21-25px leading (1.24-1.47),
-     never the 1.65 web default. Tracking is size-indexed, so the body value is
-     the 16-18px step (-0.02em); smaller and larger rules set their own. */
-  line-height: 1.47;
+  /* Cormorant Garamond's x-height is far smaller than Inter's, so the same
+     declared size renders visibly smaller. font-size-adjust lifts the x-height
+     to ~0.40em — about a 1.2x optical bump — instead of hand-bumping each of
+     the ~40 sizes below. */
+  font-size-adjust: 0.40;
+  /* A serif at body size wants slightly more air than SF did. */
+  line-height: 1.55;
   overflow-x: clip;
   font-optical-sizing: auto;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 img { max-width: 100%; }
@@ -294,22 +297,33 @@ a:hover { color: var(--ink-1); }
      headings and the wordmark use SF Pro Display (the large-size cut).
      Inter (self-hosted, SIL OFL) is the stand-in everywhere else, so Windows
      and Android never fall back to Arial/Segoe. */
-  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-text: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype",
+    Palatino, Georgia, "Times New Roman", serif;
+  --font-display: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype",
+    Palatino, Georgia, "Times New Roman", serif;
   --font-sans: var(--font-text);
-  /* labels and the places overlay keep the Display cut so the mirrored
-     staircase still tracks the logo contour exactly */
+  /* labels and the places overlay follow the same face; the mirrored staircase
+     still tracks the logo contour because it is measured, not hand-placed */
   --font-mono: var(--font-display);
   --font-serif: var(--font-display);
-  /* Cormorant's x-height is much smaller than Inter's, so it is set larger and
-     only where the page wants a human voice: the founder column, the long
-     passage in the right column, and the footer blurb. */
-  --font-prose: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype",
-    Palatino, Georgia, "Times New Roman", serif;
+  --font-prose: var(--font-display);
 
   --content: min(1180px, 100% - 2 * clamp(20px, 5vw, 64px));
   --gutter: clamp(16px, 2.5vw, 32px);
   --region: clamp(80px, 12vh, 160px);
+
+  /* One 4/8 rhythm for the whole page: every gap below is a step on this
+     scale, so the page reads as one system instead of ad-hoc margins.
+     Grouping is proximity: 12px binds a kicker to its title, 16px separates
+     a title from its hint, 32px separates a header block from the content. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
 }
 
 /* ---------- shared ---------- */
@@ -444,14 +458,14 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-3);
 }
 .hero__side-title {
-  margin-top: 10px;
+  margin-top: var(--space-3);
   color: var(--ink-1);
   font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
   font-weight: 600;
   line-height: 1.35;
 }
 .hero__side-body {
-  margin-top: 10px;
+  margin-top: var(--space-4);
   font-size: 0.9375rem;
   line-height: 1.47;
   color: var(--ink-2);
@@ -646,7 +660,7 @@ a:hover { color: var(--ink-1); }
 .footer__inner { position: relative; z-index: 1; }
 
 /* ---------- signature: giant outline text (draw-in + hover reveal) ---------- */
-.footer__signature { margin-top: clamp(32px, 5vh, 56px); }
+.footer__signature { margin-top: clamp(var(--space-7), 6vh, var(--space-8)); }
 .sig {
   display: block;
   width: 100%;
@@ -684,13 +698,13 @@ a:hover { color: var(--ink-1); }
 .footer__grid {
   display: grid;
   grid-template-columns: 1.5fr 1fr 1fr;
-  gap: clamp(24px, 4vw, 64px);
+  gap: clamp(var(--space-5), 4vw, var(--space-8));
 }
 
 .footer__logo { width: 160px; height: auto; display: block; }
 
 .footer__blurb {
-  margin-top: 18px;
+  margin-top: var(--space-4);
   max-width: 36ch;
   font-size: 18px;
   line-height: 1.5;
@@ -705,13 +719,13 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-3);
 }
 
-.footer__list { margin-top: 14px; display: grid; row-gap: 8px; }
+.footer__list { margin-top: var(--space-4); display: grid; row-gap: var(--space-2); }
 .footer__list a { font-size: 0.9375rem; }
 .footer__address { font-size: 0.9375rem; color: var(--ink-2); }
 
 /* outlet credits for the award photography */
 .footer__photocredit {
-  margin: 0 0 10px;
+  margin: var(--space-3) 0 0;
   font-size: 12px;
   line-height: 1.5;
   color: var(--ink-3);
@@ -720,7 +734,7 @@ a:hover { color: var(--ink-1); }
 .footer__photocredit:empty { display: none; }
 
 .footer__legal {
-  margin-top: clamp(40px, 6vh, 64px);
+  margin-top: clamp(var(--space-7), 6vh, var(--space-8));
   padding-top: 20px;
   border-top: 1px solid var(--hairline);
   display: flex;

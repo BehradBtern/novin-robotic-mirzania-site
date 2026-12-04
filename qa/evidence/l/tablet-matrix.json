@@ -14,7 +14,7 @@
     "mode": "desktop",
     "mobile": false,
     "hero": "block",
-    "gap": 12,
+    "gap": 11,
     "ok": true
   },
   {
@@ -32,7 +32,7 @@
     "mode": "desktop",
     "mobile": false,
     "hero": "block",
-    "gap": 29,
+    "gap": 44,
     "ok": true
   },
   {
@@ -41,7 +41,7 @@
     "mode": "desktop",
     "mobile": false,
     "hero": "block",
-    "gap": 12,
+    "gap": 11,
     "ok": true
   },
   {

@@ -74,7 +74,7 @@ html.m-lightbox-open body { overflow: hidden; }
   color: var(--accent);
 }
 .m-hero__title {
-  margin-top: 12px;
+  margin-top: var(--space-4);
   max-width: 11ch;
   font-family: var(--font-serif);
   font-size: clamp(2.15rem, 10.2vw, 3.5rem);
@@ -120,7 +120,7 @@ html.m-lightbox-open body { overflow: hidden; }
 
 /* ---------------- section shell ---------------- */
 .m-section {
-  padding: clamp(52px, 9vw, 78px) var(--m-pad);
+  padding: clamp(56px, 10vw, 84px) var(--m-pad);
   border-bottom: 1px solid var(--hairline);
 }
 .m-section > * {
@@ -158,7 +158,7 @@ html.m-lightbox-open body { overflow: hidden; }
   text-wrap: balance;
 }
 .m-lede {
-  margin-top: 14px;
+  margin-top: var(--space-4);
   font-size: 0.875rem;
   line-height: 1.47;
   color: var(--ink-3);
@@ -175,7 +175,7 @@ html.m-lightbox-open body { overflow: hidden; }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  margin-top: 28px;
+  margin-top: var(--space-5);
   border: 1px solid var(--hairline);
   border-radius: 14px;
   overflow: hidden;
@@ -208,8 +208,8 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-flags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 22px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
 }
 .m-flag {
   display: inline-flex;
@@ -326,8 +326,8 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-shots {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 22px;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
 }
 .m-shot {
   position: relative;
@@ -379,7 +379,7 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-contact__row {
   display: grid;
   grid-template-columns: 70px 1fr auto;
-  align-items: center;
+  align-items: baseline;
   gap: 14px;
   padding: 16px 0;
   border-bottom: 1px solid var(--hairline);
@@ -448,13 +448,13 @@ html.m-lightbox-open body { overflow: hidden; }
 }
 
 /* ---------------- footer on phones ---------------- */
-.footer { padding-block: 52px 26px; }
-.footer__grid { gap: 30px; }
+.footer { padding-block: 56px 32px; }
+.footer__grid { gap: var(--space-6); }
 .footer__blurb { display: none; }
 .footer__col#contact { display: none; }
-.footer__signature { margin-top: 34px; }
+.footer__signature { margin-top: 40px; }
 .footer__logo { width: 132px; }
-.footer__legal { margin-top: 34px; }
+.footer__legal { margin-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
 .m-hero__halo { background: radial-gradient(circle, rgba(86, 193, 201, 0.16) 0%, rgba(86, 193, 201, 0) 70%); }

@@ -1,4 +1,4 @@
-// qa/run-qa.mjs — headless QA suite for the logo-sequence site (v1.3.0).
+﻿// qa/run-qa.mjs — headless QA suite for the logo-sequence site (v1.3.0).
 // Captures all screenshots via puppeteer-core (never the Chrome/Edge
 // --screenshot CLI — broken on hosts with a running browser session).
 // Writes: qa/qa-report.md, qa/qa-log.md, qa/qa-summary.json, qa/evidence/**.
@@ -158,10 +158,10 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     }
     writeJson(evPath('a', 'intro-audit.json'), rows);
     const ok = rows.every((r) => Math.abs(r.dx) <= 8 && Math.abs(r.dy) <= 8 && r.sizeOk && r.notClipped && r.bg === 'rgb(23, 25, 27)' && r.spin === 0 && r.markOpacity === 0 && r.wordOpacity === 1 && r.sideOp === 0);
-    add('b', 'intro: big wordmark centered on dark gray, unclipped', ok ? PASS : FAIL, JSON.stringify(rows), 'hero size == min(92vw, 96vh*1.2757, 1600px) ±3; centered ±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)', ['evidence/a/intro-1440x900.png', 'evidence/a/intro-audit.json']);
+    add('b', 'intro: big wordmark centered on dark gray, unclipped', ok ? PASS : FAIL, JSON.stringify(rows), 'hero size == min(92vw, 96vh*1.2757, 1600px) Â±3; centered Â±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)', ['evidence/a/intro-1440x900.png', 'evidence/a/intro-audit.json']);
   } catch (e) { add('b', 'intro stage', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
-  /* ---------- c) motion trace: clockwise spin → left → down, no diagonal ---------- */
+  /* ---------- c) motion trace: clockwise spin â†’ left â†’ down, no diagonal ---------- */
   try {
     const page = await openPage(browser, { w: 1440, h: 900 });
     const st0 = await state(page);
@@ -203,7 +203,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     writeJson(evPath('b', 'motion-trace.json'), { travel, heroTop, mapErr, monoSpin, spinEnd, maxSpinStep, maxPosStep: +maxPosStep.toFixed(1), orderOk, opacityOk, cEnd, dEnd, steps: trace });
     add('c', 'motion trace (60 steps)', traceOk ? PASS : FAIL,
       JSON.stringify({ mapErr: +mapErr.toFixed(4), monoSpin, spinEnd, maxSpinStep: +maxSpinStep.toFixed(1), maxPosStep: +maxPosStep.toFixed(1), orderOk, opacityOk, cEndTx: cEnd.tx, dEndTy: dEnd.ty }),
-      'clockwise monotonic to 360±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1', ['evidence/b/motion-trace.json']);
+      'clockwise monotonic to 360Â±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1', ['evidence/b/motion-trace.json']);
 
     // settle / oscillation / idle
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -254,7 +254,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'halfclip-audit.json'), clipRows);
-      add('c', 'enlarged state (right edge): half clipped, exact 45-degree pose, no overflow', clipRows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(clipRows), 'visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0', ['evidence/b/halfclip-audit.json', 'evidence/b/bigright-1440x900.png']);
+      add('c', 'enlarged state (right edge): half clipped, exact 45-degree pose, no overflow', clipRows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(clipRows), 'visible width fraction 0.42-0.58 at max size; centre on the right edge Â±5; spin 360Â±1 (exact 45-degree diamond pose); scrollWidth overflow 0', ['evidence/b/halfclip-audit.json', 'evidence/b/bigright-1440x900.png']);
     }
 
     // big-right state: half clipped at the right edge, 45-degree pose
@@ -276,7 +276,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'bigleft-audit.json'), rows);
-      add('c', 'big left: half clipped at the left edge, 45-degree pose', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone', ['evidence/b/bigleft-audit.json', 'evidence/b/bigleft-1440x900.png']);
+      add('c', 'big left: half clipped at the left edge, 45-degree pose', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'visible fraction 0.42-0.58 with the centre on the left edge; spin 270Â±1 (45-degree pose); overflow 0; OG overlay gone', ['evidence/b/bigleft-audit.json', 'evidence/b/bigleft-1440x900.png']);
     }
 
     // mid-sweep: the big mark crossing the middle on its way to the left
@@ -419,10 +419,8 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           const ogCount = document.querySelectorAll('#hero-mark-og, .hero__mark--og').length;
           const mw = document.getElementById('hero-matrix');
           const band = document.querySelectorAll('#hero-diagram, .hero__diagram, [id^="diagram-"]').length;
-          /* The prose is Cormorant Garamond (self-hosted latin subset, 500);
-             every label beside it — title, kicker — stays on SF Pro / Inter.
-             Fails if the prose falls back to sans, or the serif leaks into
-             the titles. */
+          /* The whole site is set in Cormorant Garamond now: prose, title and
+             kicker must all resolve to it, and the webfont must be loaded. */
           const ff = b ? getComputedStyle(b).fontFamily : '';
           const t = document.querySelector('#hero-side-left .hero__side-title');
           const tff = t ? getComputedStyle(t).fontFamily : '';
@@ -433,13 +431,9 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
             proseLoaded = document.fonts.check(probe);
           }
           const proseOk = /Cormorant Garamond/i.test(ff) && proseLoaded;
-          const sansStack = /SF Pro Display|Inter/i.test(tff) && !/Cormorant|Georgia|Times/i.test(tff);
-          let interOk = document.fonts.check('16px Inter');
-          if (!interOk) {
-            try { await document.fonts.load('16px Inter'); } catch (e) {}
-            interOk = document.fonts.check('16px Inter');
-          }
-          const fontOk = proseOk && sansStack && interOk;
+          const titleOk = /Cormorant Garamond/i.test(tff);
+          const sansStack = titleOk;
+          const fontOk = proseOk && titleOk;
           return { ogCount, band, mtx0: mw ? +getComputedStyle(mw).opacity : -1, ff, tff, sansStack, proseOk, fontOk };
         });
         const mcx = stt.markbox.x + stt.markbox.w / 2;
@@ -462,7 +456,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg2.close();
       }
       writeJson(evPath('b', 'sidecopy-audit.json'), rows);
-      add('c', 'side copy: Cormorant prose beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; prose in loaded Cormorant Garamond 500; titles still SF Pro Display/Inter; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
+      add('c', 'side copy: Cormorant throughout beside the small symbol, then gone before the growth', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; prose and title both in loaded Cormorant Garamond; no OG overlay', ['evidence/b/sidecopy-audit.json', 'evidence/b/sidetext-1440x900.png']);
     }
 
     // hero end state: mark docked just above the bottom edge, upright
@@ -481,7 +475,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'herodock-audit.json'), rows);
-      add('d', 'hero end: mark docked upright just above the bottom edge', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'centre == (vw/2, vh−dockR−20) ±6; spin 360±1.5; fully visible; no overflow', ['evidence/b/herodock-audit.json']);
+      add('d', 'hero end: mark docked upright just above the bottom edge', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'centre == (vw/2, vhâˆ’dockRâˆ’20) Â±6; spin 360Â±1.5; fully visible; no overflow', ['evidence/b/herodock-audit.json']);
     }
 
     // stage stills at pins
@@ -894,7 +888,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       await settle(page, 2500);
       const st = await state(page);
       const mapP = Math.min(1, Math.max(0, (st.scrollY - st0.heroTop) / st0.travel));
-      add('j', 'fling (wheel bursts)', Math.abs(st.p - mapP) <= 0.002 ? PASS : FAIL, JSON.stringify({ p: +st.p.toFixed(4), mapP: +mapP.toFixed(4) }), 'end state == mapping ±0.002', []);
+      add('j', 'fling (wheel bursts)', Math.abs(st.p - mapP) <= 0.002 ? PASS : FAIL, JSON.stringify({ p: +st.p.toFixed(4), mapP: +mapP.toFixed(4) }), 'end state == mapping Â±0.002', []);
       await page.close();
     }
     // E-reload mid-sequence
@@ -982,9 +976,9 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const report = [
       '# QA report — logo-sequence site (v1.3.6 round)',
       '',
-      '- Revision: `' + env.sha + '` · generated ' + env.generatedAt,
-      '- Environment: ' + env.os + ' · Node ' + env.node + ' · puppeteer-core ' + (env.puppeteer || '?'),
-      '- Chrome: ' + (env.chrome || 'not run') + ' · Edge: ' + (env.edge || 'not run'),
+      '- Revision: `' + env.sha + '` Â· generated ' + env.generatedAt,
+      '- Environment: ' + env.os + ' Â· Node ' + env.node + ' Â· puppeteer-core ' + (env.puppeteer || '?'),
+      '- Chrome: ' + (env.chrome || 'not run') + ' Â· Edge: ' + (env.edge || 'not run'),
       '- Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;',
       '  dock measured once pinned and once at maximum scroll (live).',
       '- Labels: PASS/FAIL = instrumented vs threshold; OBSERVED = judged artefact; INFO = recorded; NOT PERFORMED = no runtime.',
@@ -1011,9 +1005,9 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       '',
       '## Environment',
       '',
-      '- OS: ' + env.os + ' · Node: ' + env.node + ' · puppeteer-core: ' + (env.puppeteer || '?'),
-      '- Chrome: ' + (env.chrome || 'NOT RUN') + ' · Edge: ' + (env.edge || 'NOT RUN'),
-      '- Revision: ' + env.sha + ' · ' + env.generatedAt,
+      '- OS: ' + env.os + ' Â· Node: ' + env.node + ' Â· puppeteer-core: ' + (env.puppeteer || '?'),
+      '- Chrome: ' + (env.chrome || 'NOT RUN') + ' Â· Edge: ' + (env.edge || 'NOT RUN'),
+      '- Revision: ' + env.sha + ' Â· ' + env.generatedAt,
       '',
       '## How to re-run',
       '',
