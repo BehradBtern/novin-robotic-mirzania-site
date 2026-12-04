@@ -1,0 +1,68 @@
+{
+  "url": "https://novin-robotic-mirzania-site.vercel.app/",
+  "checkedAt": "2026-12-04T11:49:37.873Z",
+  "desktop": {
+    "body": {
+      "fontFamily": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
+      "fontSize": "18px",
+      "fontSizeAdjust": "0.4",
+      "lineHeight": "27.9px",
+      "letterSpacing": "normal"
+    },
+    "tokens": {
+      "space3": "12px",
+      "space6": "32px"
+    },
+    "gallery": {
+      "kicker": {
+        "marginBottom": "12px"
+      },
+      "hint": {
+        "marginTop": "16px"
+      },
+      "stage": {
+        "marginTop": "32px"
+      },
+      "caption": {
+        "fontSize": "10px",
+        "letterSpacing": "0.3px"
+      }
+    },
+    "footer": {
+      "signature": {
+        "marginTop": "54px"
+      },
+      "photocredit": {
+        "marginTop": "12px"
+      },
+      "legal": {
+        "marginTop": "54px"
+      },
+      "grid": {
+        "columnGap": "57.6px"
+      }
+    },
+    "overflow": 0
+  },
+  "phone": {
+    "mobile": true,
+    "section": {
+      "paddingTop": "56px",
+      "paddingBottom": "56px"
+    },
+    "title": {
+      "marginTop": "16px"
+    },
+    "contactRow": {
+      "alignItems": "baseline"
+    },
+    "footer": {
+      "paddingTop": "56px",
+      "paddingBottom": "32px"
+    },
+    "signature": {
+      "marginTop": "40px"
+    },
+    "overflow": 0
+  }
+}
