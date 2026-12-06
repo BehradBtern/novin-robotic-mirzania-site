@@ -423,17 +423,22 @@ a:hover { color: var(--ink-1); }
 }
 
 /* ---------- hero side copy (beside the small symbol) ---------- */
+/* The width comes from the outer margins, not from the mark: at 1024-1920 a
+   300-430px column at 16-17px prose holds ~50-60 characters, so the founder
+   story and the country passage read as paragraphs instead of a stack of
+   short lines. main.js mirrors these same insets when it caps the mark's
+   side-copy scale, so the 12px inner gutter always survives. */
 .hero__side {
   position: absolute;
   top: 50%;
-  width: min(280px, 26vw);
+  width: clamp(300px, 31vw, 430px);
   opacity: 0;
   pointer-events: none;
 }
-.hero__side--left { left: clamp(24px, 9vw, 140px); width: min(340px, 27vw); }
+.hero__side--left { left: clamp(20px, 4.5vw, 88px); width: clamp(300px, 31vw, 430px); }
 .hero__side--right {
-  right: clamp(16px, 6vw, 96px);
-  width: min(340px, 27vw);
+  right: clamp(20px, 4vw, 80px);
+  width: clamp(300px, 31vw, 430px);
   text-align: left;
 }
 
@@ -484,17 +489,20 @@ a:hover { color: var(--ink-1); }
   letter-spacing: 0.008em;
 }
 
-/* founder column: larger type, tucked a little closer to the mark */
+/* founder column: 24-26px titles over a 16-17px prose measure; the title still
+   leads, but at a comfortable paragraph width rather than a narrow ribbon.
+   The second term is a height guard: the block is centred in a 100vh stage, so
+   a short window (1280x560, 1024x600) would otherwise push the kicker off the
+   top edge. Above ~680px tall the width term always wins and nothing changes. */
 .hero__side--left .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
-.hero__side--left .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--left .hero__side-body { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.5; max-width: 36ch; }
+.hero__side--left .hero__side-title { font-size: clamp(1.5rem, 1.35rem + 0.35vw, 1.625rem); line-height: 1.22; }
+.hero__side--left .hero__side-body { font-size: min(clamp(16px, 0.9vw + 4px, 17px), clamp(13.5px, 2.5vh, 17px)); line-height: 1.48; max-width: 62ch; }
 
-/* the right column now carries a long-form passage about the competition
-   countries, so it takes the founder column's measure and type scale; a
-   ragged-right paragraph at 14px on the right edge was unreadable. */
+/* the right column mirrors the founder column exactly: same 300-430px width,
+   same 24-26px / 16-17px scale, so the pair reads as one section. */
 .hero__side--right .hero__side-kicker { font-size: clamp(0.825rem, 0.78rem + 0.22vw, 0.975rem); }
-.hero__side--right .hero__side-title { font-size: clamp(1.2rem, 1.08rem + 0.6vw, 1.5rem); }
-.hero__side--right .hero__side-body { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.5; max-width: 36ch; }
+.hero__side--right .hero__side-title { font-size: clamp(1.5rem, 1.35rem + 0.35vw, 1.625rem); line-height: 1.22; }
+.hero__side--right .hero__side-body { font-size: min(clamp(16px, 0.9vw + 4px, 17px), clamp(13.5px, 2.5vh, 17px)); line-height: 1.48; max-width: 62ch; }
 
 /* =========================================================================
    INTERNATIONAL PLACES — mirrored staircase overlay while the mark grows big
@@ -777,18 +785,14 @@ a:hover { color: var(--ink-1); }
   .footer__legal { flex-direction: column; }
 
   /* phones: the side copy sits above and below the small symbol instead of
-     flanking it (keeps the text readable at narrow widths); long bodies are
-     clamped so the symbol never gets crowded */
+     flanking it (keeps the text readable at narrow widths). No line clamp:
+     the copy must never be cut off. */
   .hero__side { width: auto; left: 20px; right: 20px; }
   .hero__side--left { top: 22%; text-align: left; }
   .hero__side--right { top: 80%; text-align: left; }
   .hero__side-title { font-size: 0.95rem; }
   .hero__side-body {
     font-size: 0.8125rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 10;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
   .hero__side--left .hero__side-title { font-size: 1.14rem; }
   .hero__side--left .hero__side-body { font-size: 0.975rem; }

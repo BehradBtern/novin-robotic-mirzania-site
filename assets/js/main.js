@@ -356,13 +356,19 @@
     geo.frameW = frameTargetW;
     geo.frameH = frameTargetW / 1.2757;
     geo.markBoxW = 0.5095 * frameTargetW;
-    geo.sC = 0.782; /* side-copy mark: +15% over the previous 0.68 */
+    geo.sC = 0.71; /* side-copy mark: 9% under the old 0.782, to buy the columns width */
     if (!mobile) {
-      /* keep the enlarged mark clear of the founder column on narrower desktops */
-      var fLeft = Math.max(24, Math.min(0.09 * vw, 140));
-      var fWidth = Math.min(340, 0.27 * vw);
-      var sSafe = (0.5 * vw - fLeft - fWidth - 12) / ((0.5095 * frameTargetW) / 2);
-      geo.sC = Math.max(Math.min(geo.sC, sSafe), 0.58);
+      /* Keep the mark clear of BOTH side columns on narrower desktops. These
+         insets and widths mirror .hero__side--left/right in style.css; the
+         12px reserve is the inner gutter the QA clearance check asserts. */
+      var fLeft = Math.max(20, Math.min(0.045 * vw, 88));
+      var fWidth = Math.max(300, Math.min(0.31 * vw, 430));
+      var rInset = Math.max(20, Math.min(0.04 * vw, 80));
+      var rWidth = Math.max(300, Math.min(0.31 * vw, 430));
+      var halfMark = (0.5095 * frameTargetW) / 2;
+      var sSafeL = (0.5 * vw - fLeft - fWidth - 12) / halfMark;
+      var sSafeR = (0.5 * vw - rInset - rWidth - 12) / halfMark;
+      geo.sC = Math.max(Math.min(geo.sC, sSafeL, sSafeR), 0.56);
     }
 
     var footerH = footerEl.offsetHeight;
