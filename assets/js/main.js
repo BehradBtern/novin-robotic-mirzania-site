@@ -402,33 +402,41 @@
   }
 
   /* ---------------- morph transition (scroll-driven) ----------------
-     A port of the morphing-text recipe to the desktop scroll: the gallery
-     heading resolves out of a blur into sharp type as the gallery arrives,
-     then dissolves back the same way as it leaves. The timing is the scroll,
-     not that component's 1.5s timer.
+     A port of the morphing-text recipe to the desktop scroll: every block of
+     type the scroll brings on stage resolves out of a blur into sharp focus,
+     then dissolves back the same way as it leaves - the hero's side copy, the
+     country rows in the places staircase, and the gallery heading. The timing
+     is the scroll, not that component's 1.5s timer, so a flick and a slow drag
+     both read.
 
-     The component also puts an alpha threshold (feColorMatrix, cut at 55%)
-     after the blur. On its 40-96px bold sans that hardens the edge while the
-     glyph is still solid. On this 30-46px Cormorant 600 the cut eats the
-     thinned strokes: the line either specks out or melts into a solid blob,
-     which is exactly the "cheap" look this site is trying to lose. So the
-     threshold is deliberately left out here and the blur carries the whole
-     reveal; at rest the filter is removed outright. */
-  var MORPH_BLUR_MAX = 6;
-  var MORPH_ATTEN = 1.25;
-  function applyMorph(el, f) {
+     Two deliberate departures from the component:
+     - no alpha threshold (feColorMatrix). On its 40-96px bold sans the cut
+       hardens the edge while the glyph is solid. On this Cormorant 500/600 the
+       thin strokes either speck out or melt into a solid blob - exactly the
+       "cheap" look this site is trying to lose. The blur carries the reveal.
+     - the blur is quantised to 0.25px and written only when that value
+       changes, so a 60fps scrub does not re-rasterise six layers every frame.
+     At rest the filter is removed outright. */
+  var MORPH_MAX_BLOCK = 7;   /* side copy: 17px prose under a 26px title */
+  var MORPH_MAX_ROW = 5;     /* place rows: ~20px name beside a flag */
+  var MORPH_MAX_TITLE = 6;   /* gallery heading: 30-46px display line */
+  function applyMorph(el, f, max) {
     if (!el) return;
     f = f < 0 ? 0 : f > 1 ? 1 : f;
+    if (!max) max = MORPH_MAX_BLOCK;
     var rec = el.__morph;
     if (!rec) rec = el.__morph = { last: -1, txt: "" };
     if (Math.abs(f - rec.last) < 0.002) return;
     rec.last = f;
     var txt = "none";
     /* below a fifth of a percent the element is invisible; leave no filter
-       running on it while the gallery is parked off-stage. */
+       running on it while it is parked off-stage. */
     if (f > 0.002 && f < 0.995) {
-      var blur = MORPH_BLUR_MAX * Math.pow(1 - f, MORPH_ATTEN);
-      if (blur > 0.06) txt = "blur(" + blur.toFixed(2) + "px)";
+      /* focus pull: the blur is gone by ~80% of the reveal, so the line is
+         sharp while it is still arriving instead of snapping at the end */
+      var blur = max * (1 - f) * (1 - f);
+      blur = Math.round(blur * 4) / 4;
+      if (blur >= 0.25) txt = "blur(" + blur.toFixed(2) + "px)";
     }
     if (txt !== rec.txt) {
       el.style.filter = txt;
@@ -500,6 +508,12 @@
       sideRightEl.style.opacity = so.toFixed(3);
       sideRightEl.style.transform = "translateY(-50%) translateX(" + soShift.toFixed(1) + "px)";
     }
+    /* both columns pull focus with their fade, so the prose arrives as type
+       rather than as a flat layer turning up */
+    if (!reduced) {
+      applyMorph(sideLeftEl, so, MORPH_MAX_BLOCK);
+      applyMorph(sideRightEl, so, MORPH_MAX_BLOCK);
+    }
 
     /* binary rain: lives with the founder text â€” morphs in as it appears, out before the growth */
     if (mtxWrap) {
@@ -537,7 +551,7 @@
     var gp = Math.max(0, gIn * (1 - gOut));
     /* the title carries the morph; the kicker and hint are left alone. It has
        to run after gp is known, or the first frame gets an undefined fraction. */
-    if (!reduced) applyMorph(galleryTitle, gp);
+    if (!reduced) applyMorph(galleryTitle, gp, MORPH_MAX_TITLE);
     if (galleryLast === null || Math.abs(gp - galleryLast) > 0.002) {
       galleryLast = gp;
       hpGallery.style.opacity = gp.toFixed(3);
@@ -560,6 +574,7 @@
       for (var pc = 0; pc < hpRows.length; pc++) {
         hpRows[pc].style.opacity = "0";
         hpRows[pc]._plO = "0.000";
+        if (!reduced) applyMorph(hpRows[pc], 0, MORPH_MAX_ROW);
         if (hpPhotoEls[pc]) {
           hpPhotoEls[pc].style.opacity = "0";
           hpPhotoEls[pc]._plO = "0.000";
@@ -596,6 +611,9 @@
           rowEl.style.opacity = rpTxt;
           rowEl._plO = rpTxt;
         }
+        /* each country row focuses in as it steps in and blurs out as it
+           clears, the component's cross-fade carried by the scroll */
+        if (!reduced) applyMorph(rowEl, rp, MORPH_MAX_ROW);
         if (pj > 0 && hpPhotoEls[pj - 1]) {
           var phEl = hpPhotoEls[pj - 1];
           if (phEl._plRot === undefined) phEl._plRot = parseFloat(phEl.getAttribute("data-rot") || "0");

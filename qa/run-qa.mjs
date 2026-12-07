@@ -783,28 +783,67 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const ok = state.faces === state.expected && state.faces > 0 && state.tabbable && state.loaded === state.faces && state.visible && state.inStage && state.transform !== afterDrag && box1.open && /—/.test(box1.cap) && box1.role === 'dialog' && box1.modal === 'true' && box1.hasSrc && closed === true;
     add('n', 'gallery phase: frames spin, click opens, Esc closes', ok ? PASS : FAIL, JSON.stringify({ state, afterDrag, box1, closed }), 'the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it', ['evidence/n/gallery-1440.png', 'evidence/n/gallery-lightbox-1440.png']);
   } catch (e) { add('n', 'closing gallery', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
-  /* ---------- o) desktop headline morph ---------- */
+  /* ---------- o) desktop scroll morph: side copy, place rows, gallery title ---------- */
   try {
-    const mid = await openPage(browser, { w: 1440, h: 900, qa: 0.812 });
-    await delay(700);
-    const m = await mid.evaluate(() => {
-      const g = document.getElementById('gallery');
-      const t = g.querySelector('.gallery__title');
-      return {
-        filter: getComputedStyle(t).filter,
-        galleryOpacity: +(+getComputedStyle(g).opacity).toFixed(3)
-      };
-    });
-    await mid.screenshot({ path: evPath('o', 'morph-mid-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
-    await mid.close();
-    const restPage = await openPage(browser, { w: 1440, h: 900, qa: 0.85 });
-    await delay(500);
-    const r = await restPage.evaluate(() => getComputedStyle(document.querySelector('#gallery .gallery__title')).filter);
-    await restPage.close();
-    const blurred = /blur\([1-9]/.test(m.filter) && !/url\(/.test(m.filter);
-    const ok = blurred && m.galleryOpacity > 0.2 && m.galleryOpacity < 0.9 && r === 'none';
-    add('o', 'gallery headline morphs in on desktop scroll, filter removed at rest', ok ? PASS : FAIL, JSON.stringify({ mid: m, rest: r }), 'at p=0.812 the title carries a non-zero blur while the gallery is part-way in (0.2 < opacity < 0.9); at p=0.85 the filter is none', ['evidence/o/morph-mid-1440.png']);
-  } catch (e) { add('o', 'headline morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
+    const blurNum = (f) => {
+      const m = /blur\(([\d.]+)px\)/.exec(f || '');
+      return m ? +m[1] : 0;
+    };
+    const sample = async (p) => {
+      const pg = await openPage(browser, { w: 1440, h: 900, qa: p });
+      await delay(650);
+      const d = await pg.evaluate(() => {
+        const g = document.getElementById('gallery');
+        const pick = (el) => ({ O: +(+getComputedStyle(el).opacity).toFixed(3), F: getComputedStyle(el).filter });
+        return {
+          gO: +(+getComputedStyle(g).opacity).toFixed(3),
+          title: pick(g.querySelector('.gallery__title')),
+          left: pick(document.getElementById('hero-side-left')),
+          right: pick(document.getElementById('hero-side-right')),
+          rows: [...document.querySelectorAll('.hp-row')].map(pick)
+        };
+      });
+      return { pg, d };
+    };
+
+    const a = await sample(0.40);
+    await a.pg.screenshot({ path: evPath('o', 'morph-side-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await a.pg.close();
+    const b = await sample(0.47);
+    await b.pg.close();
+    const c = await sample(0.64);
+    await c.pg.screenshot({ path: evPath('o', 'morph-rows-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await c.pg.close();
+    const e = await sample(0.77);
+    await e.pg.close();
+    const mid = await sample(0.812);
+    await mid.pg.screenshot({ path: evPath('o', 'morph-mid-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await mid.pg.close();
+    const rest = await sample(0.85);
+    await rest.pg.close();
+
+    const sideIn = blurNum(a.d.left.F) > 0.5 && blurNum(a.d.right.F) > 0.5 &&
+      a.d.left.O > 0.05 && a.d.left.O < 0.98 && a.d.right.O > 0.05 && a.d.right.O < 0.98;
+    const sideSharp = b.d.left.F === 'none' && b.d.right.F === 'none';
+    const rowMid = [...c.d.rows, ...e.d.rows].some(r => blurNum(r.F) > 0.5 && r.O > 0.02 && r.O < 0.98);
+    const rowsRest = rest.d.rows.every(r => r.F === 'none');
+    const titleBlurred = blurNum(mid.d.title.F) > 1 && mid.d.gO > 0.2 && mid.d.gO < 0.9;
+    const titleRest = rest.d.title.F === 'none';
+    const noThreshold = ![a, b, c, e, mid, rest].some(s => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.rows.map(r => r.F).join('')));
+    const ok = sideIn && sideSharp && rowMid && rowsRest && titleBlurred && titleRest && noThreshold;
+    add('o', 'desktop scroll morph: side copy, place rows and gallery title focus in and out; filters removed at rest',
+      ok ? PASS : FAIL,
+      JSON.stringify({
+        sideMid: { left: a.d.left, right: a.d.right },
+        sideRest: { left: b.d.left.F, right: b.d.right.F },
+        rowMid: [...c.d.rows].filter(r => blurNum(r.F) > 0).length + '/' + c.d.rows.length,
+        rowExit: [...e.d.rows].filter(r => blurNum(r.F) > 0).length + '/' + e.d.rows.length,
+        rowsRest: rest.d.rows.map(r => r.F),
+        title: mid.d.title, galleryOpacity: mid.d.gO, titleRest: rest.d.title.F, noThreshold
+      }),
+      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.64 and p=0.77 at least one country row mid-fade carries >0.5px blur; at p=0.85 every row and the gallery title has filter none; at p=0.812 the title carries >1px blur while the gallery is 0.2-0.9 opaque; no url(#threshold) filter is ever applied',
+      ['evidence/o/morph-side-1440.png', 'evidence/o/morph-rows-1440.png', 'evidence/o/morph-mid-1440.png']);
+  } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
   /* ---------- h) reduced motion ---------- */
   try {
