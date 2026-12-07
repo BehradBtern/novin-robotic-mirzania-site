@@ -258,9 +258,9 @@
   var galleryTitle = hpGallery ? hpGallery.querySelector(".gallery__title") : null;
   var plScale = 1;
 
-  var PL_D = { in0: 0.628, pd: 0.0025, dur: 0.030, out0: 0.748, odur: 0.028, slide: 24,
+  var PL_D = { in0: 0.590, pd: 0.0025, dur: 0.045, out0: 0.770, odur: 0.040, slide: 24,
     iu: [0.004, 0.0125, 0.0155, 0.0065, 0.009, 0.0115],
-    ou: [0, 0, 3, 2, 1, 0],
+    ou: [4, 4, 3, 2, 1, 0],
     v: [0.1412, 0.4421, 0.7755, 0.9861, 0.6944, 0.3472],
     off: [-352, -326, -196, -109, -230, -361] };
   var PL_M = { in0: 0.606, pd: 0.002, dur: 0.024, out0: 0.628, odur: 0.030, slide: 16, off: [0, 0, 0, 0, 0, 0] };
@@ -404,10 +404,16 @@
   /* ---------------- morph transition (scroll-driven) ----------------
      A port of the morphing-text recipe to the desktop scroll: every block of
      type the scroll brings on stage resolves out of a blur into sharp focus,
-     then dissolves back the same way as it leaves - the hero's side copy, the
-     country rows in the places staircase, and the gallery heading. The timing
-     is the scroll, not that component's 1.5s timer, so a flick and a slow drag
-     both read.
+     and every outgoing block hands off to the text that follows it. The two
+     layers overlap in time: while A is still visible and blurring out, B is
+     already on stage and blurring in, so a slot never goes empty between
+     texts. The timing is the scroll, not that component's 1.5s timer, so a
+     flick and a slow drag both read.
+
+     Hand-off chain: hero side copy -> places staircase -> gallery heading.
+     The footer sits after the sticky stage and starts exactly at the viewport
+     edge, so it has no co-visible frame with the gallery; that hand-off is
+     left to normal document scroll instead of a forced cross-morph.
 
      Two deliberate departures from the component:
      - no alpha threshold (feColorMatrix). On its 40-96px bold sans the cut
@@ -432,9 +438,11 @@
     /* below a fifth of a percent the element is invisible; leave no filter
        running on it while it is parked off-stage. */
     if (f > 0.002 && f < 0.995) {
-      /* focus pull: the blur is gone by ~80% of the reveal, so the line is
-         sharp while it is still arriving instead of snapping at the end */
-      var blur = max * (1 - f) * (1 - f);
+      /* complementary focus pull: the blur is linear in the opacity, so an
+         outgoing block at 0.4 opacity carries 60% of its max blur while the
+         incoming block at 0.5 carries 50% - the two layers cross-morph as a
+         pair instead of A blurring out into an empty slot. */
+      var blur = max * (1 - f);
       blur = Math.round(blur * 4) / 4;
       if (blur >= 0.25) txt = "blur(" + blur.toFixed(2) + "px)";
     }
@@ -496,9 +504,11 @@
     var tx = (targetX - geo.vw / 2) - off * Math.sin(rad) * cb;
     var ty = (targetY - geo.vh / 2) + off * Math.cos(rad) * cb;
 
-    /* side copy fades in beside the small symbol, out before the growth */
+    /* side copy fades in beside the small symbol, then hands off to the
+       places staircase: the exit now runs past the rows' entrance, so at the
+       crossover both layers are on stage with complementary blur. */
     var soIn = seg(p, 0.36, 0.44);
-    var so = soIn * (1 - seg(p, 0.50, 0.56));
+    var so = soIn * (1 - seg(p, 0.565, 0.645));
     var soShift = (1 - soIn) * 24;
     if (sideLeftEl) {
       sideLeftEl.style.opacity = so.toFixed(3);
@@ -546,7 +556,10 @@
 
   /* ---- gallery phase: after the places overlay, with the mark docked left ---- */
   if (hpGallery) {
-    var gIn = seg(p, 0.795, 0.835);
+    /* the heading starts while the last country rows are still handing over,
+       so the staircase's top lines cross-morph into the gallery head in the
+       same top-left slot instead of clearing to an empty frame first */
+    var gIn = seg(p, 0.782, 0.842);
     var gOut = seg(p, 0.905, 0.945);
     var gp = Math.max(0, gIn * (1 - gOut));
     /* the title carries the morph; the kicker and hint are left alone. It has
@@ -569,7 +582,7 @@
   /* A jump across the overlay window (anchor link, scrollbar drag, End key) can skip
      every frame in which the rows would have faded out. One clear pass when leaving
      the window keeps a stale overlay from riding into the dock phase. */
-  if (hpRows.length && (p <= 0.56 || p >= 0.90)) {
+  if (hpRows.length && (p <= 0.575 || p >= 0.90)) {
     if (!plCleared) {
       for (var pc = 0; pc < hpRows.length; pc++) {
         hpRows[pc].style.opacity = "0";
@@ -593,7 +606,7 @@
     }
   }
 
-  if (hpRows.length && p > 0.56 && p < 0.90) {
+  if (hpRows.length && p > 0.575 && p < 0.90) {
     plCleared = false;
       if (plLeft === null) measurePlaces();
       var PL = geo.vw <= 640 ? PL_M : PL_D;

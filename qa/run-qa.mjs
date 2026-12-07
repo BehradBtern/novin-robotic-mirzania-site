@@ -783,12 +783,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const ok = state.faces === state.expected && state.faces > 0 && state.tabbable && state.loaded === state.faces && state.visible && state.inStage && state.transform !== afterDrag && box1.open && /—/.test(box1.cap) && box1.role === 'dialog' && box1.modal === 'true' && box1.hasSrc && closed === true;
     add('n', 'gallery phase: frames spin, click opens, Esc closes', ok ? PASS : FAIL, JSON.stringify({ state, afterDrag, box1, closed }), 'the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it', ['evidence/n/gallery-1440.png', 'evidence/n/gallery-lightbox-1440.png']);
   } catch (e) { add('n', 'closing gallery', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
-  /* ---------- o) desktop scroll morph: side copy, place rows, gallery title ---------- */
+  /* ---------- o) desktop scroll morph: cross-morph hand-offs between text blocks ---------- */
   try {
     const blurNum = (f) => {
       const m = /blur\(([\d.]+)px\)/.exec(f || '');
       return m ? +m[1] : 0;
     };
+    const mid = (x) => x && x.O >= 0.15 && x.O <= 0.75;
     const sample = async (p) => {
       const pg = await openPage(browser, { w: 1440, h: 900, qa: p });
       await delay(650);
@@ -800,7 +801,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
           title: pick(g.querySelector('.gallery__title')),
           left: pick(document.getElementById('hero-side-left')),
           right: pick(document.getElementById('hero-side-right')),
-          rows: [...document.querySelectorAll('.hp-row')].map(pick)
+          rows: [...document.querySelectorAll('#hero-places > .hp-kicker, #hero-places > .hp-row')].map((el) => ({ n: el.textContent.trim().slice(0, 18), ...pick(el) }))
         };
       });
       return { pg, d };
@@ -811,38 +812,46 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     await a.pg.close();
     const b = await sample(0.47);
     await b.pg.close();
-    const c = await sample(0.64);
+    const h1 = await sample(0.615);
+    await h1.pg.screenshot({ path: evPath('o', 'morph-handoff1-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await h1.pg.close();
+    const c = await sample(0.65);
     await c.pg.screenshot({ path: evPath('o', 'morph-rows-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
     await c.pg.close();
-    const e = await sample(0.77);
-    await e.pg.close();
-    const mid = await sample(0.812);
-    await mid.pg.screenshot({ path: evPath('o', 'morph-mid-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
-    await mid.pg.close();
+    const h2 = await sample(0.80);
+    await h2.pg.screenshot({ path: evPath('o', 'morph-handoff2-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await h2.pg.close();
     const rest = await sample(0.85);
     await rest.pg.close();
 
+    /* entry still resolves out of blur */
     const sideIn = blurNum(a.d.left.F) > 0.5 && blurNum(a.d.right.F) > 0.5 &&
       a.d.left.O > 0.05 && a.d.left.O < 0.98 && a.d.right.O > 0.05 && a.d.right.O < 0.98;
     const sideSharp = b.d.left.F === 'none' && b.d.right.F === 'none';
-    const rowMid = [...c.d.rows, ...e.d.rows].some(r => blurNum(r.F) > 0.5 && r.O > 0.02 && r.O < 0.98);
-    const rowsRest = rest.d.rows.every(r => r.F === 'none');
-    const titleBlurred = blurNum(mid.d.title.F) > 1 && mid.d.gO > 0.2 && mid.d.gO < 0.9;
-    const titleRest = rest.d.title.F === 'none';
-    const noThreshold = ![a, b, c, e, mid, rest].some(s => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.rows.map(r => r.F).join('')));
-    const ok = sideIn && sideSharp && rowMid && rowsRest && titleBlurred && titleRest && noThreshold;
-    add('o', 'desktop scroll morph: side copy, place rows and gallery title focus in and out; filters removed at rest',
+    /* hand-off 1: side copy -> places staircase, both layers co-visible and blurred */
+    const h1side = mid(h1.d.left) && mid(h1.d.right) && blurNum(h1.d.left.F) > 0.5 && blurNum(h1.d.right.F) > 0.5;
+    const h1rows = h1.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
+    /* hand-off 2: last place rows -> gallery title, same top-left slot, both co-visible */
+    const h2rows = h2.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
+    const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75 && blurNum(h2.d.title.F) > 0.5;
+    /* nothing is left half-blurred at rest */
+    const rowsRest = c.d.rows.every((r) => r.O > 0.95 && r.F === 'none');
+    const titleRest = rest.d.title.F === 'none' && rest.d.gO > 0.95;
+    const noThreshold = ![a, b, c, h1, h2, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.rows.map((r) => r.F).join('')));
+    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && rowsRest && titleRest && noThreshold;
+    add('o', 'desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest',
       ok ? PASS : FAIL,
       JSON.stringify({
-        sideMid: { left: a.d.left, right: a.d.right },
-        sideRest: { left: b.d.left.F, right: b.d.right.F },
-        rowMid: [...c.d.rows].filter(r => blurNum(r.F) > 0).length + '/' + c.d.rows.length,
-        rowExit: [...e.d.rows].filter(r => blurNum(r.F) > 0).length + '/' + e.d.rows.length,
-        rowsRest: rest.d.rows.map(r => r.F),
-        title: mid.d.title, galleryOpacity: mid.d.gO, titleRest: rest.d.title.F, noThreshold
+        sideMid: { left: h1.d.left, right: h1.d.right },
+        sideSharp: { left: b.d.left.F, right: b.d.right.F },
+        handoff1: { side: h1.d.left, rows: h1.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
+        handoff2: { gallery: { O: h2.d.gO, F: h2.d.title.F }, rows: h2.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
+        rowsSharp: c.d.rows.map((r) => r.F),
+        titleRest: { O: rest.d.gO, F: rest.d.title.F },
+        noThreshold
       }),
-      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.64 and p=0.77 at least one country row mid-fade carries >0.5px blur; at p=0.85 every row and the gallery title has filter none; at p=0.812 the title carries >1px blur while the gallery is 0.2-0.9 opaque; no url(#threshold) filter is ever applied',
-      ['evidence/o/morph-side-1440.png', 'evidence/o/morph-rows-1440.png', 'evidence/o/morph-mid-1440.png']);
+      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 at least one country row and the gallery heading are 0.15-0.75 opaque with >0.5px blur (staircase hands off to the gallery in the top-left slot); at p=0.65 every row is sharp; at p=0.85 the gallery title is sharp; no url(#threshold) filter is ever applied',
+      ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png']);
   } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
   /* ---------- h) reduced motion ---------- */
