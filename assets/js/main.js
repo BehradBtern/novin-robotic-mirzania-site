@@ -252,6 +252,10 @@
   var plCleared = false;
   var hpGallery = doc.getElementById("gallery");
   var galleryLast = null, galleryLive = false, galleryArmed = false;
+  /* the one display line on the desktop page that scrolls in and out: the
+     gallery heading. Kept to the title only, so the kicker and hint never get
+     the threshold's hardened edge. */
+  var galleryTitle = hpGallery ? hpGallery.querySelector(".gallery__title") : null;
   var plScale = 1;
 
   var PL_D = { in0: 0.628, pd: 0.0025, dur: 0.030, out0: 0.748, odur: 0.028, slide: 24,
@@ -397,6 +401,41 @@
     if (typeof measurePlaces === "function") measurePlaces();
   }
 
+  /* ---------------- morph transition (scroll-driven) ----------------
+     A port of the morphing-text recipe to the desktop scroll: the gallery
+     heading resolves out of a blur into sharp type as the gallery arrives,
+     then dissolves back the same way as it leaves. The timing is the scroll,
+     not that component's 1.5s timer.
+
+     The component also puts an alpha threshold (feColorMatrix, cut at 55%)
+     after the blur. On its 40-96px bold sans that hardens the edge while the
+     glyph is still solid. On this 30-46px Cormorant 600 the cut eats the
+     thinned strokes: the line either specks out or melts into a solid blob,
+     which is exactly the "cheap" look this site is trying to lose. So the
+     threshold is deliberately left out here and the blur carries the whole
+     reveal; at rest the filter is removed outright. */
+  var MORPH_BLUR_MAX = 6;
+  var MORPH_ATTEN = 1.25;
+  function applyMorph(el, f) {
+    if (!el) return;
+    f = f < 0 ? 0 : f > 1 ? 1 : f;
+    var rec = el.__morph;
+    if (!rec) rec = el.__morph = { last: -1, txt: "" };
+    if (Math.abs(f - rec.last) < 0.002) return;
+    rec.last = f;
+    var txt = "none";
+    /* below a fifth of a percent the element is invisible; leave no filter
+       running on it while the gallery is parked off-stage. */
+    if (f > 0.002 && f < 0.995) {
+      var blur = MORPH_BLUR_MAX * Math.pow(1 - f, MORPH_ATTEN);
+      if (blur > 0.06) txt = "blur(" + blur.toFixed(2) + "px)";
+    }
+    if (txt !== rec.txt) {
+      el.style.filter = txt;
+      rec.txt = txt;
+    }
+  }
+
   /* ---------------- render ---------------- */
   var st = { p: 0, spin: 0, tx: 0, ty: 0, sF: 1, fade: 0, side: 0 };
 
@@ -496,6 +535,9 @@
     var gIn = seg(p, 0.795, 0.835);
     var gOut = seg(p, 0.905, 0.945);
     var gp = Math.max(0, gIn * (1 - gOut));
+    /* the title carries the morph; the kicker and hint are left alone. It has
+       to run after gp is known, or the first frame gets an undefined fraction. */
+    if (!reduced) applyMorph(galleryTitle, gp);
     if (galleryLast === null || Math.abs(gp - galleryLast) > 0.002) {
       galleryLast = gp;
       hpGallery.style.opacity = gp.toFixed(3);

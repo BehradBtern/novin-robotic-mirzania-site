@@ -783,6 +783,29 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const ok = state.faces === state.expected && state.faces > 0 && state.tabbable && state.loaded === state.faces && state.visible && state.inStage && state.transform !== afterDrag && box1.open && /—/.test(box1.cap) && box1.role === 'dialog' && box1.modal === 'true' && box1.hasSrc && closed === true;
     add('n', 'gallery phase: frames spin, click opens, Esc closes', ok ? PASS : FAIL, JSON.stringify({ state, afterDrag, box1, closed }), 'the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it', ['evidence/n/gallery-1440.png', 'evidence/n/gallery-lightbox-1440.png']);
   } catch (e) { add('n', 'closing gallery', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
+  /* ---------- o) desktop headline morph ---------- */
+  try {
+    const mid = await openPage(browser, { w: 1440, h: 900, qa: 0.812 });
+    await delay(700);
+    const m = await mid.evaluate(() => {
+      const g = document.getElementById('gallery');
+      const t = g.querySelector('.gallery__title');
+      return {
+        filter: getComputedStyle(t).filter,
+        galleryOpacity: +(+getComputedStyle(g).opacity).toFixed(3)
+      };
+    });
+    await mid.screenshot({ path: evPath('o', 'morph-mid-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await mid.close();
+    const restPage = await openPage(browser, { w: 1440, h: 900, qa: 0.85 });
+    await delay(500);
+    const r = await restPage.evaluate(() => getComputedStyle(document.querySelector('#gallery .gallery__title')).filter);
+    await restPage.close();
+    const blurred = /blur\([1-9]/.test(m.filter) && !/url\(/.test(m.filter);
+    const ok = blurred && m.galleryOpacity > 0.2 && m.galleryOpacity < 0.9 && r === 'none';
+    add('o', 'gallery headline morphs in on desktop scroll, filter removed at rest', ok ? PASS : FAIL, JSON.stringify({ mid: m, rest: r }), 'at p=0.812 the title carries a non-zero blur while the gallery is part-way in (0.2 < opacity < 0.9); at p=0.85 the filter is none', ['evidence/o/morph-mid-1440.png']);
+  } catch (e) { add('o', 'headline morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
+
   /* ---------- h) reduced motion ---------- */
   try {
     const page = await openPage(browser, { w: 1440, h: 900, reduced: true });
