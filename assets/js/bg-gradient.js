@@ -230,6 +230,17 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var rafId = null, start = 0, lastDraw = 0, tBase = 0;
 
+  /* The wash never stops drawing. While the page scrolls it drops to a cheaper
+     cadence (~12fps) because the filtered type morph competes for the same
+     integrated GPU; at rest it returns to ~30fps. A slow gradient at 12fps is
+     still visibly moving, whereas holding the frame read as a frozen image. */
+  var scrollHold = 0;
+  var IDLE_MS = 32;
+  var SCROLL_MS = 84;
+  window.addEventListener("scroll", function () {
+    scrollHold = performance.now() + 140;
+  }, { passive: true });
+
   function draw(elapsed) {
     gl.uniform1f(U.u_time, elapsed * ((CFG.speed / 100) * 5) + CFG.offset * 0.01);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -238,13 +249,9 @@
 
   function tick(now) {
     rafId = window.requestAnimationFrame(tick);
-    if (now - lastDraw < 32) return;
+    var cadence = now - scrollHold < 140 ? SCROLL_MS : IDLE_MS;
+    if (now - lastDraw < cadence) return;
     lastDraw = now;
-    /* While the hero scrolls, the type morph is the expensive frame: the filtered
-       layers and this full-screen shader compete for the same integrated GPU.
-       Freeze the wash for those few hundred milliseconds - it is a slow gradient,
-       so a held frame is not visible - and resume the moment scrolling stops. */
-    if (window.__heroScrollUntil && performance.now() < window.__heroScrollUntil) return;
     draw(tBase + (now - start) / 1000);
   }
 

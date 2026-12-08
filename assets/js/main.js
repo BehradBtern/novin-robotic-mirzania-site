@@ -887,11 +887,9 @@
 
   function wake() {
     if (qaMode || reduced) return;
-    /* Tell the background shader to hold its frame while the scroll morph is
-       running; it is a slow wash, so a held frame is invisible, and it keeps
-       the integrated GPU free for the filtered type. Self-clearing deadline:
-       no state to get stuck. */
-    window.__heroScrollUntil = performance.now() + 300;
+    /* The background wash throttles itself while the page scrolls (see
+       bg-gradient.js): it keeps moving at a cheaper cadence instead of
+       holding a frame, so scroll no longer reads as frozen. */
     if (running) return;
     running = true;
     lastTime = performance.now();
