@@ -207,6 +207,16 @@
       </div>
 
       <p class="footer__photocredit" id="footer-photocredit"></p>
+
+      <!-- builder credit: one line whose cursor position pulls a soft echo
+           trail out of the type (two blur layers, rAF-eased, no per-copy DOM) -->
+      <p class="footer__builtby" id="footer-builtby">
+        <span class="builtby__ghost builtby__ghost--far" aria-hidden="true"></span>
+        <span class="builtby__ghost builtby__ghost--near" aria-hidden="true"></span>
+        <span class="builtby__ghost builtby__ghost--echo" aria-hidden="true"></span>
+        <span class="builtby__word"></span>
+      </p>
+
       <div class="footer__legal">
         <p id="footer-legal"></p>
         <p class="footer__credit" id="footer-credit"></p>

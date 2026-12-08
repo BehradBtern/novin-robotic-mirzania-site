@@ -86,6 +86,16 @@
     setText("footer-credit", C.footer.creditNote);
     setText("footer-photocredit", C.footer.photoCredit || "");
 
+    var builtBy = doc.getElementById("footer-builtby");
+    if (builtBy) {
+      var builtLabel = String(C.footer.builtBy || "");
+      Array.prototype.forEach.call(
+        builtBy.querySelectorAll(".builtby__word, .builtby__ghost"),
+        function (n) { n.textContent = builtLabel; }
+      );
+      if (!builtLabel) builtBy.hidden = true;
+    }
+
     var contact = C.footer.contact || {};
     var ph = doc.getElementById("footer-phone");
     if (ph) {
@@ -424,21 +434,30 @@
        hardens the edge while the glyph is solid. On this Cormorant 500/600 the
        thin strokes either speck out or melt into a solid blob - exactly the
        "cheap" look this site is trying to lose. The blur carries the reveal.
-     - the blur is quantised to 0.25px and written only when that value
-       changes, so a 60fps scrub does not re-rasterise six layers every frame.
+     - the blur is quantised to 0.5px and written only when that value
+       changes, so a 60fps scrub does not re-rasterise the same layer dozens of
+       times per transition.
      At rest the filter is removed outright. */
-  var MORPH_MAX_BLOCK = 7;   /* side copy: 17px prose under a 26px title */
-  var MORPH_MAX_ROW = 5;     /* place rows: ~20px name beside a flag */
-  var MORPH_MAX_TITLE = 18;  /* gallery heading: 30-46px display line. The
+  var MORPH_MAX_BLOCK = 5;   /* side copy: 17px prose under a 26px title */
+  /* Place rows get no blur. Five rows of flag + text were being re-rasterised
+     as filtered layers while the big mark, the side copy and the canvas were
+     also animating; on an integrated GPU that was the frame cliff (p95 21ms,
+     90ms stalls). The rows keep their slide and opacity hand-off, which is
+     what carries the motion at that size, and the text stays crisp. */
+  var MORPH_MAX_ROW = 0;
+  var MORPH_MAX_TITLE = 12;  /* gallery heading: 30-46px display line. The
                                 outgoing line has to be a fog by the crossover,
                                 not a second legible sentence underneath the
                                 incoming one; 6px read as a double exposure. */
   function applyMorph(el, f, max) {
     if (!el) return;
+    var rec = el.__morph || (el.__morph = { last: -1, txt: "" });
+    if (!max) {
+      /* group opted out of blur: make sure a stale filter is never left on it */
+      if (rec.txt !== "none") { el.style.filter = "none"; rec.txt = "none"; }
+      return;
+    }
     f = f < 0 ? 0 : f > 1 ? 1 : f;
-    if (!max) max = MORPH_MAX_BLOCK;
-    var rec = el.__morph;
-    if (!rec) rec = el.__morph = { last: -1, txt: "" };
     if (Math.abs(f - rec.last) < 0.002) return;
     rec.last = f;
     var txt = "none";
@@ -450,8 +469,8 @@
          incoming block at 0.5 carries 50% - the two layers cross-morph as a
          pair instead of A blurring out into an empty slot. */
       var blur = max * (1 - f);
-      blur = Math.round(blur * 4) / 4;
-      if (blur >= 0.25) txt = "blur(" + blur.toFixed(2) + "px)";
+      blur = Math.round(blur * 2) / 2;
+      if (blur >= 0.5) txt = "blur(" + blur.toFixed(1) + "px)";
     }
     if (txt !== rec.txt) {
       el.style.filter = txt;
@@ -471,11 +490,11 @@
       rec.o = o;
       el.style.opacity = o.toFixed(3);
     }
-    var b = o < 0.002 ? 0 : Math.round(blur * 4) / 4;
-    if (b < 0.25) b = 0;
+    var b = o < 0.002 ? 0 : Math.round(blur * 2) / 2;
+    if (b < 0.5) b = 0;
     if (b !== rec.b) {
       rec.b = b;
-      el.style.filter = b ? "blur(" + b.toFixed(2) + "px)" : "none";
+      el.style.filter = b ? "blur(" + b.toFixed(1) + "px)" : "none";
     }
     /* a few pixels of separation: the pair reads as one line lifting into the
        next instead of two different sets of glyphs printing over each other
@@ -674,8 +693,9 @@
           rowEl.style.opacity = rpTxt;
           rowEl._plO = rpTxt;
         }
-        /* each country row focuses in as it steps in and blurs out as it
-           clears, the component's cross-fade carried by the scroll */
+        /* each country row steps in on its slide and fade. It carries no blur:
+           blurring five flag+text rows at once was the cost that made the whole
+           scroll stutter, and at ~20px the focus pull was barely readable. */
         if (!reduced) applyMorph(rowEl, rp, MORPH_MAX_ROW);
         if (pj > 0 && hpPhotoEls[pj - 1]) {
           var phEl = hpPhotoEls[pj - 1];
@@ -722,13 +742,16 @@
 
   /* ---------------- phase-2 binary rain (matrix) ---------------- */
   var mtx = {
-    ready: false, running: false, raf: null, lastT: 0, t0: 0,
+    ready: false, running: false, raf: null, lastT: 0, lastFrame: 0, t0: 0,
     w: 0, h: 0, dpr: 1, cols: [], ctx: null
   };
 
   function mtxSetup() {
     if (!mtxCanvas) return;
-    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    /* 1x is deliberate: the rain is 32-76% alpha over ink and moves fast, so
+       the extra pixels of a 1.5x buffer cost fill rate during the exact
+       window where the side copy is also focused/blurred on screen. */
+    var dpr = Math.min(1, window.devicePixelRatio || 1);
     var w = mtxCanvas.clientWidth || window.innerWidth;
     var h = mtxCanvas.clientHeight || window.innerHeight;
     mtx.dpr = dpr;
@@ -794,8 +817,12 @@
 
   function mtxTick(ms) {
     if (!mtx.running) return;
-    mtxDraw(ms / 1000);
     mtx.raf = window.requestAnimationFrame(mtxTick);
+    /* 30fps is the shader's own cadence; the rain is a 14px glyph wall, not a
+       read-along, so half the fills buys back the side-copy morph window. */
+    if (ms - mtx.lastFrame < 32) return;
+    mtx.lastFrame = ms;
+    mtxDraw(ms / 1000);
   }
 
   function mtxSetActive(on) {
@@ -805,6 +832,7 @@
       mtx.running = true;
       mtx.t0 = performance.now() / 1000;
       mtx.lastT = mtx.t0;
+      mtx.lastFrame = 0;
       mtx.raf = window.requestAnimationFrame(mtxTick);
     } else if (!on && mtx.running) {
       mtx.running = false;
@@ -822,6 +850,11 @@
 
   function wake() {
     if (qaMode || reduced) return;
+    /* Tell the background shader to hold its frame while the scroll morph is
+       running; it is a slow wash, so a held frame is invisible, and it keeps
+       the integrated GPU free for the filtered type. Self-clearing deadline:
+       no state to get stuck. */
+    window.__heroScrollUntil = performance.now() + 300;
     if (running) return;
     running = true;
     lastTime = performance.now();
@@ -965,6 +998,52 @@
       sio.observe(sigWrap);
     } else {
       sigStatic();
+    }
+  }
+
+  /* ---------------- builder credit: eased cursor echo --------------
+     Only two custom properties move: the ghosts' transforms and the crisp
+     line's text-shadow read them, so a pointer move never touches layout and
+     never rebuilds DOM. Fine pointers only - touch leaves the static glow. */
+  var builtEl = doc.getElementById("footer-builtby");
+  if (builtEl) {
+    var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    var bTarget = { x: 0, y: 0 };
+    var bNow = { x: 0, y: 0 };
+    var bRaf = null;
+    var bWrite = function () {
+      builtEl.style.setProperty("--bx", bNow.x.toFixed(3));
+      builtEl.style.setProperty("--by", bNow.y.toFixed(3));
+    };
+    var bTick = function () {
+      bNow.x += (bTarget.x - bNow.x) * 0.16;
+      bNow.y += (bTarget.y - bNow.y) * 0.16;
+      if (Math.abs(bTarget.x - bNow.x) < 0.002 && Math.abs(bTarget.y - bNow.y) < 0.002) {
+        bNow.x = bTarget.x;
+        bNow.y = bTarget.y;
+        bWrite();
+        bRaf = null;
+        return;
+      }
+      bWrite();
+      bRaf = window.requestAnimationFrame(bTick);
+    };
+    if (canHover && !reduced) {
+      builtEl.addEventListener("pointerenter", function () { builtEl.classList.add("is-hover"); });
+      builtEl.addEventListener("pointerleave", function () {
+        builtEl.classList.remove("is-hover");
+        bTarget.x = 0;
+        bTarget.y = 0;
+        if (bRaf === null) bRaf = window.requestAnimationFrame(bTick);
+      });
+      builtEl.addEventListener("pointermove", function (e) {
+        if (e.pointerType && e.pointerType !== "mouse") return;
+        var r = builtEl.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return;
+        bTarget.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+        bTarget.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+        if (bRaf === null) bRaf = window.requestAnimationFrame(bTick);
+      });
     }
   }
 

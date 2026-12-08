@@ -839,11 +839,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const sideIn = blurNum(a.d.left.F) > 0.5 && blurNum(a.d.right.F) > 0.5 &&
       a.d.left.O > 0.05 && a.d.left.O < 0.98 && a.d.right.O > 0.05 && a.d.right.O < 0.98;
     const sideSharp = b.d.left.F === 'none' && b.d.right.F === 'none';
-    /* hand-off 1: side copy -> places staircase, both layers co-visible and blurred */
+    /* hand-off 1: side copy -> places staircase. The rows co-own the frame by
+       opacity + slide only: their blur was the measured frame cliff (v1.6.79),
+       so a row mid-transition must be sharp, never filtered. */
     const h1side = mid(h1.d.left) && mid(h1.d.right) && blurNum(h1.d.left.F) > 0.5 && blurNum(h1.d.right.F) > 0.5;
-    const h1rows = h1.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
+    const h1rows = h1.d.rows.some((r) => mid(r) && r.F === 'none');
     /* hand-off 2: last place rows -> gallery section fading in */
-    const h2rows = h2.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
+    const h2rows = h2.d.rows.some((r) => mid(r) && r.F === 'none');
     const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75;
     /* the heading's own word-to-word morph: both lines co-visible in the same
        grid cell with complementary blur, and the pair never leaves the slot
@@ -875,7 +877,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         titleRest: rest.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F })),
         noThreshold
       }),
-      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still blurred; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is sharp; no url(#threshold) filter is ever applied',
+      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied',
       ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png', 'evidence/o/morph-title-1440.png']);
   } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 

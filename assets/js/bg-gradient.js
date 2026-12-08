@@ -240,6 +240,11 @@
     rafId = window.requestAnimationFrame(tick);
     if (now - lastDraw < 32) return;
     lastDraw = now;
+    /* While the hero scrolls, the type morph is the expensive frame: the filtered
+       layers and this full-screen shader compete for the same integrated GPU.
+       Freeze the wash for those few hundred milliseconds - it is a slow gradient,
+       so a held frame is not visible - and resume the moment scrolling stops. */
+    if (window.__heroScrollUntil && performance.now() < window.__heroScrollUntil) return;
     draw(tBase + (now - start) / 1000);
   }
 
