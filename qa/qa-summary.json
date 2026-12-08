@@ -3,14 +3,14 @@
     "os": "win32 x64",
     "node": "v22.22.0",
     "puppeteer": "25.19.0",
-    "chrome": "Chrome/158.0.8127.89",
-    "edge": "Edg/158.0.4370.45",
-    "generatedAt": "2026-12-06T15:08:43.146Z",
-    "sha": "0e5f254"
+    "chrome": "Chrome/158.0.8127.108",
+    "edge": "Edg/158.0.4370.61",
+    "generatedAt": "2026-12-08T20:56:37.040Z",
+    "sha": "1d11d86"
   },
-  "generatedAt": "2026-12-06T15:08:43.146Z",
+  "generatedAt": "2026-12-08T20:56:37.040Z",
   "counts": {
-    "PASS": 35,
+    "PASS": 36,
     "FAIL": 0,
     "INFO": 1,
     "OBSERVED": 0,
@@ -55,7 +55,7 @@
       "entry": "intro: big wordmark centered on dark gray, unclipped",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"dx\":0,\"dy\":0,\"frameW\":979.7,\"expectedW\":979.7,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0},{\"vp\":\"1440x900\",\"dx\":0,\"dy\":0,\"frameW\":1102.2,\"expectedW\":1102.2,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0},{\"vp\":\"1920x1080\",\"dx\":0,\"dy\":0,\"frameW\":1322.6,\"expectedW\":1322.6,\"sizeOk\":true,\"notClipped\":true,\"bg\":\"rgb(23, 25, 27)\",\"spin\":0,\"markOpacity\":0,\"wordOpacity\":1,\"sideOp\":0}]",
-      "threshold": "hero size == min(92vw, 96vh*1.2757, 1600px) Â±3; centered Â±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)",
+      "threshold": "hero size == min(92vw, 96vh*1.2757, 1600px) ±3; centered ±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)",
       "evidence": [
         "evidence/a/intro-1440x900.png",
         "evidence/a/intro-audit.json"
@@ -67,7 +67,7 @@
       "entry": "motion trace (60 steps)",
       "status": "PASS",
       "value": "{\"mapErr\":0,\"monoSpin\":true,\"spinEnd\":360,\"maxSpinStep\":34.1,\"maxPosStep\":436.9,\"orderOk\":true,\"opacityOk\":true,\"cEndTx\":719.54,\"dEndTy\":360.67}",
-      "threshold": "clockwise monotonic to 360Â±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1",
+      "threshold": "clockwise monotonic to 360±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1",
       "evidence": [
         "evidence/b/motion-trace.json"
       ],
@@ -96,7 +96,7 @@
       "entry": "enlarged state (right edge): half clipped, exact 45-degree pose, no overflow",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"visFrac\":0.497,\"markCx\":1282.6,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1440x900\",\"visFrac\":0.497,\"markCx\":1443,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"visFrac\":0.497,\"markCx\":1923.5,\"spin\":360,\"overflow\":0,\"ok\":true}]",
-      "threshold": "visible width fraction 0.42-0.58 at max size; centre on the right edge Â±5; spin 360Â±1 (exact 45-degree diamond pose); scrollWidth overflow 0",
+      "threshold": "visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0",
       "evidence": [
         "evidence/b/halfclip-audit.json",
         "evidence/b/bigright-1440x900.png"
@@ -108,7 +108,7 @@
       "entry": "big left: half clipped at the left edge, 45-degree pose",
       "status": "PASS",
       "value": "[{\"vp\":\"1280x800\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true},{\"vp\":\"1440x900\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"ogGone\":0,\"visFrac\":0.5,\"markCx\":0,\"spin\":270,\"overflow\":0,\"ok\":true}]",
-      "threshold": "visible fraction 0.42-0.58 with the centre on the left edge; spin 270Â±1 (45-degree pose); overflow 0; OG overlay gone",
+      "threshold": "visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone",
       "evidence": [
         "evidence/b/bigleft-audit.json",
         "evidence/b/bigleft-1440x900.png"
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":6036,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":6341,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -204,7 +204,7 @@
       "entry": "hero end: mark docked upright just above the bottom edge",
       "status": "PASS",
       "value": "[{\"vp\":\"1440x900\",\"center\":[721,727.7],\"expY\":727.8,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1280x800\",\"center\":[641,634.5],\"expY\":634.5,\"spin\":360,\"overflow\":0,\"ok\":true},{\"vp\":\"1920x1080\",\"center\":[961.1,897.7],\"expY\":897.7,\"spin\":360,\"overflow\":0,\"ok\":true}]",
-      "threshold": "centre == (vw/2, vhâˆ’dockRâˆ’20) Â±6; spin 360Â±1.5; fully visible; no overflow",
+      "threshold": "centre == (vw/2, vh−dockR−20) ±6; spin 360±1.5; fully visible; no overflow",
       "evidence": [
         "evidence/b/herodock-audit.json"
       ],
@@ -235,7 +235,7 @@
       "id": "e",
       "entry": "enlarged mark rendered from vector (SVG) source",
       "status": "PASS",
-      "value": "{\"markSrc\":\"http://localhost:8166/assets/logo/logo-mark.svg\",\"dpr\":2}",
+      "value": "{\"markSrc\":\"http://localhost:8123/assets/logo/logo-mark.svg\",\"dpr\":2}",
       "threshold": "mark displayed from .svg (scale-free)",
       "evidence": [
         "evidence/e/mark-zoom-2x.png"
@@ -292,7 +292,7 @@
       "id": "l",
       "entry": "tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition",
       "status": "PASS",
-      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":44,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true}]",
+      "value": "[{\"label\":\"iPad portrait\",\"vp\":\"810x1080\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPad landscape 1024\",\"vp\":\"1024x768\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad 10.9 landscape\",\"vp\":\"1080x810\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"iPad Air landscape\",\"vp\":\"1194x834\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":42,\"ok\":true},{\"label\":\"folding device landscape\",\"vp\":\"1104x884\",\"mode\":\"desktop\",\"mobile\":false,\"hero\":\"block\",\"gap\":11,\"ok\":true},{\"label\":\"folding device portrait\",\"vp\":\"884x1104\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone portrait\",\"vp\":\"390x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true},{\"label\":\"iPhone desktop-mode\",\"vp\":\"980x844\",\"mode\":\"phone\",\"mobile\":true,\"hero\":\"none\",\"gap\":null,\"ok\":true}]",
       "threshold": "iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page",
       "evidence": [
         "evidence/l/tablet-matrix.json"
@@ -314,11 +314,25 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(384.04deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(407.93deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
         "evidence/n/gallery-lightbox-1440.png"
+      ],
+      "note": ""
+    },
+    {
+      "id": "o",
+      "entry": "desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest",
+      "status": "PASS",
+      "value": "{\"sideMid\":{\"left\":{\"O\":0.316,\"F\":\"blur(3.5px)\"},\"right\":{\"O\":0.316,\"F\":\"blur(3.5px)\"}},\"sideSharp\":{\"left\":\"none\",\"right\":\"none\"},\"handoff1\":{\"side\":{\"O\":0.316,\"F\":\"blur(3.5px)\"},\"rows\":[{\"n\":\"International plac\",\"O\":0.45,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.189,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.368,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.289,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.216,\"F\":\"none\"}]},\"handoff2\":{\"gallery\":{\"O\":0.216},\"rows\":[{\"n\":\"International plac\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2022Malaysia2nd\",\"O\":0.407,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.316,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.232,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.156,\"F\":\"none\"}]},\"titleMorph\":[{\"txt\":\"Since 2019, five c\",\"O\":0.48,\"F\":\"blur(7.5px)\",\"y\":149.5,\"w\":485.3},{\"txt\":\"Eight moments with\",\"O\":0.52,\"F\":\"blur(3.5px)\",\"y\":160.2,\"w\":485.3}],\"titleInk\":1,\"boxShift\":{\"mid\":{\"hint\":271,\"stage\":323.2},\"rest\":{\"hint\":271,\"stage\":323.2}},\"rowsSharp\":[\"none\",\"none\",\"none\",\"none\",\"none\",\"none\"],\"titleRest\":[{\"txt\":\"Since 2019, five c\",\"O\":0,\"F\":\"none\"},{\"txt\":\"Eight moments with\",\"O\":1,\"F\":\"none\"}],\"noThreshold\":true}",
+      "threshold": "at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied",
+      "evidence": [
+        "evidence/o/morph-side-1440.png",
+        "evidence/o/morph-handoff1-1440.png",
+        "evidence/o/morph-handoff2-1440.png",
+        "evidence/o/morph-title-1440.png"
       ],
       "note": ""
     },
@@ -337,7 +351,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8166\":28},\"resources\":28,\"transferBytes\":1019167}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":28},\"resources\":28,\"transferBytes\":1036988}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -348,7 +362,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7}",
+      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.1}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""
@@ -367,7 +381,7 @@
       "entry": "fling (wheel bursts)",
       "status": "PASS",
       "value": "{\"p\":1,\"mapP\":1}",
-      "threshold": "end state == mapping Â±0.002",
+      "threshold": "end state == mapping ±0.002",
       "evidence": [],
       "note": ""
     },
@@ -393,12 +407,12 @@
       "id": "k",
       "entry": "Edge subset (same engine as Chrome)",
       "status": "PASS",
-      "value": "{\"version\":\"Edg/158.0.4370.45\",\"sigLayers\":3,\"errors\":0}",
+      "value": "{\"version\":\"Edg/158.0.4370.61\",\"sigLayers\":3,\"errors\":0}",
       "threshold": "footer signature rendered + zero errors on Edge",
       "evidence": [
         "evidence/edge/dock-1440x900.png"
       ],
-      "note": "Chromium engine shared with Chrome — not independent engine coverage"
+      "note": "Chromium engine shared with Chrome � not independent engine coverage"
     }
   ]
 }

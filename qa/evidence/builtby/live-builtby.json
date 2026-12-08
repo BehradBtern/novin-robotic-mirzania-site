@@ -1,0 +1,48 @@
+{
+  "desktop": {
+    "text": "built by BehradBtem",
+    "rect": {
+      "x": 618,
+      "y": 703.84375,
+      "w": 203.984375,
+      "h": 27.234375
+    },
+    "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
+    "size": "23.68px",
+    "color": "rgb(184, 196, 198)",
+    "varBx": "0",
+    "hover": {
+      "cls": "footer__builtby is-hover",
+      "bx": "0.980",
+      "by": "0.000",
+      "nearTransform": "matrix(1.06, 0, 0, 1.06, -131.392, -13.6172)",
+      "nearOpacity": "0.34",
+      "nearFilter": "blur(7px)"
+    },
+    "perf": {
+      "n": 118,
+      "median": 6.9,
+      "p95": 7.6,
+      "max": 7.8
+    },
+    "errors": []
+  },
+  "reduced": {
+    "ghosts": "none",
+    "text": "built by BehradBtem",
+    "shadow": "rgba(86, 193, 201, 0.34) 0px 0px 16px, rgba(86, 193, 201, 0.16) 0px 0px 34px",
+    "errors": []
+  },
+  "phone": {
+    "text": "built by BehradBtem",
+    "rect": {
+      "x": 121.78125,
+      "y": 679.703125,
+      "w": 146.4375,
+      "h": 19.546875
+    },
+    "overflow": 0,
+    "fontSize": "17px",
+    "errors": []
+  }
+}

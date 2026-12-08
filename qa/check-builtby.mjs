@@ -1,4 +1,7 @@
-// Built-by credit: render + hover-trail + reduced-motion + phone probe.
+// Built-by credit: logo-stage placement + hover trail + reduced motion + phone.
+// Desktop shows the line in the empty band above the docked mark; the phone
+// edition (which hides the whole logo stage) keeps it under the footer
+// signature. One visible instance per edition.
 import fs from 'fs';
 import path from 'path';
 import puppeteer from 'puppeteer-core';
@@ -6,7 +9,8 @@ import { CHROME, EVIDENCE } from './lib.mjs';
 
 const OUT = path.join(EVIDENCE, 'builtby');
 fs.mkdirSync(OUT, { recursive: true });
-const URL = 'http://localhost:8090/';
+const URL = process.env.BUILTBY_URL || 'http://localhost:8123/';
+const TAG = process.env.BUILTBY_TAG || '';
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--font-render-hinting=none'] });
 const report = {};
@@ -16,42 +20,46 @@ async function open(opts = {}) {
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
-  await page.setViewport({ width: opts.w || 1440, height: opts.h || 900, deviceScaleFactor: 1 });
+  await page.setViewport({ width: opts.w || 1440, height: opts.h || 900, deviceScaleFactor: opts.dpr || 1 });
   if (opts.reduced) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await page.goto(URL, { waitUntil: 'networkidle0', timeout: 60000 });
+  const target = opts.qa !== undefined ? URL + '?qa=' + opts.qa : URL;
+  await page.goto(target, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
   return { page, errs };
 }
 
-async function footerShot(page, name) {
-  const el = await page.$('#footer-builtby');
-  await el.scrollIntoView();
-  await page.evaluate(() => window.scrollBy(0, 120));
-  await page.evaluate(() => new Promise((r) => setTimeout(r, 500)));
-  await page.screenshot({ path: path.join(OUT, name), fullPage: false });
-}
+const readHeroCredit = () => {
+  const el = document.getElementById('hero-builtby');
+  const r = el.getBoundingClientRect();
+  const word = el.querySelector('.builtby__word');
+  const mark = document.getElementById('hero-markbox').getBoundingClientRect();
+  const footerCredit = document.getElementById('footer-builtby');
+  return {
+    text: word.textContent,
+    rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
+    centerX: +(r.x + r.width / 2).toFixed(1),
+    opacity: +getComputedStyle(el).opacity,
+    belowMarkTop: +(mark.top - r.bottom).toFixed(1),
+    font: getComputedStyle(word).fontFamily,
+    size: getComputedStyle(word).fontSize,
+    color: getComputedStyle(word).color,
+    footerDisplay: getComputedStyle(footerCredit).display,
+    overflowX: document.documentElement.scrollWidth - window.innerWidth
+  };
+};
 
+/* ---- desktop, end of the logo sequence ---- */
 {
-  const { page, errs } = await open();
-  await footerShot(page, 'builtby-1440-idle.png');
-  const box = await page.evaluate(() => {
-    const el = document.getElementById('footer-builtby');
-    const r = el.getBoundingClientRect();
-    const w = el.querySelector('.builtby__word');
-    return {
-      text: w.textContent,
-      rect: { x: r.x, y: r.y, w: r.width, h: r.height },
-      font: getComputedStyle(w).fontFamily,
-      size: getComputedStyle(w).fontSize,
-      color: getComputedStyle(w).color,
-      varBx: getComputedStyle(el).getPropertyValue('--bx').trim()
-    };
-  });
+  const { page, errs } = await open({ qa: 1 });
+  await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-idle.png') });
+  const idle = await page.evaluate(readHeroCredit);
+
   // hover the right edge of the credit, settle, shoot
-  await page.mouse.move(box.rect.x + box.rect.w - 2, box.rect.y + box.rect.h / 2);
+  await page.mouse.move(idle.rect.x + idle.rect.w - 2, idle.rect.y + idle.rect.h / 2);
   await page.evaluate(() => new Promise((r) => setTimeout(r, 450)));
   const hover = await page.evaluate(() => {
-    const el = document.getElementById('footer-builtby');
+    const el = document.getElementById('hero-builtby');
     const near = getComputedStyle(el.querySelector('.builtby__ghost--near'));
     return {
       cls: el.className,
@@ -62,21 +70,20 @@ async function footerShot(page, name) {
       nearFilter: near.filter
     };
   });
-  await page.screenshot({ path: path.join(OUT, 'builtby-1440-hover-right.png') });
-  // measure steady-state pointer cost: 120 synthetic moves, rAF deltas
-  const perf = await page.evaluate(async ({ x, y, w }) => {
-    const el = document.getElementById('footer-builtby');
+  await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-hover-right.png') });
+
+  // steady-state pointer cost: 120 synthetic moves, rAF deltas
+  const perf = await page.evaluate(async () => {
+    const el = document.getElementById('hero-builtby');
     const r = el.getBoundingClientRect();
     const frames = [];
     let last = performance.now();
-    const moves = 120;
-    for (let i = 0; i < moves; i++) {
-      const ev = new PointerEvent('pointermove', {
+    for (let i = 0; i < 120; i++) {
+      el.dispatchEvent(new PointerEvent('pointermove', {
         pointerType: 'mouse', bubbles: true,
         clientX: r.left + (i % 2 ? 3 : r.width - 3),
         clientY: r.top + r.height / 2
-      });
-      el.dispatchEvent(ev);
+      }));
       await new Promise((res) => requestAnimationFrame(res));
       const now = performance.now();
       frames.push(now - last);
@@ -85,44 +92,80 @@ async function footerShot(page, name) {
     const ds = frames.slice(2).sort((a, b) => a - b);
     const q = (p) => +ds[Math.floor(ds.length * p)].toFixed(2);
     return { n: ds.length, median: q(0.5), p95: q(0.95), max: +ds[ds.length - 1].toFixed(1) };
-  }, { x: box.rect.x, y: box.rect.y, w: box.rect.w });
-  report.desktop = { ...box, hover, perf, errors: errs };
+  });
+
+  report.desktop = { ...idle, hover, perf, errors: errs };
   await page.close();
 }
 
+/* placement holds at the other desktop widths */
+report.widths = {};
+for (const [w, h] of [[1280, 800], [1920, 1080]]) {
+  const { page } = await open({ w, h, qa: 1 });
+  report.widths[w + 'x' + h] = await page.evaluate(readHeroCredit);
+  await page.screenshot({ path: path.join(OUT, TAG + 'builtby-' + w + 'x' + h + '.png') });
+  await page.close();
+}
+
+/* at p=0.8 the credit must still be fully hidden */
+{
+  const { page } = await open({ qa: 0.8 });
+  report.midSequence = await page.evaluate(() => {
+    const el = document.getElementById('hero-builtby');
+    return { opacity: +getComputedStyle(el).opacity };
+  });
+  await page.close();
+}
+
+/* ---- reduced motion: static line under the settled wordmark ---- */
 {
   const { page, errs } = await open({ reduced: true });
-  await footerShot(page, 'builtby-1440-reduced.png');
+  await page.evaluate(() => {
+    const el = document.getElementById('hero-builtby');
+    if (el) el.scrollIntoView({ block: 'center' });
+  });
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
+  await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-reduced.png') });
   report.reduced = await page.evaluate(() => {
-    const el = document.getElementById('footer-builtby');
+    const el = document.getElementById('hero-builtby');
     const near = el.querySelector('.builtby__ghost--near');
+    const r = el.getBoundingClientRect();
     return {
       ghosts: getComputedStyle(near).display,
       text: el.querySelector('.builtby__word').textContent,
-      shadow: getComputedStyle(el.querySelector('.builtby__word')).textShadow
+      opacity: +getComputedStyle(el).opacity,
+      position: getComputedStyle(el).position,
+      rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }
     };
   });
   report.reduced.errors = errs;
   await page.close();
 }
 
+/* ---- phone: footer line stays, logo stage is hidden ---- */
 {
   const { page, errs } = await open({ w: 390, h: 844 });
-  await footerShot(page, 'builtby-390.png');
-  const b = await page.evaluate(() => {
+  const el = await page.$('#footer-builtby');
+  await el.scrollIntoView();
+  await page.evaluate(() => window.scrollBy(0, 140));
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
+  await page.screenshot({ path: path.join(OUT, TAG + 'builtby-390.png') });
+  report.phone = await page.evaluate(() => {
     const el = document.getElementById('footer-builtby');
     const r = el.getBoundingClientRect();
     return {
       text: el.querySelector('.builtby__word').textContent,
-      rect: { x: r.x, y: r.y, w: r.width, h: r.height },
+      rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
+      display: getComputedStyle(el).display,
+      heroDisplay: getComputedStyle(document.getElementById('hero-builtby')).display,
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       fontSize: getComputedStyle(el.querySelector('.builtby__word')).fontSize
     };
   });
-  report.phone = { ...b, errors: errs };
+  report.phone.errors = errs;
   await page.close();
 }
 
 await browser.close();
-fs.writeFileSync(path.join(OUT, 'builtby.json'), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(OUT, TAG + 'builtby.json'), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));

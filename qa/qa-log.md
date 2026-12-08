@@ -1,10 +1,10 @@
-# QA log — environment, commands, honesty notes (v1.3.6)
+# QA log � environment, commands, honesty notes (v1.3.6)
 
 ## Environment
 
-- OS: win32 x64 Â· Node: v22.22.0 Â· puppeteer-core: 25.19.0
-- Chrome: Chrome/158.0.8127.89 Â· Edge: Edg/158.0.4370.45
-- Revision: 0e5f254 Â· 2026-12-06T15:08:43.146Z
+- OS: win32 x64 · Node: v22.22.0 · puppeteer-core: 25.19.0
+- Chrome: Chrome/158.0.8127.108 · Edge: Edg/158.0.4370.61
+- Revision: 1d11d86 · 2026-12-08T20:56:37.040Z
 
 ## How to re-run
 
@@ -18,13 +18,13 @@ node qa/shot.mjs chrome <url> <w> <h> out.png [qa]
 
 | Browser | Status | Notes |
 |---------|--------|-------|
-| Chrome | EXECUTED — full suite | via puppeteer-core |
-| Edge | EXECUTED — subset | same Chromium engine as Chrome — not independent coverage |
-| Firefox | NOT PERFORMED — not installed | inspection-based notes only |
-| Safari / iOS Safari | NOT PERFORMED — cannot run on Windows | inspection-based notes only |
-| Android Chrome (device) | NOT PERFORMED — no device | viewport emulation only |
+| Chrome | EXECUTED � full suite | via puppeteer-core |
+| Edge | EXECUTED � subset | same Chromium engine as Chrome � not independent coverage |
+| Firefox | NOT PERFORMED � not installed | inspection-based notes only |
+| Safari / iOS Safari | NOT PERFORMED � cannot run on Windows | inspection-based notes only |
+| Android Chrome (device) | NOT PERFORMED � no device | viewport emulation only |
 
-Reduced-motion checks used DevTools emulation (`emulateMediaFeatures`) — labeled, not a real OS test.
+Reduced-motion checks used DevTools emulation (`emulateMediaFeatures`) � labeled, not a real OS test.
 
 ## Code-inspection risk notes (NOT test results)
 

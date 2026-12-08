@@ -1,8 +1,8 @@
-# QA report — logo-sequence site (v1.3.6 round)
+# QA report � logo-sequence site (v1.3.6 round)
 
-- Revision: `0e5f254` Â· generated 2026-12-06T15:08:43.146Z
-- Environment: win32 x64 Â· Node v22.22.0 Â· puppeteer-core 25.19.0
-- Chrome: Chrome/158.0.8127.89 Â· Edge: Edg/158.0.4370.45
+- Revision: `1d11d86` · generated 2026-12-08T20:56:37.040Z
+- Environment: win32 x64 · Node v22.22.0 · puppeteer-core 25.19.0
+- Chrome: Chrome/158.0.8127.108 · Edge: Edg/158.0.4370.61
 - Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;
   dock measured once pinned and once at maximum scroll (live).
 - Labels: PASS/FAIL = instrumented vs threshold; OBSERVED = judged artefact; INFO = recorded; NOT PERFORMED = no runtime.
@@ -14,49 +14,50 @@
 | a | nav absence (9 cells) | PASS | headers 0; no fixed/sticky outside hero; nav only in footer | zero nav outside footer | evidence/a/nav-sweep.json |
 | a | old placeholder elements removed from DOM (legacy programmes/cards, not the new gallery) | PASS | {"copy":0,"indicator":0,"hint":0,"rmMark":0} galleryGone=undefined body=["A.skip-link","NOSCRIPT","SECTION#story.hero","MAIN#m-page.m-page","DIV#m-lightbox.m-lightbox","FOOTER#footer.footer"] | copy/indicator/hint/rm-mark/gallery counts all 0; body = skip-link + noscript + hero + footer | evidence/a/nav-sweep.json |
 | a | source audit: no dead placeholders; programmes assets removed | PASS | {"deadRefs":0,"imgFiles":0} | no hero__copy/hint/indicator/rm-mark/gallery refs in shipped files; assets/img empty | evidence/a/removal-audit.txt |
-| b | intro: big wordmark centered on dark gray, unclipped | PASS | [{"vp":"1280x800","dx":0,"dy":0,"frameW":979.7,"expectedW":979.7,"sizeOk":true,"notClipped":true,"bg":"rgb(23, 25, 27)","spin":0,"markOpacity":0,"wordOpacity":1,"sideOp":0},{"vp":"1440x900","dx":0,"dy":0,"frameW":1102.2,"expectedW":1102.2,"sizeOk":true,"notClipped":true,"bg":"rgb(23, 25, 27)","spin":0,"markOpacity":0," | hero size == min(92vw, 96vh*1.2757, 1600px) Â±3; centered Â±8px; fully in viewport; side copy hidden; bg rgb(23,25,27) | evidence/a/intro-1440x900.png<br>evidence/a/intro-audit.json |
-| c | motion trace (60 steps) | PASS | {"mapErr":0,"monoSpin":true,"spinEnd":360,"maxSpinStep":34.1,"maxPosStep":436.9,"orderOk":true,"opacityOk":true,"cEndTx":719.54,"dEndTy":360.67} | clockwise monotonic to 360Â±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1 | evidence/b/motion-trace.json |
-| c | settle / no-oscillation / idle-stability | PASS | {"settleOk":true,"p":0.41667,"mapP":0.41667,"reversals":0,"idleDelta":0} | p==mapping after stop (0.002); <=2 reversals; idle delta 0 | — |
-| c | determinism (same scrollY twice) | PASS | identical serialized transforms | identical | — |
-| c | enlarged state (right edge): half clipped, exact 45-degree pose, no overflow | PASS | [{"vp":"1280x800","visFrac":0.497,"markCx":1282.6,"spin":360,"overflow":0,"ok":true},{"vp":"1440x900","visFrac":0.497,"markCx":1443,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","visFrac":0.497,"markCx":1923.5,"spin":360,"overflow":0,"ok":true}] | visible width fraction 0.42-0.58 at max size; centre on the right edge Â±5; spin 360Â±1 (exact 45-degree diamond pose); scrollWidth overflow 0 | evidence/b/halfclip-audit.json<br>evidence/b/bigright-1440x900.png |
-| c | big left: half clipped at the left edge, 45-degree pose | PASS | [{"vp":"1280x800","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1440x900","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1920x1080","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true}] | visible fraction 0.42-0.58 with the centre on the left edge; spin 270Â±1 (45-degree pose); overflow 0; OG overlay gone | evidence/b/bigleft-audit.json<br>evidence/b/bigleft-1440x900.png |
+| b | intro: big wordmark centered on dark gray, unclipped | PASS | [{"vp":"1280x800","dx":0,"dy":0,"frameW":979.7,"expectedW":979.7,"sizeOk":true,"notClipped":true,"bg":"rgb(23, 25, 27)","spin":0,"markOpacity":0,"wordOpacity":1,"sideOp":0},{"vp":"1440x900","dx":0,"dy":0,"frameW":1102.2,"expectedW":1102.2,"sizeOk":true,"notClipped":true,"bg":"rgb(23, 25, 27)","spin":0,"markOpacity":0," | hero size == min(92vw, 96vh*1.2757, 1600px) ±3; centered ±8px; fully in viewport; side copy hidden; bg rgb(23,25,27) | evidence/a/intro-1440x900.png<br>evidence/a/intro-audit.json |
+| c | motion trace (60 steps) | PASS | {"mapErr":0,"monoSpin":true,"spinEnd":360,"maxSpinStep":34.1,"maxPosStep":436.9,"orderOk":true,"opacityOk":true,"cEndTx":719.54,"dEndTy":360.67} | clockwise monotonic to 360±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1 | evidence/b/motion-trace.json |
+| c | settle / no-oscillation / idle-stability | PASS | {"settleOk":true,"p":0.41667,"mapP":0.41667,"reversals":0,"idleDelta":0} | p==mapping after stop (0.002); <=2 reversals; idle delta 0 | � |
+| c | determinism (same scrollY twice) | PASS | identical serialized transforms | identical | � |
+| c | enlarged state (right edge): half clipped, exact 45-degree pose, no overflow | PASS | [{"vp":"1280x800","visFrac":0.497,"markCx":1282.6,"spin":360,"overflow":0,"ok":true},{"vp":"1440x900","visFrac":0.497,"markCx":1443,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","visFrac":0.497,"markCx":1923.5,"spin":360,"overflow":0,"ok":true}] | visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0 | evidence/b/halfclip-audit.json<br>evidence/b/bigright-1440x900.png |
+| c | big left: half clipped at the left edge, 45-degree pose | PASS | [{"vp":"1280x800","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1440x900","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1920x1080","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true}] | visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone | evidence/b/bigleft-audit.json<br>evidence/b/bigleft-1440x900.png |
 | c | mid-sweep: the big mark crosses the middle, fully on screen | PASS | {"mcx":722.1,"spin":315} | at p=0.77 the big mark sits between the edges, centred vertically | evidence/b/sweep-1440x900.png |
-| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":6036,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
-| c | founder phase: rain morph-out is a smooth partial fade | PASS | {"mtxOp":0.5} | at p=0.545 the rain is mid-fade (0.03 < opacity < 0.97) | — |
-| c | spin phase: no rain (the effect lives with the founder text) | PASS | {"mtxOp":0} | at p=0.24 the rain is off (opacity <= 0.03) | — |
+| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":6341,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
+| c | founder phase: rain morph-out is a smooth partial fade | PASS | {"mtxOp":0.5} | at p=0.545 the rain is mid-fade (0.03 < opacity < 0.97) | � |
+| c | spin phase: no rain (the effect lives with the founder text) | PASS | {"mtxOp":0} | at p=0.24 the rain is off (opacity <= 0.03) | � |
 | d | international places overlay (rows fanned to the logo contour, per-line alignment) | PASS | [{"vp":"1440x900","n":5,"minOp":1,"flagsOk":true,"minGap":-265,"lefts":[205,349,440,314,164],"band":0,"overflow":0,"scan":{"zones":[{"left":290,"edge":192,"gap":98,"hits":0},{"left":434,"edge":337,"gap":97,"hits":0},{"left":525,"edge":428,"gap":97,"hits":0},{"left":399,"edge":303,"gap":96,"hits":0},{"left":249,"edge":1 | at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone | evidence/d/hero-places-1440x900.png<br>evidence/d/hero-places-1280x800.png |
-| d | places overlay hidden outside its window (spin, founder copy, dock) | PASS | [{"qa":0.24,"maxOp":0},{"qa":0.58,"maxOp":0},{"qa":0.88,"maxOp":0}] | rows invisible (op <= 0.05) at p=0.24, 0.58, 0.88 | — |
+| d | places overlay hidden outside its window (spin, founder copy, dock) | PASS | [{"qa":0.24,"maxOp":0},{"qa":0.58,"maxOp":0},{"qa":0.88,"maxOp":0}] | rows invisible (op <= 0.05) at p=0.24, 0.58, 0.88 | � |
 | d | phones get the static phone edition instead of the gate | PASS | {"mobile":"1","hero":"none","page":"block","h1":["Novin Robotic Mirzania"],"medals":5,"rows":0,"scrollable":true,"overflow":0} | at 390 wide: phone page visible, one real h1, 5 medals, no overlay rows, scrollable, no overflow | evidence/d/phone-390x844.png |
 | c | side copy: Cormorant throughout beside the small symbol, then gone before the growth | PASS | [{"vp":"1440x900","centered":true,"visible":true,"noGhost":true,"noOverlap":true,"ogCount":0,"band":0,"mtx0":1,"ff":"\"Cormorant Garamond\", \"Iowan Old Style\", \"","fontOk":true,"mcx":718.6,"mcy":450,"rMark":199.4,"ok":true,"goneAt07":[0,0]},{"vp":"1280x800","centered":true,"visible":true,"noGhost":true,"noOverlap":t | both blocks fully visible + clear of the mark at p=0.5; centred mark; wordmark fully swapped (no ghost); hidden by p=0.7; prose and title both in loaded Cormorant Garamond; no OG overlay | evidence/b/sidecopy-audit.json<br>evidence/b/sidetext-1440x900.png |
-| d | hero end: mark docked upright just above the bottom edge | PASS | [{"vp":"1440x900","center":[721,727.7],"expY":727.8,"spin":360,"overflow":0,"ok":true},{"vp":"1280x800","center":[641,634.5],"expY":634.5,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","center":[961.1,897.7],"expY":897.7,"spin":360,"overflow":0,"ok":true}] | centre == (vw/2, vhâˆ’dockRâˆ’20) Â±6; spin 360Â±1.5; fully visible; no overflow | evidence/b/herodock-audit.json |
+| d | hero end: mark docked upright just above the bottom edge | PASS | [{"vp":"1440x900","center":[721,727.7],"expY":727.8,"spin":360,"overflow":0,"ok":true},{"vp":"1280x800","center":[641,634.5],"expY":634.5,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","center":[961.1,897.7],"expY":897.7,"spin":360,"overflow":0,"ok":true}] | centre == (vw/2, vh−dockR−20) ±6; spin 360±1.5; fully visible; no overflow | evidence/b/herodock-audit.json |
 | d | footer: giant text present; the big logo above it removed | PASS | {"endmark":0,"landing":0,"sigLayers":3,"sigW":1180,"overflow":0} | no endmark/landing elements; signature has 3 layers spanning the footer; no overflow | evidence/d/dock-audit.json<br>evidence/d/footer-1440x900.png |
-| d2 | footer stability: page height steady across scrolling | PASS | {"h1":3785,"h2":3785} | scrollHeight shift <= 2px | — |
-| e | enlarged mark rendered from vector (SVG) source | PASS | {"markSrc":"http://localhost:8166/assets/logo/logo-mark.svg","dpr":2} | mark displayed from .svg (scale-free) | evidence/e/mark-zoom-2x.png |
+| d2 | footer stability: page height steady across scrolling | PASS | {"h1":3785,"h2":3785} | scrollHeight shift <= 2px | � |
+| e | enlarged mark rendered from vector (SVG) source | PASS | {"markSrc":"http://localhost:8123/assets/logo/logo-mark.svg","dpr":2} | mark displayed from .svg (scale-free) | evidence/e/mark-zoom-2x.png |
 | f | single content source (no duplicates) | PASS | duplicates outside content.js: 0 | 0 occurrences of sample strings in shipped files | evidence/f/content-audit.txt |
 | f | footer: links land + contact/legal intact | PASS | {"landings":[{"label":"Our story","href":"#story","top":0},{"label":"Get in touch","href":"#contact","top":248},{"label":"Back to top","href":"#top","top":0}],"contactCheck":{"emailAbsent":true,"phoneHref":true,"phoneText":true,"mobileHref":true,"instagramHref":true,"address":true,"legal":true,"noPlaceholders":true,"_d | 3 links land within viewport; phone/mobile tel hrefs; address + legal == content; email row hidden when unpublished; no placeholder copy anywhere | evidence/f/footer-links.json<br>evidence/f/footer-1440x900.png |
 | f | footer signature: text present, draw-in completes | PASS | {"layers":3,"drawn":true,"dashAfter":0} | 3 text layers with the brand name; stroke draw-in finishes (dashoffset 0) | evidence/f/signature-audit.json<br>evidence/f/footer-signature-1440x900.png |
 | g | responsive: phone edition below 1024px, no overflow at or above it | PASS | [{"vp":"360x740","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"810x1080","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"1024x768","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"1194x834","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"128 | sub-1024 viewports swap to the static phone page; 1024+ (tablet landscape included) lay out with overflow <= 1px | evidence/g/responsive.json |
 | l | tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition | PASS | [{"label":"iPad portrait","vp":"810x1080","mode":"phone","mobile":true,"hero":"none","gap":null,"ok":true},{"label":"iPad landscape 1024","vp":"1024x768","mode":"desktop","mobile":false,"hero":"block","gap":11,"ok":true},{"label":"iPad 10.9 landscape","vp":"1080x810","mode":"desktop","mobile":false,"hero":"block","gap" | iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page | evidence/l/tablet-matrix.json |
 | m | photo credits: each frame names its outlet, footer lists them | PASS | {"count":5,"credits":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"expected":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"footer":"Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress.","match": | five frames each carry the outlet from content.js, the footer line matches footer.photoCredit, and the caption is at least 8px | evidence/m/photo-credits-1440.png |
-| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":433,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(384.04deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
+| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":433,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(407.93deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
+| o | desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest | PASS | {"sideMid":{"left":{"O":0.316,"F":"blur(3.5px)"},"right":{"O":0.316,"F":"blur(3.5px)"}},"sideSharp":{"left":"none","right":"none"},"handoff1":{"side":{"O":0.316,"F":"blur(3.5px)"},"rows":[{"n":"International plac","O":0.45,"F":"none"},{"n":"2019India3rd","O":0.189,"F":"none"},{"n":"2023Turkey1st","O":0.368,"F":"none"}, | at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied | evidence/o/morph-side-1440.png<br>evidence/o/morph-handoff1-1440.png<br>evidence/o/morph-handoff2-1440.png<br>evidence/o/morph-title-1440.png |
 | h | reduced motion: signature drawn statically; big mark stays removed | PASS | {"hasClass":true,"sigLayers":3,"sigContent":"NOVIN ROBOTIC MIRZANIA","sigDash":0,"endmark":0,"overflow":0} | reduced class on; signature 3 layers with dashoffset 0; no endmark; no overflow | evidence/h/reduced-1440-full.png |
-| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8166":28},"resources":28,"transferBytes":1019167} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
-| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7} | informational only | — |
-| j | resize mid-sequence | PASS | {"p":[0.55,0.61875],"spin":192.1219889322917,"expSpin":192.1} | state re-renders consistently after resize | — |
-| j | fling (wheel bursts) | PASS | {"p":1,"mapP":1} | end state == mapping Â±0.002 | — |
-| j | reload mid-sequence | PASS | {"scrollY":1080,"p":0.5,"mapP":0.5} | deterministic restore | — |
-| j | QA hook robustness | PASS | [{"qa":"abc","got":null,"errors":0},{"qa":"-1","got":0,"errors":0},{"qa":"2","got":1,"errors":0},{"qa":"0.5","got":0.5,"errors":0}] | invalid ignored; clamped; no errors | — |
-| k | Edge subset (same engine as Chrome) | PASS | {"version":"Edg/158.0.4370.45","sigLayers":3,"errors":0} | footer signature rendered + zero errors on Edge | evidence/edge/dock-1440x900.png |
+| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":28},"resources":28,"transferBytes":1036988} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
+| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7.1} | informational only | � |
+| j | resize mid-sequence | PASS | {"p":[0.55,0.61875],"spin":192.1219889322917,"expSpin":192.1} | state re-renders consistently after resize | � |
+| j | fling (wheel bursts) | PASS | {"p":1,"mapP":1} | end state == mapping ±0.002 | � |
+| j | reload mid-sequence | PASS | {"scrollY":1080,"p":0.5,"mapP":0.5} | deterministic restore | � |
+| j | QA hook robustness | PASS | [{"qa":"abc","got":null,"errors":0},{"qa":"-1","got":0,"errors":0},{"qa":"2","got":1,"errors":0},{"qa":"0.5","got":0.5,"errors":0}] | invalid ignored; clamped; no errors | � |
+| k | Edge subset (same engine as Chrome) | PASS | {"version":"Edg/158.0.4370.61","sigLayers":3,"errors":0} | footer signature rendered + zero errors on Edge | evidence/edge/dock-1440x900.png |
 
 ## Summary
 
-- PASS: 35
+- PASS: 36
 - FAIL: 0
 - INFO: 1
 - OBSERVED: 0
 - NOT PERFORMED: 0
 
-## Evidence files (627)
+## Evidence files (684)
 
 - `qa/evidence/a/intro-1280x800.png`
 - `qa/evidence/a/intro-1440x900.png`
@@ -161,6 +162,17 @@
 - `qa/evidence/b/sidetext-1440x900.png`
 - `qa/evidence/b/sidetext-390x844.png`
 - `qa/evidence/b/sweep-1440x900.png`
+- `qa/evidence/builtby/builtby-1280x800.png`
+- `qa/evidence/builtby/builtby-1440-hover-right.png`
+- `qa/evidence/builtby/builtby-1440-idle.png`
+- `qa/evidence/builtby/builtby-1440-reduced.png`
+- `qa/evidence/builtby/builtby-1920x1080.png`
+- `qa/evidence/builtby/builtby-390.png`
+- `qa/evidence/builtby/builtby.json`
+- `qa/evidence/builtby/live-builtby-1440-idle.png`
+- `qa/evidence/builtby/live-builtby-1440-reduced.png`
+- `qa/evidence/builtby/live-builtby-390.png`
+- `qa/evidence/builtby/live-builtby.json`
 - `qa/evidence/d/align-1280-0_7.png`
 - `qa/evidence/d/align-1280-0_72.png`
 - `qa/evidence/d/align-1280-0_735.png`
@@ -457,6 +469,19 @@
 - `qa/evidence/layout/before-390-m-story.png`
 - `qa/evidence/layout/before-390-top.png`
 - `qa/evidence/layout/layout-audit.json`
+- `qa/evidence/live/live-morph-0_8.png`
+- `qa/evidence/live/live-morph-0_845.png`
+- `qa/evidence/live/live-morph-0_858.png`
+- `qa/evidence/live/live-morph-0_9.png`
+- `qa/evidence/live/live-phone-390.png`
+- `qa/evidence/live/live-reduced-0_858.png`
+- `qa/evidence/look/footer.png`
+- `qa/evidence/look/hero.png`
+- `qa/evidence/look/where-0.55.png`
+- `qa/evidence/look/where-0.6.png`
+- `qa/evidence/look/where-0.65.png`
+- `qa/evidence/look/where-0.7.png`
+- `qa/evidence/look/where-0.78.png`
 - `qa/evidence/m/photo-credits-1440.png`
 - `qa/evidence/mobile/desktop-1280x800-q1.png`
 - `qa/evidence/mobile/desktop-1440x900-q0.5.png`
@@ -487,6 +512,17 @@
 - `qa/evidence/mobile/section-story.png`
 - `qa/evidence/n/gallery-1440.png`
 - `qa/evidence/n/gallery-lightbox-1440.png`
+- `qa/evidence/o/morph-handoff1-1440.png`
+- `qa/evidence/o/morph-handoff2-1440.png`
+- `qa/evidence/o/morph-rows-1440.png`
+- `qa/evidence/o/morph-side-1440.png`
+- `qa/evidence/o/morph-title-1440.png`
+- `qa/evidence/perf/ab.json`
+- `qa/evidence/perf/attrib.json`
+- `qa/evidence/perf/final.json`
+- `qa/evidence/perf/scroll-probe.json`
+- `qa/evidence/perf/scroll-probe2.json`
+- `qa/evidence/perf/wheel.json`
 - `qa/evidence/probe/bg-end-1440.png`
 - `qa/evidence/probe/bg-final-1920.png`
 - `qa/evidence/probe/bg-final-dock.png`
@@ -523,6 +559,20 @@
 - `qa/evidence/probe/gate-390.png`
 - `qa/evidence/probe/gate-desktop-1440.png`
 - `qa/evidence/probe/gate-desktop-places.png`
+- `qa/evidence/probe/local-0_8.png`
+- `qa/evidence/probe/local-0_842.png`
+- `qa/evidence/probe/local-0_85.png`
+- `qa/evidence/probe/local-0_858.png`
+- `qa/evidence/probe/local-0_864.png`
+- `qa/evidence/probe/local-0_87.png`
+- `qa/evidence/probe/local-0_878.png`
+- `qa/evidence/probe/local-0_885.png`
+- `qa/evidence/probe/local-0_9.png`
+- `qa/evidence/probe/local-1280-0_864.png`
+- `qa/evidence/probe/local-1280-0_9.png`
+- `qa/evidence/probe/local-1920-0_864.png`
+- `qa/evidence/probe/local-1920-0_9.png`
+- `qa/evidence/probe/local-reduced-0_864.png`
 - `qa/evidence/probe/mark-bigger-1440.png`
 - `qa/evidence/probe/mark-plus15-1440.png`
 - `qa/evidence/probe/matrix-full-mobile.png`
@@ -532,6 +582,13 @@
 - `qa/evidence/probe/matrix-out.png`
 - `qa/evidence/probe/matrix-settled.png`
 - `qa/evidence/probe/mid-crossfade-1440.png`
+- `qa/evidence/probe/morph-0_8.png`
+- `qa/evidence/probe/morph-0_828.png`
+- `qa/evidence/probe/morph-0_845.png`
+- `qa/evidence/probe/morph-0_858.png`
+- `qa/evidence/probe/morph-0_872.png`
+- `qa/evidence/probe/morph-0_886.png`
+- `qa/evidence/probe/morph-0_9.png`
 - `qa/evidence/probe/news-1280.png`
 - `qa/evidence/probe/news-1440.png`
 - `qa/evidence/probe/news-1920.png`
@@ -632,6 +689,7 @@
 - `qa/evidence/probe/rain-in-mid.png`
 - `qa/evidence/probe/rain-out-mid.png`
 - `qa/evidence/probe/rain-spin-off.png`
+- `qa/evidence/probe/reduced-gal-1440.png`
 - `qa/evidence/probe/retry-local-places.png`
 - `qa/evidence/probe/retry-prod-places.png`
 - `qa/evidence/probe/side-serif-1440.png`

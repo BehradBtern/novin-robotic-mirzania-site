@@ -1,0 +1,100 @@
+{
+  "desktop": {
+    "text": "built by BehradBtem",
+    "rect": {
+      "x": 620,
+      "y": 288.7,
+      "w": 200.1,
+      "h": 25.2
+    },
+    "centerX": 720,
+    "opacity": 1,
+    "belowMarkTop": 262.6,
+    "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
+    "size": "21px",
+    "color": "rgb(184, 196, 198)",
+    "footerDisplay": "none",
+    "overflowX": 0,
+    "hover": {
+      "cls": "hero__builtby builtby is-hover",
+      "bx": "0.981",
+      "by": "0.004",
+      "nearTransform": "matrix(1.06, 0, 0, 1.06, -129.477, -12.6818)",
+      "nearOpacity": "0.34",
+      "nearFilter": "blur(7px)"
+    },
+    "perf": {
+      "n": 118,
+      "median": 6.9,
+      "p95": 7.2,
+      "max": 8.2
+    },
+    "errors": []
+  },
+  "widths": {
+    "1280x800": {
+      "text": "built by BehradBtem",
+      "rect": {
+        "x": 544,
+        "y": 244.4,
+        "w": 192.1,
+        "h": 24.2
+      },
+      "centerX": 640,
+      "opacity": 1,
+      "belowMarkTop": 221.3,
+      "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
+      "size": "20.16px",
+      "color": "rgb(184, 196, 198)",
+      "footerDisplay": "none",
+      "overflowX": 0
+    },
+    "1920x1080": {
+      "text": "built by BehradBtem",
+      "rect": {
+        "x": 860,
+        "y": 371.3,
+        "w": 200.1,
+        "h": 25.2
+      },
+      "centerX": 960,
+      "opacity": 1,
+      "belowMarkTop": 339.9,
+      "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
+      "size": "21px",
+      "color": "rgb(184, 196, 198)",
+      "footerDisplay": "none",
+      "overflowX": 0
+    }
+  },
+  "midSequence": {
+    "opacity": 0
+  },
+  "reduced": {
+    "ghosts": "none",
+    "text": "built by BehradBtem",
+    "opacity": 1,
+    "position": "static",
+    "rect": {
+      "x": 620,
+      "y": 437.2,
+      "w": 200.1,
+      "h": 25.2
+    },
+    "errors": []
+  },
+  "phone": {
+    "text": "built by BehradBtem",
+    "rect": {
+      "x": 121.8,
+      "y": 679.7,
+      "w": 146.4,
+      "h": 19.5
+    },
+    "display": "block",
+    "heroDisplay": "block",
+    "overflow": 0,
+    "fontSize": "17px",
+    "errors": []
+  }
+}

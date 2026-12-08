@@ -86,15 +86,16 @@
     setText("footer-credit", C.footer.creditNote);
     setText("footer-photocredit", C.footer.photoCredit || "");
 
-    var builtBy = doc.getElementById("footer-builtby");
-    if (builtBy) {
-      var builtLabel = String(C.footer.builtBy || "");
+    /* one credit per edition: the logo-stage line on desktop, the footer line
+       on the phone edition. Both read the same label. */
+    var builtLabel = String(C.footer.builtBy || "");
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
       Array.prototype.forEach.call(
         builtBy.querySelectorAll(".builtby__word, .builtby__ghost"),
         function (n) { n.textContent = builtLabel; }
       );
       if (!builtLabel) builtBy.hidden = true;
-    }
+    });
 
     var contact = C.footer.contact || {};
     var ph = doc.getElementById("footer-phone");
@@ -262,6 +263,7 @@
   var plCleared = false;
   var hpGallery = doc.getElementById("gallery");
   var galleryLast = null, galleryLive = false, galleryArmed = false;
+  var builtHeroLast = null;
   /* the one display line on the desktop page that scrolls in and out: the
      gallery heading. Its two lines sit in the same grid cell so the scroll can
      carry one into the other instead of fading a line into an empty slot. */
@@ -323,6 +325,7 @@
   var markEl = doc.getElementById("hero-mark");
   var mtxWrap = doc.getElementById("hero-matrix");
   var mtxCanvas = doc.getElementById("matrix-canvas");
+  var builtHeroEl = doc.getElementById("hero-builtby");
   var footerEl = doc.getElementById("footer");
   var stickyEl = doc.querySelector(".hero__sticky");
 
@@ -738,6 +741,20 @@
       spin.toFixed(2) + "deg) scale(" + sF.toFixed(4) + ")";
     wordmarkEl.style.opacity = (1 - fade).toFixed(3);
     markboxEl.style.opacity = fade.toFixed(3);
+
+    /* the credit resolves into the open band as the mark finishes docking.
+       Only opacity and a 12px lift are written, and only when the quantised
+       value changes, so the reveal adds no scroll work of its own. */
+    if (builtHeroEl) {
+      var bb = seg(p, 0.940, 0.980);
+      var bbTxt = bb.toFixed(3);
+      if (builtHeroLast !== bbTxt) {
+        builtHeroLast = bbTxt;
+        builtHeroEl.style.opacity = bbTxt;
+        builtHeroEl.style.transform =
+          "translate(-50%, calc(-50% + " + ((1 - bb) * 12).toFixed(1) + "px))";
+      }
+    }
   }
 
   /* ---------------- phase-2 binary rain (matrix) ---------------- */
@@ -1005,9 +1022,8 @@
      Only two custom properties move: the ghosts' transforms and the crisp
      line's text-shadow read them, so a pointer move never touches layout and
      never rebuilds DOM. Fine pointers only - touch leaves the static glow. */
-  var builtEl = doc.getElementById("footer-builtby");
-  if (builtEl) {
-    var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtEl) {
     var bTarget = { x: 0, y: 0 };
     var bNow = { x: 0, y: 0 };
     var bRaf = null;
@@ -1045,7 +1061,7 @@
         if (bRaf === null) bRaf = window.requestAnimationFrame(bTick);
       });
     }
-  }
+  });
 
   /* ---------------- init ---------------- */
   if (mobileUI) {
@@ -1105,7 +1121,15 @@
       footer: { top: ft.top, height: ft.height },
       frameTransform: frameEl.style.transform,
       wordmarkOpacity: wordmarkEl ? parseFloat(wordmarkEl.style.opacity || "1") : null,
-      markboxOpacity: markboxEl ? parseFloat(markboxEl.style.opacity || "1") : null
+      markboxOpacity: markboxEl ? parseFloat(markboxEl.style.opacity || "1") : null,
+      builtby: builtHeroEl ? (function () {
+        var br = builtHeroEl.getBoundingClientRect();
+        return {
+          x: br.x, y: br.y, w: br.width, h: br.height,
+          opacity: parseFloat(builtHeroEl.style.opacity || "0"),
+          text: (builtHeroEl.querySelector(".builtby__word") || {}).textContent || ""
+        };
+      })() : null
     };
   };
 
