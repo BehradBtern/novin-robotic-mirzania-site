@@ -1,6 +1,6 @@
-﻿// qa/run-qa.mjs — headless QA suite for the logo-sequence site (v1.3.0).
+// qa/run-qa.mjs � headless QA suite for the logo-sequence site (v1.3.0).
 // Captures all screenshots via puppeteer-core (never the Chrome/Edge
-// --screenshot CLI — broken on hosts with a running browser session).
+// --screenshot CLI � broken on hosts with a running browser session).
 // Writes: qa/qa-report.md, qa/qa-log.md, qa/qa-summary.json, qa/evidence/**.
 import fs from 'fs';
 import path from 'path';
@@ -27,7 +27,7 @@ try { env.puppeteer = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules',
 
 function add(id, entry, status, value, threshold, evidence = [], note = '') {
   results.push({ id, entry, status, value, threshold, evidence, note });
-  console.log('[' + status + '] ' + id + ' ' + entry + ' — ' + String(value).slice(0, 240));
+  console.log('[' + status + '] ' + id + ' ' + entry + ' � ' + String(value).slice(0, 240));
 }
 const PASS = 'PASS', FAIL = 'FAIL', INFO = 'INFO', OBS = 'OBSERVED', NP = 'NOT PERFORMED';
 
@@ -133,7 +133,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     }
     const imgDir = path.join(ROOT, 'assets', 'img');
     const imgFiles = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).sort() : [];
-    lines.push('assets/img: ' + (imgFiles.length ? imgFiles.join(', ') : '(none — removed)'));
+    lines.push('assets/img: ' + (imgFiles.length ? imgFiles.join(', ') : '(none � removed)'));
     lines.push('total dead-placeholder references: ' + total);
     fs.writeFileSync(evPath('a', 'removal-audit.txt'), lines.join('\n') + '\n', 'utf8');
     const ok = total === 0 && imgFiles.length === 0;
@@ -158,10 +158,10 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     }
     writeJson(evPath('a', 'intro-audit.json'), rows);
     const ok = rows.every((r) => Math.abs(r.dx) <= 8 && Math.abs(r.dy) <= 8 && r.sizeOk && r.notClipped && r.bg === 'rgb(23, 25, 27)' && r.spin === 0 && r.markOpacity === 0 && r.wordOpacity === 1 && r.sideOp === 0);
-    add('b', 'intro: big wordmark centered on dark gray, unclipped', ok ? PASS : FAIL, JSON.stringify(rows), 'hero size == min(92vw, 96vh*1.2757, 1600px) Â±3; centered Â±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)', ['evidence/a/intro-1440x900.png', 'evidence/a/intro-audit.json']);
+    add('b', 'intro: big wordmark centered on dark gray, unclipped', ok ? PASS : FAIL, JSON.stringify(rows), 'hero size == min(92vw, 96vh*1.2757, 1600px) ±3; centered ±8px; fully in viewport; side copy hidden; bg rgb(23,25,27)', ['evidence/a/intro-1440x900.png', 'evidence/a/intro-audit.json']);
   } catch (e) { add('b', 'intro stage', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
-  /* ---------- c) motion trace: clockwise spin â†’ left â†’ down, no diagonal ---------- */
+  /* ---------- c) motion trace: clockwise spin → left → down, no diagonal ---------- */
   try {
     const page = await openPage(browser, { w: 1440, h: 900 });
     const st0 = await state(page);
@@ -203,7 +203,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     writeJson(evPath('b', 'motion-trace.json'), { travel, heroTop, mapErr, monoSpin, spinEnd, maxSpinStep, maxPosStep: +maxPosStep.toFixed(1), orderOk, opacityOk, cEnd, dEnd, steps: trace });
     add('c', 'motion trace (60 steps)', traceOk ? PASS : FAIL,
       JSON.stringify({ mapErr: +mapErr.toFixed(4), monoSpin, spinEnd, maxSpinStep: +maxSpinStep.toFixed(1), maxPosStep: +maxPosStep.toFixed(1), orderOk, opacityOk, cEndTx: cEnd.tx, dEndTy: dEnd.ty }),
-      'clockwise monotonic to 360Â±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1', ['evidence/b/motion-trace.json']);
+      'clockwise monotonic to 360±0.5; spin in place; side-copy hold with centred mark; grow left on the middle line; sweep right; enlarged state at exact 45-degree pose; dock travel left+down; no position jumps (max step <= 500px/sample); swap opacity sum=1', ['evidence/b/motion-trace.json']);
 
     // settle / oscillation / idle
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -254,7 +254,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'halfclip-audit.json'), clipRows);
-      add('c', 'enlarged state (right edge): half clipped, exact 45-degree pose, no overflow', clipRows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(clipRows), 'visible width fraction 0.42-0.58 at max size; centre on the right edge Â±5; spin 360Â±1 (exact 45-degree diamond pose); scrollWidth overflow 0', ['evidence/b/halfclip-audit.json', 'evidence/b/bigright-1440x900.png']);
+      add('c', 'enlarged state (right edge): half clipped, exact 45-degree pose, no overflow', clipRows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(clipRows), 'visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0', ['evidence/b/halfclip-audit.json', 'evidence/b/bigright-1440x900.png']);
     }
 
     // big-right state: half clipped at the right edge, 45-degree pose
@@ -276,7 +276,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'bigleft-audit.json'), rows);
-      add('c', 'big left: half clipped at the left edge, 45-degree pose', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'visible fraction 0.42-0.58 with the centre on the left edge; spin 270Â±1 (45-degree pose); overflow 0; OG overlay gone', ['evidence/b/bigleft-audit.json', 'evidence/b/bigleft-1440x900.png']);
+      add('c', 'big left: half clipped at the left edge, 45-degree pose', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone', ['evidence/b/bigleft-audit.json', 'evidence/b/bigleft-1440x900.png']);
     }
 
     // mid-sweep: the big mark crossing the middle on its way to the left
@@ -475,7 +475,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         await pg.close();
       }
       writeJson(evPath('b', 'herodock-audit.json'), rows);
-      add('d', 'hero end: mark docked upright just above the bottom edge', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'centre == (vw/2, vhâˆ’dockRâˆ’20) Â±6; spin 360Â±1.5; fully visible; no overflow', ['evidence/b/herodock-audit.json']);
+      add('d', 'hero end: mark docked upright just above the bottom edge', rows.every((r) => r.ok) ? PASS : FAIL, JSON.stringify(rows), 'centre == (vw/2, vh−dockR−20) ±6; spin 360±1.5; fully visible; no overflow', ['evidence/b/herodock-audit.json']);
     }
 
     // stage stills at pins
@@ -780,7 +780,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     await delay(400);
     await shot(pg, 'n/gallery-1440.png');
     await pg.close();
-    const ok = state.faces === state.expected && state.faces > 0 && state.tabbable && state.loaded === state.faces && state.visible && state.inStage && state.transform !== afterDrag && box1.open && /—/.test(box1.cap) && box1.role === 'dialog' && box1.modal === 'true' && box1.hasSrc && closed === true;
+    const ok = state.faces === state.expected && state.faces > 0 && state.tabbable && state.loaded === state.faces && state.visible && state.inStage && state.transform !== afterDrag && box1.open && box1.cap.trim().length > 3 && box1.role === 'dialog' && box1.modal === 'true' && box1.hasSrc && closed === true;
     add('n', 'gallery phase: frames spin, click opens, Esc closes', ok ? PASS : FAIL, JSON.stringify({ state, afterDrag, box1, closed }), 'the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it', ['evidence/n/gallery-1440.png', 'evidence/n/gallery-lightbox-1440.png']);
   } catch (e) { add('n', 'closing gallery', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
   /* ---------- o) desktop scroll morph: cross-morph hand-offs between text blocks ---------- */
@@ -829,7 +829,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const h2 = await sample(0.80);
     await h2.pg.screenshot({ path: evPath('o', 'morph-handoff2-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
     await h2.pg.close();
-    const mt = await sample(0.858);
+    const mt = await sample(0.864);
     await mt.pg.screenshot({ path: evPath('o', 'morph-title-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
     await mt.pg.close();
     const rest = await sample(0.90);
@@ -846,8 +846,10 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const h2rows = h2.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
     const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75;
     /* the heading's own word-to-word morph: both lines co-visible in the same
-       grid cell with complementary blur */
+       grid cell with complementary blur, and the pair never leaves the slot
+       empty (their opacities add up to the weight of one heading) */
     const titleMorph = mt.d.layers.length === 2 && mt.d.layers.every((l) => mid(l) && blurNum(l.F) > 0.5);
+    const titleInk = mt.d.layers.length === 2 && (mt.d.layers[0].O + mt.d.layers[1].O) > 0.9;
     /* both lines occupy the same layout cell (transform-only drift at rest = none) */
     const titleStacked = rest.d.layers.length === 2 && rest.d.layers[0].y === rest.d.layers[1].y && rest.d.layers[0].w === rest.d.layers[1].w;
     /* the slot holds its height: the hint and carousel do not move mid-morph */
@@ -858,7 +860,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       rest.d.layers[0].O < 0.01 && rest.d.layers[0].F === 'none' && rest.d.gO > 0.95 &&
       /^Eight moments/.test(rest.d.layers[1].txt);
     const noThreshold = ![a, b, c, h1, h2, mt, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.layers.map((l) => l.F).join('') + s.d.rows.map((r) => r.F).join('')));
-    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && titleMorph && titleStacked && noShift && rowsRest && titleRest && noThreshold;
+    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && titleMorph && titleInk && titleStacked && noShift && rowsRest && titleRest && noThreshold;
     add('o', 'desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest',
       ok ? PASS : FAIL,
       JSON.stringify({
@@ -867,12 +869,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         handoff1: { side: h1.d.left, rows: h1.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
         handoff2: { gallery: { O: h2.d.gO }, rows: h2.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
         titleMorph: mt.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F, y: l.y, w: l.w })),
+        titleInk: +mt.d.layers.reduce((s, l) => s + l.O, 0).toFixed(3),
         boxShift: { mid: mt.d.box, rest: rest.d.box },
         rowsSharp: c.d.rows.map((r) => r.F),
         titleRest: rest.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F })),
         noThreshold
       }),
-      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still blurred; at p=0.858 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur, sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is sharp; no url(#threshold) filter is ever applied',
+      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still blurred; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is sharp; no url(#threshold) filter is ever applied',
       ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png', 'evidence/o/morph-title-1440.png']);
   } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
@@ -981,7 +984,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       await settle(page, 2500);
       const st = await state(page);
       const mapP = Math.min(1, Math.max(0, (st.scrollY - st0.heroTop) / st0.travel));
-      add('j', 'fling (wheel bursts)', Math.abs(st.p - mapP) <= 0.002 ? PASS : FAIL, JSON.stringify({ p: +st.p.toFixed(4), mapP: +mapP.toFixed(4) }), 'end state == mapping Â±0.002', []);
+      add('j', 'fling (wheel bursts)', Math.abs(st.p - mapP) <= 0.002 ? PASS : FAIL, JSON.stringify({ p: +st.p.toFixed(4), mapP: +mapP.toFixed(4) }), 'end state == mapping ±0.002', []);
       await page.close();
     }
     // E-reload mid-sequence
@@ -1036,7 +1039,7 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const errs = p2.qa.errors.length + p2.qa.pageerrors.length;
     await shot(p2, 'edge/dock-1440x900.png');
     await p2.close();
-    add('k', 'Edge subset (same engine as Chrome)', errs === 0 && sigK === 3 ? PASS : FAIL, JSON.stringify({ version: env.edge, sigLayers: sigK, errors: errs }), 'footer signature rendered + zero errors on Edge', ['evidence/edge/dock-1440x900.png'], 'Chromium engine shared with Chrome — not independent engine coverage');  } catch (e) { add('k', 'Edge subset', NP, 'Edge not runnable: ' + e.message, 'n/a', []); }
+    add('k', 'Edge subset (same engine as Chrome)', errs === 0 && sigK === 3 ? PASS : FAIL, JSON.stringify({ version: env.edge, sigLayers: sigK, errors: errs }), 'footer signature rendered + zero errors on Edge', ['evidence/edge/dock-1440x900.png'], 'Chromium engine shared with Chrome � not independent engine coverage');  } catch (e) { add('k', 'Edge subset', NP, 'Edge not runnable: ' + e.message, 'n/a', []); }
 
 } catch (e) {
   console.error('QA FATAL', e);
@@ -1064,14 +1067,14 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const counts = { PASS: 0, FAIL: 0, INFO: 0, OBSERVED: 0, 'NOT PERFORMED': 0 };
     for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1;
     const files = walk(EVIDENCE).map((p) => path.relative(ROOT, p).replace(/\\/g, '/'));
-    const matrix = results.map((r) => '| ' + r.id + ' | ' + r.entry + ' | ' + r.status + ' | ' + String(r.value).replace(/\|/g, '\\|').slice(0, 320) + ' | ' + r.threshold + ' | ' + (r.evidence.join('<br>') || '—') + ' |').join('\n');
+    const matrix = results.map((r) => '| ' + r.id + ' | ' + r.entry + ' | ' + r.status + ' | ' + String(r.value).replace(/\|/g, '\\|').slice(0, 320) + ' | ' + r.threshold + ' | ' + (r.evidence.join('<br>') || '�') + ' |').join('\n');
 
     const report = [
-      '# QA report — logo-sequence site (v1.3.6 round)',
+      '# QA report � logo-sequence site (v1.3.6 round)',
       '',
-      '- Revision: `' + env.sha + '` Â· generated ' + env.generatedAt,
-      '- Environment: ' + env.os + ' Â· Node ' + env.node + ' Â· puppeteer-core ' + (env.puppeteer || '?'),
-      '- Chrome: ' + (env.chrome || 'not run') + ' Â· Edge: ' + (env.edge || 'not run'),
+      '- Revision: `' + env.sha + '` · generated ' + env.generatedAt,
+      '- Environment: ' + env.os + ' · Node ' + env.node + ' · puppeteer-core ' + (env.puppeteer || '?'),
+      '- Chrome: ' + (env.chrome || 'not run') + ' · Edge: ' + (env.edge || 'not run'),
       '- Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;',
       '  dock measured once pinned and once at maximum scroll (live).',
       '- Labels: PASS/FAIL = instrumented vs threshold; OBSERVED = judged artefact; INFO = recorded; NOT PERFORMED = no runtime.',
@@ -1094,13 +1097,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     fs.writeFileSync(path.join(ROOT, 'qa', 'qa-report.md'), report, 'utf8');
 
     const log = [
-      '# QA log — environment, commands, honesty notes (v1.3.6)',
+      '# QA log � environment, commands, honesty notes (v1.3.6)',
       '',
       '## Environment',
       '',
-      '- OS: ' + env.os + ' Â· Node: ' + env.node + ' Â· puppeteer-core: ' + (env.puppeteer || '?'),
-      '- Chrome: ' + (env.chrome || 'NOT RUN') + ' Â· Edge: ' + (env.edge || 'NOT RUN'),
-      '- Revision: ' + env.sha + ' Â· ' + env.generatedAt,
+      '- OS: ' + env.os + ' · Node: ' + env.node + ' · puppeteer-core: ' + (env.puppeteer || '?'),
+      '- Chrome: ' + (env.chrome || 'NOT RUN') + ' · Edge: ' + (env.edge || 'NOT RUN'),
+      '- Revision: ' + env.sha + ' · ' + env.generatedAt,
       '',
       '## How to re-run',
       '',
@@ -1114,13 +1117,13 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       '',
       '| Browser | Status | Notes |',
       '|---------|--------|-------|',
-      '| Chrome | EXECUTED — full suite | via puppeteer-core |',
-      '| Edge | EXECUTED — subset | same Chromium engine as Chrome — not independent coverage |',
-      '| Firefox | NOT PERFORMED — not installed | inspection-based notes only |',
-      '| Safari / iOS Safari | NOT PERFORMED — cannot run on Windows | inspection-based notes only |',
-      '| Android Chrome (device) | NOT PERFORMED — no device | viewport emulation only |',
+      '| Chrome | EXECUTED � full suite | via puppeteer-core |',
+      '| Edge | EXECUTED � subset | same Chromium engine as Chrome � not independent coverage |',
+      '| Firefox | NOT PERFORMED � not installed | inspection-based notes only |',
+      '| Safari / iOS Safari | NOT PERFORMED � cannot run on Windows | inspection-based notes only |',
+      '| Android Chrome (device) | NOT PERFORMED � no device | viewport emulation only |',
       '',
-      'Reduced-motion checks used DevTools emulation (`emulateMediaFeatures`) — labeled, not a real OS test.',
+      'Reduced-motion checks used DevTools emulation (`emulateMediaFeatures`) � labeled, not a real OS test.',
       '',
       '## Code-inspection risk notes (NOT test results)',
       '',

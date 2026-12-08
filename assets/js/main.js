@@ -429,7 +429,10 @@
      At rest the filter is removed outright. */
   var MORPH_MAX_BLOCK = 7;   /* side copy: 17px prose under a 26px title */
   var MORPH_MAX_ROW = 5;     /* place rows: ~20px name beside a flag */
-  var MORPH_MAX_TITLE = 6;   /* gallery heading: 30-46px display line */
+  var MORPH_MAX_TITLE = 18;  /* gallery heading: 30-46px display line. The
+                                outgoing line has to be a fog by the crossover,
+                                not a second legible sentence underneath the
+                                incoming one; 6px read as a double exposure. */
   function applyMorph(el, f, max) {
     if (!el) return;
     f = f < 0 ? 0 : f > 1 ? 1 : f;
@@ -599,13 +602,18 @@
        change rather than the line vanishing. The window sits inside the fully
        lit part of the phase; the kicker, hint and carousel never move. */
     if (!reduced && galleryLines && galleryLines.length === 2) {
-      var tm = seg(p, 0.828, 0.886);
-      tm = tm * tm * (3 - 2 * tm);
-      /* both lines lose contrast through the middle so the pair never prints
-         two different sentences over each other at full strength; the blur
-         runs ahead of the fade, so the crossover reads as a focus pull. */
-      morphLayer(galleryLines[0], Math.pow(1 - tm, 1.7), MORPH_MAX_TITLE * Math.pow(tm, 0.5), -0.34 * tm);
-      morphLayer(galleryLines[1], Math.pow(tm, 1.7), MORPH_MAX_TITLE * Math.pow(1 - tm, 0.5), 0.34 * (1 - tm));
+      /* The hand-over starts the moment the section is fully lit and finishes
+         early enough that the settled line is still read sharp before the
+         section begins to fade at 0.905. 0.037 of the scroll is ~80px here,
+         so a slow drag shows the whole change and a flick still lands on it. */
+      var tm = seg(p, 0.845, 0.882);
+      /* the two opacities add up to 1, so the slot keeps its ink weight through
+         the hand-over instead of dipping to emptiness. The outgoing line is
+         pushed into a fog faster than the incoming one resolves (0.7 vs 1.7),
+         so the crossover is a focus pull onto the new words rather than two
+         sentences printed over each other at full strength. */
+      morphLayer(galleryLines[0], 1 - tm, MORPH_MAX_TITLE * Math.pow(tm, 0.7), -0.24 * tm);
+      morphLayer(galleryLines[1], tm, MORPH_MAX_TITLE * Math.pow(1 - tm, 1.7), 0.24 * (1 - tm));
     }
     if (galleryLast === null || Math.abs(gp - galleryLast) > 0.002) {
       galleryLast = gp;
