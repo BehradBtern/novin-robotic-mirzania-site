@@ -253,9 +253,10 @@
   var hpGallery = doc.getElementById("gallery");
   var galleryLast = null, galleryLive = false, galleryArmed = false;
   /* the one display line on the desktop page that scrolls in and out: the
-     gallery heading. Kept to the title only, so the kicker and hint never get
-     the threshold's hardened edge. */
+     gallery heading. Its two lines sit in the same grid cell so the scroll can
+     carry one into the other instead of fading a line into an empty slot. */
   var galleryTitle = hpGallery ? hpGallery.querySelector(".gallery__title") : null;
+  var galleryLines = galleryTitle ? galleryTitle.querySelectorAll(".morph-line") : null;
   var plScale = 1;
 
   var PL_D = { in0: 0.590, pd: 0.0025, dur: 0.045, out0: 0.770, odur: 0.040, slide: 24,
@@ -411,9 +412,12 @@
      flick and a slow drag both read.
 
      Hand-off chain: hero side copy -> places staircase -> gallery heading.
-     The footer sits after the sticky stage and starts exactly at the viewport
-     edge, so it has no co-visible frame with the gallery; that hand-off is
-     left to normal document scroll instead of a forced cross-morph.
+     The heading itself then carries a true word-to-word morph: its two lines
+     share one grid cell, and as the gallery settles the first line resolves
+     into the second instead of blurring out into nothing. The footer sits
+     after the sticky stage and starts exactly at the viewport edge, so it has
+     no co-visible frame with the gallery; that hand-off is left to normal
+     document scroll instead of a forced cross-morph.
 
      Two deliberate departures from the component:
      - no alpha threshold (feColorMatrix). On its 40-96px bold sans the cut
@@ -449,6 +453,34 @@
     if (txt !== rec.txt) {
       el.style.filter = txt;
       rec.txt = txt;
+    }
+  }
+
+  /* One layer of a stacked pair: opacity is the pair's clock, the blur runs
+     against it, so the outgoing line is at its blurriest exactly when the
+     incoming line is sharpest. Quantised like applyMorph, and parked with no
+     filter once it is fully hidden. */
+  function morphLayer(el, opacity, blur, shift) {
+    if (!el) return;
+    var rec = el.__ml || (el.__ml = { o: -1, b: -1, t: "" });
+    var o = Math.round((opacity < 0 ? 0 : opacity > 1 ? 1 : opacity) * 1000) / 1000;
+    if (o !== rec.o) {
+      rec.o = o;
+      el.style.opacity = o.toFixed(3);
+    }
+    var b = o < 0.002 ? 0 : Math.round(blur * 4) / 4;
+    if (b < 0.25) b = 0;
+    if (b !== rec.b) {
+      rec.b = b;
+      el.style.filter = b ? "blur(" + b.toFixed(2) + "px)" : "none";
+    }
+    /* a few pixels of separation: the pair reads as one line lifting into the
+       next instead of two different sets of glyphs printing over each other
+       at the 50/50 frame. The slot never moves - only the layers do. */
+    var t = (o < 0.002 || Math.abs(shift) < 0.001) ? "" : "translateY(" + shift.toFixed(3) + "em)";
+    if (t !== rec.t) {
+      rec.t = t;
+      el.style.transform = t;
     }
   }
 
@@ -562,9 +594,19 @@
     var gIn = seg(p, 0.782, 0.842);
     var gOut = seg(p, 0.905, 0.945);
     var gp = Math.max(0, gIn * (1 - gOut));
-    /* the title carries the morph; the kicker and hint are left alone. It has
-       to run after gp is known, or the first frame gets an undefined fraction. */
-    if (!reduced) applyMorph(galleryTitle, gp, MORPH_MAX_TITLE);
+    /* the heading's two lines cross-morph in place: A dissolves and blurs out
+       while B resolves from the other side of the same blur, so the words
+       change rather than the line vanishing. The window sits inside the fully
+       lit part of the phase; the kicker, hint and carousel never move. */
+    if (!reduced && galleryLines && galleryLines.length === 2) {
+      var tm = seg(p, 0.828, 0.886);
+      tm = tm * tm * (3 - 2 * tm);
+      /* both lines lose contrast through the middle so the pair never prints
+         two different sentences over each other at full strength; the blur
+         runs ahead of the fade, so the crossover reads as a focus pull. */
+      morphLayer(galleryLines[0], Math.pow(1 - tm, 1.7), MORPH_MAX_TITLE * Math.pow(tm, 0.5), -0.34 * tm);
+      morphLayer(galleryLines[1], Math.pow(tm, 1.7), MORPH_MAX_TITLE * Math.pow(1 - tm, 0.5), 0.34 * (1 - tm));
+    }
     if (galleryLast === null || Math.abs(gp - galleryLast) > 0.002) {
       galleryLast = gp;
       hpGallery.style.opacity = gp.toFixed(3);

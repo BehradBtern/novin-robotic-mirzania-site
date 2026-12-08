@@ -97,6 +97,15 @@ html { -webkit-text-size-adjust: 100%; }
   max-width: 22ch;
 }
 
+/* Two lines share one grid cell so the heading can cross-morph in place: the
+   slot is always as tall as the taller line, so a one-line successor never
+   shifts the hint or the carousel. main.js fades the pair; before it runs, and
+   under reduced motion, only the settled line is visible. */
+.gallery__title--morph { display: grid; }
+.morph-line { grid-area: 1 / 1; }
+.morph-line:first-child { opacity: 0; }
+.morph-line:last-child { opacity: 1; }
+
 .gallery__hint {
   margin: var(--space-4) 0 0;
   font-family: var(--font-sans);

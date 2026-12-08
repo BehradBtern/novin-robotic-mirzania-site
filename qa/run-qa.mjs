@@ -799,6 +799,14 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
         return {
           gO: +(+getComputedStyle(g).opacity).toFixed(3),
           title: pick(g.querySelector('.gallery__title')),
+          layers: [...g.querySelectorAll('.gallery__title .morph-line')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { txt: el.textContent.trim().slice(0, 18), ...pick(el), y: +r.top.toFixed(1), w: +r.width.toFixed(1) };
+          }),
+          box: (() => {
+            const h = g.querySelector('.gallery__hint'), s = g.querySelector('.gallery__stage');
+            return { hint: +h.getBoundingClientRect().top.toFixed(1), stage: +s.getBoundingClientRect().top.toFixed(1) };
+          })(),
           left: pick(document.getElementById('hero-side-left')),
           right: pick(document.getElementById('hero-side-right')),
           rows: [...document.querySelectorAll('#hero-places > .hp-kicker, #hero-places > .hp-row')].map((el) => ({ n: el.textContent.trim().slice(0, 18), ...pick(el) }))
@@ -821,7 +829,10 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const h2 = await sample(0.80);
     await h2.pg.screenshot({ path: evPath('o', 'morph-handoff2-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
     await h2.pg.close();
-    const rest = await sample(0.85);
+    const mt = await sample(0.858);
+    await mt.pg.screenshot({ path: evPath('o', 'morph-title-1440.png'), captureBeyondViewport: false, optimizeForSpeed: true });
+    await mt.pg.close();
+    const rest = await sample(0.90);
     await rest.pg.close();
 
     /* entry still resolves out of blur */
@@ -831,27 +842,38 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     /* hand-off 1: side copy -> places staircase, both layers co-visible and blurred */
     const h1side = mid(h1.d.left) && mid(h1.d.right) && blurNum(h1.d.left.F) > 0.5 && blurNum(h1.d.right.F) > 0.5;
     const h1rows = h1.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
-    /* hand-off 2: last place rows -> gallery title, same top-left slot, both co-visible */
+    /* hand-off 2: last place rows -> gallery section fading in */
     const h2rows = h2.d.rows.some((r) => mid(r) && blurNum(r.F) > 0.5);
-    const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75 && blurNum(h2.d.title.F) > 0.5;
+    const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75;
+    /* the heading's own word-to-word morph: both lines co-visible in the same
+       grid cell with complementary blur */
+    const titleMorph = mt.d.layers.length === 2 && mt.d.layers.every((l) => mid(l) && blurNum(l.F) > 0.5);
+    /* both lines occupy the same layout cell (transform-only drift at rest = none) */
+    const titleStacked = rest.d.layers.length === 2 && rest.d.layers[0].y === rest.d.layers[1].y && rest.d.layers[0].w === rest.d.layers[1].w;
+    /* the slot holds its height: the hint and carousel do not move mid-morph */
+    const noShift = rest.d.box.hint === mt.d.box.hint && rest.d.box.stage === mt.d.box.stage;
     /* nothing is left half-blurred at rest */
     const rowsRest = c.d.rows.every((r) => r.O > 0.95 && r.F === 'none');
-    const titleRest = rest.d.title.F === 'none' && rest.d.gO > 0.95;
-    const noThreshold = ![a, b, c, h1, h2, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.rows.map((r) => r.F).join('')));
-    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && rowsRest && titleRest && noThreshold;
+    const titleRest = rest.d.layers.length === 2 && rest.d.layers[1].O > 0.99 && rest.d.layers[1].F === 'none' &&
+      rest.d.layers[0].O < 0.01 && rest.d.layers[0].F === 'none' && rest.d.gO > 0.95 &&
+      /^Eight moments/.test(rest.d.layers[1].txt);
+    const noThreshold = ![a, b, c, h1, h2, mt, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.layers.map((l) => l.F).join('') + s.d.rows.map((r) => r.F).join('')));
+    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && titleMorph && titleStacked && noShift && rowsRest && titleRest && noThreshold;
     add('o', 'desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest',
       ok ? PASS : FAIL,
       JSON.stringify({
         sideMid: { left: h1.d.left, right: h1.d.right },
         sideSharp: { left: b.d.left.F, right: b.d.right.F },
         handoff1: { side: h1.d.left, rows: h1.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
-        handoff2: { gallery: { O: h2.d.gO, F: h2.d.title.F }, rows: h2.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
+        handoff2: { gallery: { O: h2.d.gO }, rows: h2.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
+        titleMorph: mt.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F, y: l.y, w: l.w })),
+        boxShift: { mid: mt.d.box, rest: rest.d.box },
         rowsSharp: c.d.rows.map((r) => r.F),
-        titleRest: { O: rest.d.gO, F: rest.d.title.F },
+        titleRest: rest.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F })),
         noThreshold
       }),
-      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 at least one country row and the gallery heading are 0.15-0.75 opaque with >0.5px blur (staircase hands off to the gallery in the top-left slot); at p=0.65 every row is sharp; at p=0.85 the gallery title is sharp; no url(#threshold) filter is ever applied',
-      ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png']);
+      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns AND at least one country row are 0.15-0.75 opaque with >0.5px blur (side copy hands off to the staircase without an empty frame); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still blurred; at p=0.858 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur, sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is sharp; no url(#threshold) filter is ever applied',
+      ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png', 'evidence/o/morph-title-1440.png']);
   } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 
   /* ---------- h) reduced motion ---------- */
