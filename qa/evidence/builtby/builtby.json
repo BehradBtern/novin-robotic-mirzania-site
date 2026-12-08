@@ -1,68 +1,74 @@
 {
   "desktop": {
     "text": "built by BehradBtem",
+    "copies": 100,
     "rect": {
-      "x": 650.3,
-      "y": 519.9,
-      "w": 139.4,
-      "h": 15.6
+      "x": 369.8,
+      "y": 244.4,
+      "w": 700.4,
+      "h": 86.7
     },
     "centerX": 720,
     "opacity": 1,
-    "belowMarkTop": 41,
+    "belowMarkTop": 245.4,
     "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-    "size": "13px",
-    "color": "rgb(138, 151, 154)",
+    "size": "82.56px",
+    "color": "rgb(255, 255, 255)",
     "footerDisplay": "none",
     "overflowX": 0,
     "hover": {
       "cls": "hero__builtby builtby is-hover",
-      "bx": "0.971",
-      "by": "-0.000",
-      "nearTransform": "matrix(1.03, 0, 0, 1.03, -77.4555, -7.79688)",
-      "nearOpacity": "0.3",
-      "nearFilter": "blur(3px)"
+      "copies": 100,
+      "bx": "0.994",
+      "by": "0.000",
+      "nearTransform": "matrix(1.0025, 0, 0, 1.0025, -351.786, -43.3438)",
+      "midTransform": "matrix(1.1275, 0, 0, 1.1275, -431.306, -43.3438)",
+      "lastTransform": "matrix(1.25, 0, 0, 1.25, -509.235, -43.3438)",
+      "nearColor": "rgba(255, 255, 255, 0.5)",
+      "stackFilter": "blur(1.6px)"
     },
     "perf": {
       "n": 118,
-      "median": 6.9,
+      "median": 7,
       "p95": 7.1,
-      "max": 7.2
+      "max": 7.7
     },
     "errors": []
   },
   "widths": {
     "1280x800": {
       "text": "built by BehradBtem",
+      "copies": 100,
       "rect": {
-        "x": 570.3,
-        "y": 433.3,
-        "w": 139.4,
-        "h": 15.6
+        "x": 319.7,
+        "y": 204.8,
+        "w": 640.6,
+        "h": 79.3
       },
       "centerX": 640,
       "opacity": 1,
-      "belowMarkTop": 40.9,
+      "belowMarkTop": 205.7,
       "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-      "size": "13px",
-      "color": "rgb(138, 151, 154)",
+      "size": "75.52px",
+      "color": "rgb(255, 255, 255)",
       "footerDisplay": "none",
       "overflowX": 0
     },
     "1920x1080": {
       "text": "built by BehradBtem",
+      "copies": 100,
       "rect": {
-        "x": 890.3,
-        "y": 679.7,
-        "w": 139.4,
-        "h": 15.6
+        "x": 535.8,
+        "y": 315.2,
+        "w": 848.3,
+        "h": 105
       },
       "centerX": 960,
       "opacity": 1,
-      "belowMarkTop": 41,
+      "belowMarkTop": 316.2,
       "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-      "size": "13px",
-      "color": "rgb(138, 151, 154)",
+      "size": "100px",
+      "color": "rgb(255, 255, 255)",
       "footerDisplay": "none",
       "overflowX": 0
     }
@@ -71,15 +77,15 @@
     "opacity": 0
   },
   "reduced": {
-    "ghosts": "none",
+    "copies": "none",
     "text": "built by BehradBtem",
     "opacity": 1,
     "position": "static",
     "rect": {
-      "x": 650.3,
-      "y": 442.2,
-      "w": 139.4,
-      "h": 15.6
+      "x": 567.3,
+      "y": 431.2,
+      "w": 305.4,
+      "h": 37.8
     },
     "errors": []
   },

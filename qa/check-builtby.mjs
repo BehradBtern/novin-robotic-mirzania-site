@@ -37,6 +37,7 @@ const readHeroCredit = () => {
   const footerCredit = document.getElementById('footer-builtby');
   return {
     text: word.textContent,
+    copies: el.querySelectorAll('.builtby__copy').length,
     rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
     centerX: +(r.x + r.width / 2).toFixed(1),
     opacity: +getComputedStyle(el).opacity,
@@ -60,14 +61,20 @@ const readHeroCredit = () => {
   await page.evaluate(() => new Promise((r) => setTimeout(r, 450)));
   const hover = await page.evaluate(() => {
     const el = document.getElementById('hero-builtby');
-    const near = getComputedStyle(el.querySelector('.builtby__ghost--near'));
+    const stack = el.querySelector('.builtby__copies');
+    const copies = el.querySelectorAll('.builtby__copy');
+    const mid = copies[Math.floor(copies.length / 2)];
+    const last = copies[copies.length - 1];
     return {
       cls: el.className,
-      bx: el.style.getPropertyValue('--bx'),
-      by: el.style.getPropertyValue('--by'),
-      nearTransform: near.transform,
-      nearOpacity: near.opacity,
-      nearFilter: near.filter
+      copies: copies.length,
+      bx: stack.style.getPropertyValue('--bx'),
+      by: stack.style.getPropertyValue('--by'),
+      nearTransform: getComputedStyle(copies[0]).transform,
+      midTransform: getComputedStyle(mid).transform,
+      lastTransform: getComputedStyle(last).transform,
+      nearColor: getComputedStyle(copies[0]).color,
+      stackFilter: getComputedStyle(stack).filter
     };
   });
   await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-hover-right.png') });
@@ -128,10 +135,10 @@ for (const [w, h] of [[1280, 800], [1920, 1080]]) {
   await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-reduced.png') });
   report.reduced = await page.evaluate(() => {
     const el = document.getElementById('hero-builtby');
-    const near = el.querySelector('.builtby__ghost--near');
+    const stack = el.querySelector('.builtby__copies');
     const r = el.getBoundingClientRect();
     return {
-      ghosts: getComputedStyle(near).display,
+      copies: getComputedStyle(stack).display,
       text: el.querySelector('.builtby__word').textContent,
       opacity: +getComputedStyle(el).opacity,
       position: getComputedStyle(el).position,

@@ -95,12 +95,11 @@
           </span>
         </div>
         <!-- builder credit: sits in the open band above the docked mark as the
-             logo sequence closes; the pointer pulls a soft echo out of the type
-             (three layers, rAF-eased, no per-copy DOM) -->
+             logo sequence closes. The type is followed by the supplied stack
+             of echo copies (filled in JS); pointer position writes two custom
+             properties, so one style write moves the whole trail. -->
         <p class="hero__builtby builtby" id="hero-builtby" data-builtby>
-          <span class="builtby__ghost builtby__ghost--far" aria-hidden="true"></span>
-          <span class="builtby__ghost builtby__ghost--near" aria-hidden="true"></span>
-          <span class="builtby__ghost builtby__ghost--echo" aria-hidden="true"></span>
+          <span class="builtby__copies" aria-hidden="true"></span>
           <span class="builtby__word"></span>
         </p>
       </div>

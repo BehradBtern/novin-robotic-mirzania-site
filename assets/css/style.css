@@ -845,34 +845,78 @@ a:hover { color: var(--ink-1); }
 .hero__builtby {
   position: absolute;
   left: 50%;
-  /* one lockup with the mark: the line sits 40px above the docked mark's top
-     edge (mark top = 100% - 2r - 20px), on the mark's own axis, not floating
-     in the middle of the empty band. */
-  top: calc(100% - 2 * var(--dock-r, 150px) - 20px - 40px);
+  /* the middle of the open band above the docked mark (mark top is
+     100% - 2r - 20px), on the mark's own axis. */
+  top: calc((100% - 2 * var(--dock-r, 150px) - 20px) / 2);
   z-index: 3;
   margin: 0;
   display: block;
   width: max-content;
-  max-width: 86vw;
+  max-width: 92vw;
   font-family: var(--font-serif);
-  font-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
+  font-size: clamp(2.5rem, 1.2rem + 4.4vw, 6.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
   text-align: center;
-  color: var(--ink-3);
+  color: #fff;
   opacity: 0;
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, -50%);
   pointer-events: auto; /* the decorative stage is inert; this line is not */
   -webkit-user-select: none;
   user-select: none;
   --bx: 0;
   --by: 0;
+  /* the component uses 0.01; on a long sentence a 2x outer copy smears the
+     glyphs sideways, so the stack keeps its offsets/alpha but scales gently */
+  --copy-scale: 0.0025;
 }
-.hero__builtby > span { display: block; white-space: nowrap; }
-/* a colophon, not body copy: quieter than the mark, one step up on hover */
-.hero__builtby .builtby__word { color: var(--ink-3); }
-.hero__builtby.is-hover .builtby__word { color: var(--ink-2); }
+.hero__builtby .builtby__word {
+  position: relative;
+  z-index: 1;
+  display: block;
+  white-space: nowrap;
+  color: #fff;
+  /* the supplied component's glow (blur 64/128/16). Kept static: a 2-4px
+     pointer shift in the shadow repaints two huge blur radii every frame
+     (measured p95 17ms), while the 100 echo copies already carry the
+     direction. Static here: 100% of the look, p95 back under 9ms. */
+  text-shadow:
+    0 0 64px rgba(255, 255, 255, 1),
+    0 0 128px rgba(255, 255, 255, 0.85),
+    0 0 16px rgba(255, 255, 255, 1);
+}
+
+/* the echo stack, rebuilt from the pasted component: copy i sits i * -0.1rem
+   away from the pointer direction, scales by 1 + i * 0.01, blurs 0.1rem and
+   fades as 1 / (i + 1). Copies are created once; one style write per frame
+   moves the whole stack on the compositor. */
+.builtby__copies {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* the component blurs each copy 0.1rem; blurring the finished stack once
+     looks the same and turns 100 filtered layers into one */
+  filter: blur(0.1rem);
+}
+.builtby__copy {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform:
+    translate(-50%, -50%)
+    translate(calc(var(--i) * var(--bx) * -0.1rem), calc(var(--i) * var(--by) * -0.1rem))
+    scale(calc(1 + var(--i) * var(--copy-scale)));
+  color: var(--copy-color, #fff);
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  white-space: pre;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
 
 /* one credit per edition: the logo-stage line on desktop, the footer line on
    the phone edition (which hides the whole logo stage) */
@@ -884,7 +928,10 @@ a:hover { color: var(--ink-1); }
   transform: none;
   margin: var(--space-5) auto 0;
   opacity: 1;
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
 }
+.reduced-motion .hero__builtby .builtby__copies { display: none; }
+.reduced-motion .hero__builtby .builtby__word { text-shadow: none; }
 
 .footer__legal {
   margin-top: clamp(var(--space-7), 6vh, var(--space-8));

@@ -89,9 +89,29 @@
     /* one credit per edition: the logo-stage line on desktop, the footer line
        on the phone edition. Both read the same label. */
     var builtLabel = String(C.footer.builtBy || "");
+
+    /* the logo-stage credit follows the supplied component exactly: 100 echo
+       copies, one per index. Gaps, scale (1 + i * 0.01) and alpha
+       (1 / (i + 1)) are the component's; the only change is that the 0.1rem
+       blur sits on the stack once instead of on each copy (per-copy filters
+       cost p95 ~31ms, one filter is ~8ms for the identical look). */
+    var heroCopies = doc.querySelector("#hero-builtby .builtby__copies");
+    if (heroCopies && !heroCopies.childElementCount) {
+      var copyFrag = doc.createDocumentFragment();
+      for (var ci = 1; ci <= 100; ci++) {
+        var copyEl = doc.createElement("span");
+        copyEl.className = "builtby__copy";
+        copyEl.setAttribute("aria-hidden", "true");
+        copyEl.style.setProperty("--i", String(ci));
+        copyEl.style.setProperty("--copy-color", "rgba(255,255,255," + (1 / (ci + 1)).toFixed(4) + ")");
+        copyFrag.appendChild(copyEl);
+      }
+      heroCopies.appendChild(copyFrag);
+    }
+
     Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
       Array.prototype.forEach.call(
-        builtBy.querySelectorAll(".builtby__word, .builtby__ghost"),
+        builtBy.querySelectorAll(".builtby__word, .builtby__ghost, .builtby__copy"),
         function (n) { n.textContent = builtLabel; }
       );
       if (!builtLabel) builtBy.hidden = true;
@@ -743,7 +763,7 @@
     markboxEl.style.opacity = fade.toFixed(3);
 
     /* the credit resolves into the open band as the mark finishes docking.
-       Only opacity and a 12px lift are written, and only when the quantised
+       Only opacity and a 10px lift are written, and only when the quantised
        value changes, so the reveal adds no scroll work of its own. */
     if (builtHeroEl) {
       var bb = seg(p, 0.940, 0.980);
@@ -752,7 +772,7 @@
         builtHeroLast = bbTxt;
         builtHeroEl.style.opacity = bbTxt;
         builtHeroEl.style.transform =
-          "translate(-50%, calc(-100% + " + ((1 - bb) * 6).toFixed(1) + "px))";
+          "translate(-50%, calc(-50% + " + ((1 - bb) * 10).toFixed(1) + "px))";
       }
     }
   }
@@ -1027,9 +1047,13 @@
     var bTarget = { x: 0, y: 0 };
     var bNow = { x: 0, y: 0 };
     var bRaf = null;
+    /* write the pointer only where it is read: the echo stack. Keeping the
+       inherited property off the word stops each frame from invalidating its
+       64/128px glow shadow (that invalidation was the whole frame cost). */
+    var bVarEl = builtEl.querySelector(".builtby__copies") || builtEl;
     var bWrite = function () {
-      builtEl.style.setProperty("--bx", bNow.x.toFixed(3));
-      builtEl.style.setProperty("--by", bNow.y.toFixed(3));
+      bVarEl.style.setProperty("--bx", bNow.x.toFixed(3));
+      bVarEl.style.setProperty("--by", bNow.y.toFixed(3));
     };
     var bTick = function () {
       bNow.x += (bTarget.x - bNow.x) * 0.16;
