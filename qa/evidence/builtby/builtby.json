@@ -2,32 +2,32 @@
   "desktop": {
     "text": "built by BehradBtem",
     "rect": {
-      "x": 620,
-      "y": 288.7,
-      "w": 200.1,
-      "h": 25.2
+      "x": 650.3,
+      "y": 519.9,
+      "w": 139.4,
+      "h": 15.6
     },
     "centerX": 720,
     "opacity": 1,
-    "belowMarkTop": 262.6,
+    "belowMarkTop": 41,
     "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-    "size": "21px",
-    "color": "rgb(184, 196, 198)",
+    "size": "13px",
+    "color": "rgb(138, 151, 154)",
     "footerDisplay": "none",
     "overflowX": 0,
     "hover": {
       "cls": "hero__builtby builtby is-hover",
-      "bx": "0.981",
-      "by": "0.004",
-      "nearTransform": "matrix(1.06, 0, 0, 1.06, -129.477, -12.6818)",
-      "nearOpacity": "0.34",
-      "nearFilter": "blur(7px)"
+      "bx": "0.971",
+      "by": "-0.000",
+      "nearTransform": "matrix(1.03, 0, 0, 1.03, -77.4555, -7.79688)",
+      "nearOpacity": "0.3",
+      "nearFilter": "blur(3px)"
     },
     "perf": {
       "n": 118,
       "median": 6.9,
-      "p95": 7.2,
-      "max": 8.2
+      "p95": 7.1,
+      "max": 7.2
     },
     "errors": []
   },
@@ -35,34 +35,34 @@
     "1280x800": {
       "text": "built by BehradBtem",
       "rect": {
-        "x": 544,
-        "y": 244.4,
-        "w": 192.1,
-        "h": 24.2
+        "x": 570.3,
+        "y": 433.3,
+        "w": 139.4,
+        "h": 15.6
       },
       "centerX": 640,
       "opacity": 1,
-      "belowMarkTop": 221.3,
+      "belowMarkTop": 40.9,
       "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-      "size": "20.16px",
-      "color": "rgb(184, 196, 198)",
+      "size": "13px",
+      "color": "rgb(138, 151, 154)",
       "footerDisplay": "none",
       "overflowX": 0
     },
     "1920x1080": {
       "text": "built by BehradBtem",
       "rect": {
-        "x": 860,
-        "y": 371.3,
-        "w": 200.1,
-        "h": 25.2
+        "x": 890.3,
+        "y": 679.7,
+        "w": 139.4,
+        "h": 15.6
       },
       "centerX": 960,
       "opacity": 1,
-      "belowMarkTop": 339.9,
+      "belowMarkTop": 41,
       "font": "\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif",
-      "size": "21px",
-      "color": "rgb(184, 196, 198)",
+      "size": "13px",
+      "color": "rgb(138, 151, 154)",
       "footerDisplay": "none",
       "overflowX": 0
     }
@@ -76,10 +76,10 @@
     "opacity": 1,
     "position": "static",
     "rect": {
-      "x": 620,
-      "y": 437.2,
-      "w": 200.1,
-      "h": 25.2
+      "x": 650.3,
+      "y": 442.2,
+      "w": 139.4,
+      "h": 15.6
     },
     "errors": []
   },

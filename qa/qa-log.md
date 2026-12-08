@@ -4,7 +4,7 @@
 
 - OS: win32 x64 · Node: v22.22.0 · puppeteer-core: 25.19.0
 - Chrome: Chrome/158.0.8127.108 · Edge: Edg/158.0.4370.61
-- Revision: 1d11d86 · 2026-12-08T20:56:37.040Z
+- Revision: db8c3dc · 2026-12-08T21:45:06.131Z
 
 ## How to re-run
 

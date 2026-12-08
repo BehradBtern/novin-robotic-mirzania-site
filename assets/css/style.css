@@ -784,8 +784,8 @@ a:hover { color: var(--ink-1); }
   z-index: 1;
   color: var(--ink-2);
   text-shadow:
-    calc(var(--bx) * -8px) calc(var(--by) * -6px) 16px rgba(86, 193, 201, 0.34),
-    calc(var(--bx) * -18px) calc(var(--by) * -13px) 34px rgba(86, 193, 201, 0.16);
+    calc(var(--bx) * -4px) calc(var(--by) * -3px) 8px rgba(86, 193, 201, 0.32),
+    calc(var(--bx) * -9px) calc(var(--by) * -7px) 18px rgba(86, 193, 201, 0.15);
   transition: color 260ms ease;
 }
 .builtby.is-hover .builtby__word { color: var(--ink-1); }
@@ -800,36 +800,38 @@ a:hover { color: var(--ink-1); }
   opacity: 0.10;
   transition: opacity 260ms ease;
 }
+/* offsets are scaled to the credit's own size, so the trail stays a soft echo
+   behind the type instead of smearing a small colophon line */
 .builtby__ghost--near {
   transform:
     translate(-50%, -50%)
-    translate(calc(var(--bx) * -30px), calc(var(--by) * -22px))
-    scale(1.06);
-  filter: blur(7px);
-  opacity: 0.20;
+    translate(calc(var(--bx) * -8px), calc(var(--by) * -6px))
+    scale(1.03);
+  filter: blur(3px);
+  opacity: 0.18;
 }
 .builtby__ghost--far {
   transform:
     translate(-50%, -50%)
-    translate(calc(var(--bx) * -62px), calc(var(--by) * -44px))
-    scale(1.13);
-  filter: blur(16px);
-  opacity: 0.10;
+    translate(calc(var(--bx) * -16px), calc(var(--by) * -12px))
+    scale(1.07);
+  filter: blur(8px);
+  opacity: 0.09;
 }
 /* a barely-soft echo keeps the supplied look (legible copies behind the line)
    instead of reading as a plain outer glow */
 .builtby__ghost--echo {
   transform:
     translate(-50%, -50%)
-    translate(calc(var(--bx) * -15px), calc(var(--by) * -11px))
-    scale(1.02);
-  filter: blur(1.5px);
-  opacity: 0.11;
+    translate(calc(var(--bx) * -4px), calc(var(--by) * -3px))
+    scale(1.01);
+  filter: blur(1.2px);
+  opacity: 0.12;
 }
 .builtby.is-hover .builtby__ghost { will-change: transform; }
-.builtby.is-hover .builtby__ghost--near { opacity: 0.34; }
-.builtby.is-hover .builtby__ghost--far { opacity: 0.18; }
-.builtby.is-hover .builtby__ghost--echo { opacity: 0.36; }
+.builtby.is-hover .builtby__ghost--near { opacity: 0.30; }
+.builtby.is-hover .builtby__ghost--far { opacity: 0.14; }
+.builtby.is-hover .builtby__ghost--echo { opacity: 0.34; }
 
 /* reduced motion: the static glow stays, the trail is removed */
 .reduced-motion .builtby__ghost { display: none; }
@@ -843,19 +845,24 @@ a:hover { color: var(--ink-1); }
 .hero__builtby {
   position: absolute;
   left: 50%;
-  top: calc((100% - 2 * var(--dock-r, 150px) - 20px) / 2 + 1.5vh);
+  /* one lockup with the mark: the line sits 40px above the docked mark's top
+     edge (mark top = 100% - 2r - 20px), on the mark's own axis, not floating
+     in the middle of the empty band. */
+  top: calc(100% - 2 * var(--dock-r, 150px) - 20px - 40px);
   z-index: 3;
   margin: 0;
   display: block;
   width: max-content;
   max-width: 86vw;
-  font-size: clamp(1rem, 0.82rem + 0.55vw, 1.3125rem);
+  font-family: var(--font-serif);
+  font-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  font-weight: 500;
   line-height: 1.2;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-align: center;
-  color: var(--ink-2);
+  color: var(--ink-3);
   opacity: 0;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -100%);
   pointer-events: auto; /* the decorative stage is inert; this line is not */
   -webkit-user-select: none;
   user-select: none;
@@ -863,6 +870,9 @@ a:hover { color: var(--ink-1); }
   --by: 0;
 }
 .hero__builtby > span { display: block; white-space: nowrap; }
+/* a colophon, not body copy: quieter than the mark, one step up on hover */
+.hero__builtby .builtby__word { color: var(--ink-3); }
+.hero__builtby.is-hover .builtby__word { color: var(--ink-2); }
 
 /* one credit per edition: the logo-stage line on desktop, the footer line on
    the phone edition (which hides the whole logo stage) */

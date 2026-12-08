@@ -5,10 +5,10 @@
     "puppeteer": "25.19.0",
     "chrome": "Chrome/158.0.8127.108",
     "edge": "Edg/158.0.4370.61",
-    "generatedAt": "2026-12-08T20:56:37.040Z",
-    "sha": "1d11d86"
+    "generatedAt": "2026-12-08T21:45:06.131Z",
+    "sha": "db8c3dc"
   },
-  "generatedAt": "2026-12-08T20:56:37.040Z",
+  "generatedAt": "2026-12-08T21:45:06.131Z",
   "counts": {
     "PASS": 36,
     "FAIL": 0,
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":6341,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":5363,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(407.93deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(407.78deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -351,7 +351,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":28},\"resources\":28,\"transferBytes\":1036988}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":28},\"resources\":28,\"transferBytes\":1037577}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -362,7 +362,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.1}",
+      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""

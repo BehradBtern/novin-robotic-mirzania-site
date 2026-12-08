@@ -752,7 +752,7 @@
         builtHeroLast = bbTxt;
         builtHeroEl.style.opacity = bbTxt;
         builtHeroEl.style.transform =
-          "translate(-50%, calc(-50% + " + ((1 - bb) * 12).toFixed(1) + "px))";
+          "translate(-50%, calc(-100% + " + ((1 - bb) * 6).toFixed(1) + "px))";
       }
     }
   }
