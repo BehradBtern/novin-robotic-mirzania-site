@@ -16,6 +16,16 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
+/* Hangout (Quarantype, display, one weight) — only the "BteMT" word in the
+   closing credit uses it. Latin subset, 5 KB, so it never delays the page. */
+@font-face {
+  font-family: "Hangout";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/hangout-latin.woff2") format("woff2");
+}
+
 /* The site is set in one voice: Cormorant Garamond, everywhere. Because its
    x-height is far smaller than Inter's, every size below is optically corrected
    (see font-size-adjust on body) rather than swapped one-for-one. Variable
@@ -775,6 +785,23 @@ a:hover { color: var(--ink-1); }
 }
 .footer__builtby > span { display: block; white-space: nowrap; }
 .builtby__word { color: inherit; }
+
+/* Only the studio name is set in Hangout and brand cyan; the sentence around it
+   keeps the line's bold Inter. Hangout is a unicase-ish display face, so it is
+   nudged in size and tracking to sit level with the surrounding caps. */
+.builtby__mark {
+  font-family: "Hangout", "Inter", sans-serif;
+  font-weight: 400;
+  color: #38b6ff;
+  /* Hangout's caps are ~1.18x Inter's at the same size and its flourishes hang
+     below the baseline, so it is scaled down and lifted to sit level with the
+     Inter caps around it. */
+  font-size: 0.78em;
+  letter-spacing: 0.01em;
+  vertical-align: 0;
+  margin-left: 0.05em;
+  margin-right: 0.05em;
+}
 
 /* ---------- the closing credit in the logo stage ----------
    The mark docks at the bottom of the last logo frame, leaving a tall empty

@@ -89,13 +89,26 @@
     /* one credit per edition: the logo-stage line on desktop, the footer line
        on the phone edition. Both read the same label. */
     var builtLabel = String(C.footer.builtBy || "");
+    var builtMark = String(C.footer.builtMark || "");
 
     /* the logo-stage credit is plain type: one line, no echo stack and no
-       pointer trail. Both editions read the same label. */
+       pointer trail. Both editions read the same label; the studio name inside
+       it is wrapped so it alone can take its own face and colour. */
     Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
       Array.prototype.forEach.call(
         builtBy.querySelectorAll(".builtby__word"),
-        function (n) { n.textContent = builtLabel; }
+        function (n) {
+          var at = builtMark ? builtLabel.indexOf(builtMark) : -1;
+          if (at < 0) { n.textContent = builtLabel; return; }
+          n.textContent = "";
+          if (at > 0) n.appendChild(doc.createTextNode(builtLabel.slice(0, at)));
+          var mark = doc.createElement("span");
+          mark.className = "builtby__mark";
+          mark.textContent = builtMark;
+          n.appendChild(mark);
+          var rest = builtLabel.slice(at + builtMark.length);
+          if (rest) n.appendChild(doc.createTextNode(rest));
+        }
       );
       if (!builtLabel) builtBy.hidden = true;
     });
