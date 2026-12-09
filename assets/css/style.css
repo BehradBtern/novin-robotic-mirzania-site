@@ -16,6 +16,16 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
+/* Hangout (display, one weight) — the closing credit's own voice. Latin subset,
+   5 KB, only this line uses it, so it never delays the rest of the page. */
+@font-face {
+  font-family: "Hangout";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/hangout-latin.woff2") format("woff2");
+}
+
 /* The site is set in one voice: Cormorant Garamond, everywhere. Because its
    x-height is far smaller than Inter's, every size below is optically corrected
    (see font-size-adjust on body) rather than swapped one-for-one. Variable
@@ -753,23 +763,24 @@ a:hover { color: var(--ink-1); }
 
 .footer__photocredit:empty { display: none; }
 
-/* ---------- builder credit: one plain bold line ----------
+/* ---------- builder credit: one plain line ----------
    The closing signature is set as type and nothing else: no echo stack, no
-   glow, no pointer trail. A bold grotesque is the one non-Cormorant voice on
-   the page, so the line reads as a maker's mark rather than another heading. */
+   glow, no pointer trail. Hangout (the supplied display face, one weight, set
+   in the brand cyan) is the only non-Cormorant voice on the page, so the line
+   reads as a maker's mark rather than another heading. */
 .footer__builtby {
   position: relative;
   display: block;
   width: max-content;
   max-width: 100%;
   margin: clamp(var(--space-5), 4vh, var(--space-7)) auto 0;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-weight: 700;
+  font-family: "Hangout", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
   font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
   text-align: center;
-  color: var(--ink-2);
+  color: #38b6ff;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -793,13 +804,16 @@ a:hover { color: var(--ink-1); }
   display: block;
   width: max-content;
   max-width: 92vw;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: clamp(2.75rem, 1.1rem + 5vw, 6.9rem);
-  font-weight: 700;
+  font-family: "Hangout", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* One nowrap line: size the type from the viewport so the whole line always
+     fits inside 92vw instead of being clipped at the stage edge. Hangout sets
+     the string ~16.1em wide, so 92vw/16.6 leaves a little air. */
+  font-size: clamp(2rem, calc(92vw / 16.6), 6.9rem);
+  font-weight: 400;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.01em;
   text-align: center;
-  color: #fff;
+  color: #38b6ff;
   opacity: 0;
   transform: translate(-50%, -50%);
   -webkit-user-select: none;
@@ -808,7 +822,7 @@ a:hover { color: var(--ink-1); }
 .hero__builtby .builtby__word {
   display: block;
   white-space: nowrap;
-  color: #fff;
+  color: #38b6ff;
 }
 
 /* one credit per edition: the logo-stage line on desktop, the footer line on
