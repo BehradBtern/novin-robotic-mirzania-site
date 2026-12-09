@@ -91,27 +91,13 @@
     var builtLabel = String(C.footer.builtBy || "");
 
     /* the logo-stage credit follows the supplied component exactly: 100 echo
-       copies, one per index. Gaps, scale (1 + i * 0.01) and alpha
-       (1 / (i + 1)) are the component's; the only change is that the 0.1rem
-       blur sits on the stack once instead of on each copy (per-copy filters
-       cost p95 ~31ms, one filter is ~8ms for the identical look). */
-    var heroCopies = doc.querySelector("#hero-builtby .builtby__copies");
-    if (heroCopies && !heroCopies.childElementCount) {
-      var copyFrag = doc.createDocumentFragment();
-      for (var ci = 1; ci <= 100; ci++) {
-        var copyEl = doc.createElement("span");
-        copyEl.className = "builtby__copy";
-        copyEl.setAttribute("aria-hidden", "true");
-        copyEl.style.setProperty("--i", String(ci));
-        copyEl.style.setProperty("--copy-color", "rgba(255,255,255," + (1 / (ci + 1)).toFixed(4) + ")");
-        copyFrag.appendChild(copyEl);
-      }
-      heroCopies.appendChild(copyFrag);
-    }
-
+       copies, one per index, with gaps, scale (1 + i * 0.0025) and alpha
+       (1 / (i + 1)). They are drawn into one canvas layer by setupCreditTrail
+       (see the builder-credit block near the end of the file): 100 live text
+       layers repainted on every scroll frame were the measured frame cliff. */
     Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
       Array.prototype.forEach.call(
-        builtBy.querySelectorAll(".builtby__word, .builtby__ghost, .builtby__copy"),
+        builtBy.querySelectorAll(".builtby__word, .builtby__ghost"),
         function (n) { n.textContent = builtLabel; }
       );
       if (!builtLabel) builtBy.hidden = true;
@@ -939,6 +925,7 @@
       resizeScheduled = false;
       computeGeo();
       mtx.ready = false;
+      if (creditTrail) sizeCreditTrail(creditTrail);
       if (mtx.running) mtxSetup();
       if (qaMode) {
         render(qaPinned);
@@ -1037,21 +1024,126 @@
   }
 
   /* ---------------- builder credit: eased cursor echo --------------
-     Only two custom properties move: the ghosts' transforms and the crisp
-     line's text-shadow read them, so a pointer move never touches layout and
-     never rebuilds DOM. Fine pointers only - touch leaves the static glow. */
+     The supplied component's 100 echo copies are drawn as bitmaps into one
+     canvas layer instead of 100 composited text layers. The trail is the
+     component's: copy i sits i * -0.1rem from the pointer direction, scales
+     by 1 + i * 0.0025, fades as 1 / (i + 1) and carries a 0.1rem blur.
+     One texture moves on a scroll frame instead of repainting 100 text
+     layers, which was the measured frame cliff. Fine pointers only; touch
+     and reduced motion keep the static line (CSS hides the canvas). */
   var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  function setupCreditTrail(builtEl) {
+    var stack = builtEl.querySelector(".builtby__copies");
+    var wordEl = builtEl.querySelector(".builtby__word");
+    if (!stack || !wordEl || stack.querySelector(".builtby__trail")) return null;
+    var canvas = doc.createElement("canvas");
+    canvas.className = "builtby__trail";
+    canvas.setAttribute("aria-hidden", "true");
+    canvas.dataset.copies = "100";
+    stack.appendChild(canvas);
+    return {
+      el: builtEl, stack: stack, word: wordEl, canvas: canvas,
+      ctx: canvas.getContext("2d"),
+      glyph: null, gw: 0, gh: 0, W: 0, H: 0, dpr: 1, rem: 16
+    };
+  }
+
+  /* size the trail to the rendered word and bake its 0.1rem blur once */
+  function sizeCreditTrail(st) {
+    if (!st || !st.word) return;
+    var cs = getComputedStyle(st.word);
+    var ow = Math.max(1, st.word.offsetWidth);
+    var oh = Math.max(1, st.word.offsetHeight);
+    var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var gm = Math.max(4, rem * 0.1 * 2 + 2); /* room for the baked blur */
+    var gw = ow + 2 * gm;
+    var gh = oh + 2 * gm;
+    /* outer copy (i=100): 10rem along the pointer axis, 1.25x around the
+       word's centre; the canvas must cover that plus the blur margin */
+    var padX = rem * 10 + ow * 0.125 + gm + 4;
+    var padY = rem * 10 + oh * 0.125 + gm + 4;
+    var W = Math.ceil(gw + 2 * padX);
+    var H = Math.ceil(gh + 2 * padY);
+
+    st.rem = rem; st.dpr = dpr; st.gw = gw; st.gh = gh; st.W = W; st.H = H;
+
+    var glyph = doc.createElement("canvas");
+    glyph.width = Math.max(1, Math.ceil(gw * dpr));
+    glyph.height = Math.max(1, Math.ceil(gh * dpr));
+    var g = glyph.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#fff";
+    var font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(" ");
+    try { g.font = font; } catch (e) {}
+    if ("letterSpacing" in g && cs.letterSpacing && cs.letterSpacing !== "normal") {
+      g.letterSpacing = cs.letterSpacing;
+    }
+    g.fillText(st.word.textContent, gw / 2, gh / 2);
+
+    var blurred = doc.createElement("canvas");
+    blurred.width = glyph.width;
+    blurred.height = glyph.height;
+    var b = blurred.getContext("2d");
+    var baked = false;
+    try {
+      b.filter = "blur(" + (rem * 0.1 * dpr).toFixed(2) + "px)";
+      baked = /blur\(/.test(b.filter);
+    } catch (e) {}
+    b.drawImage(glyph, 0, 0);
+    st.glyph = blurred;
+    st.canvas.style.filter = baked ? "" : "blur(0.1rem)";
+
+    st.canvas.width = Math.ceil(W * dpr);
+    st.canvas.height = Math.ceil(H * dpr);
+    st.canvas.style.width = W + "px";
+    st.canvas.style.height = H + "px";
+    drawCreditTrail(st, 0, 0);
+  }
+
+  function drawCreditTrail(st, bx, by) {
+    if (!st || !st.glyph) return;
+    var ctx = st.ctx;
+    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    ctx.clearRect(0, 0, st.W, st.H);
+    var cx = st.W / 2, cy = st.H / 2, rem = st.rem;
+    for (var i = 1; i <= 100; i++) {
+      var s = 1 + i * 0.0025;
+      var dx = i * bx * -0.1 * rem;
+      var dy = i * by * -0.1 * rem;
+      ctx.globalAlpha = 1 / (i + 1);
+      ctx.drawImage(st.glyph, cx + dx - (st.gw * s) / 2, cy + dy - (st.gh * s) / 2, st.gw * s, st.gh * s);
+    }
+    ctx.globalAlpha = 1;
+    st.canvas.dataset.bx = bx.toFixed(3);
+    st.canvas.dataset.by = by.toFixed(3);
+  }
+
+  var creditTrail = null;
   Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtEl) {
+    var st = builtEl === builtHeroEl && !mobileUI ? setupCreditTrail(builtEl) : null;
+    if (st) {
+      creditTrail = st;
+      sizeCreditTrail(st);
+    }
+
     var bTarget = { x: 0, y: 0 };
     var bNow = { x: 0, y: 0 };
     var bRaf = null;
-    /* write the pointer only where it is read: the echo stack. Keeping the
-       inherited property off the word stops each frame from invalidating its
-       64/128px glow shadow (that invalidation was the whole frame cost). */
-    var bVarEl = builtEl.querySelector(".builtby__copies") || builtEl;
+    /* write the pointer only where it is read: the trail canvas, or the
+       footer ghosts' custom properties. Keeping it off the crisp word stops
+       each frame from invalidating its 64/128px glow shadow. */
+    var bVarEl = st ? null : (builtEl.querySelector(".builtby__copies") || builtEl);
     var bWrite = function () {
-      bVarEl.style.setProperty("--bx", bNow.x.toFixed(3));
-      bVarEl.style.setProperty("--by", bNow.y.toFixed(3));
+      if (st) {
+        drawCreditTrail(st, bNow.x, bNow.y);
+      } else {
+        bVarEl.style.setProperty("--bx", bNow.x.toFixed(3));
+        bVarEl.style.setProperty("--by", bNow.y.toFixed(3));
+      }
     };
     var bTick = function () {
       bNow.x += (bTarget.x - bNow.x) * 0.16;

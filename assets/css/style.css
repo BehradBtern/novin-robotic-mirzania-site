@@ -865,11 +865,6 @@ a:hover { color: var(--ink-1); }
   pointer-events: auto; /* the decorative stage is inert; this line is not */
   -webkit-user-select: none;
   user-select: none;
-  --bx: 0;
-  --by: 0;
-  /* the component uses 0.01; on a long sentence a 2x outer copy smears the
-     glyphs sideways, so the stack keeps its offsets/alpha but scales gently */
-  --copy-scale: 0.0025;
 }
 .hero__builtby .builtby__word {
   position: relative;
@@ -887,33 +882,21 @@ a:hover { color: var(--ink-1); }
     0 0 16px rgba(255, 255, 255, 1);
 }
 
-/* the echo stack, rebuilt from the pasted component: copy i sits i * -0.1rem
-   away from the pointer direction, scales by 1 + i * 0.01, blurs 0.1rem and
-   fades as 1 / (i + 1). Copies are created once; one style write per frame
-   moves the whole stack on the compositor. */
+/* the echo stack: the component's 100 copies are drawn as bitmaps into one
+   canvas layer (built in main.js). Copy i sits i * -0.1rem from the pointer
+   direction, scales by 1 + i * 0.0025 and fades as 1 / (i + 1); the 0.1rem
+   blur is baked into the glyph once. One texture per frame, not 100. */
 .builtby__copies {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  /* the component blurs each copy 0.1rem; blurring the finished stack once
-     looks the same and turns 100 filtered layers into one */
-  filter: blur(0.1rem);
 }
-.builtby__copy {
+.builtby__trail {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform:
-    translate(-50%, -50%)
-    translate(calc(var(--i) * var(--bx) * -0.1rem), calc(var(--i) * var(--by) * -0.1rem))
-    scale(calc(1 + var(--i) * var(--copy-scale)));
-  color: var(--copy-color, #fff);
-  font: inherit;
-  letter-spacing: inherit;
-  line-height: inherit;
-  white-space: pre;
-  text-align: center;
+  transform: translate(-50%, -50%);
   pointer-events: none;
   will-change: transform;
 }

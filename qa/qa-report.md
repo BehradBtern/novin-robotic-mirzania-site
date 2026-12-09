@@ -1,6 +1,6 @@
 # QA report � logo-sequence site (v1.3.6 round)
 
-- Revision: `7245bb0` · generated 2026-12-08T22:12:20.381Z
+- Revision: `9d43135` · generated 2026-12-09T12:37:21.584Z
 - Environment: win32 x64 · Node v22.22.0 · puppeteer-core 25.19.0
 - Chrome: Chrome/158.0.8127.108 · Edge: Edg/158.0.4370.61
 - Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;
@@ -21,7 +21,7 @@
 | c | enlarged state (right edge): half clipped, exact 45-degree pose, no overflow | PASS | [{"vp":"1280x800","visFrac":0.497,"markCx":1282.6,"spin":360,"overflow":0,"ok":true},{"vp":"1440x900","visFrac":0.497,"markCx":1443,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","visFrac":0.497,"markCx":1923.5,"spin":360,"overflow":0,"ok":true}] | visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0 | evidence/b/halfclip-audit.json<br>evidence/b/bigright-1440x900.png |
 | c | big left: half clipped at the left edge, 45-degree pose | PASS | [{"vp":"1280x800","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1440x900","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1920x1080","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true}] | visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone | evidence/b/bigleft-audit.json<br>evidence/b/bigleft-1440x900.png |
 | c | mid-sweep: the big mark crosses the middle, fully on screen | PASS | {"mcx":722.1,"spin":315} | at p=0.77 the big mark sits between the edges, centred vertically | evidence/b/sweep-1440x900.png |
-| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":5965,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
+| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":6875,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
 | c | founder phase: rain morph-out is a smooth partial fade | PASS | {"mtxOp":0.5} | at p=0.545 the rain is mid-fade (0.03 < opacity < 0.97) | � |
 | c | spin phase: no rain (the effect lives with the founder text) | PASS | {"mtxOp":0} | at p=0.24 the rain is off (opacity <= 0.03) | � |
 | d | international places overlay (rows fanned to the logo contour, per-line alignment) | PASS | [{"vp":"1440x900","n":5,"minOp":1,"flagsOk":true,"minGap":-265,"lefts":[205,349,440,314,164],"band":0,"overflow":0,"scan":{"zones":[{"left":290,"edge":192,"gap":98,"hits":0},{"left":434,"edge":337,"gap":97,"hits":0},{"left":525,"edge":428,"gap":97,"hits":0},{"left":399,"edge":303,"gap":96,"hits":0},{"left":249,"edge":1 | at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone | evidence/d/hero-places-1440x900.png<br>evidence/d/hero-places-1280x800.png |
@@ -38,11 +38,11 @@
 | g | responsive: phone edition below 1024px, no overflow at or above it | PASS | [{"vp":"360x740","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"810x1080","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"1024x768","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"1194x834","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"128 | sub-1024 viewports swap to the static phone page; 1024+ (tablet landscape included) lay out with overflow <= 1px | evidence/g/responsive.json |
 | l | tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition | PASS | [{"label":"iPad portrait","vp":"810x1080","mode":"phone","mobile":true,"hero":"none","gap":null,"ok":true},{"label":"iPad landscape 1024","vp":"1024x768","mode":"desktop","mobile":false,"hero":"block","gap":11,"ok":true},{"label":"iPad 10.9 landscape","vp":"1080x810","mode":"desktop","mobile":false,"hero":"block","gap" | iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page | evidence/l/tablet-matrix.json |
 | m | photo credits: each frame names its outlet, footer lists them | PASS | {"count":5,"credits":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"expected":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"footer":"Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress.","match": | five frames each carry the outlet from content.js, the footer line matches footer.photoCredit, and the caption is at least 8px | evidence/m/photo-credits-1440.png |
-| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":433,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(407.93deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
+| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":433,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(408.07deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
 | o | desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest | PASS | {"sideMid":{"left":{"O":0.316,"F":"blur(3.5px)"},"right":{"O":0.316,"F":"blur(3.5px)"}},"sideSharp":{"left":"none","right":"none"},"handoff1":{"side":{"O":0.316,"F":"blur(3.5px)"},"rows":[{"n":"International plac","O":0.45,"F":"none"},{"n":"2019India3rd","O":0.189,"F":"none"},{"n":"2023Turkey1st","O":0.368,"F":"none"}, | at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied | evidence/o/morph-side-1440.png<br>evidence/o/morph-handoff1-1440.png<br>evidence/o/morph-handoff2-1440.png<br>evidence/o/morph-title-1440.png |
 | h | reduced motion: signature drawn statically; big mark stays removed | PASS | {"hasClass":true,"sigLayers":3,"sigContent":"NOVIN ROBOTIC MIRZANIA","sigDash":0,"endmark":0,"overflow":0} | reduced class on; signature 3 layers with dashoffset 0; no endmark; no overflow | evidence/h/reduced-1440-full.png |
-| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":28},"resources":28,"transferBytes":1040479} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
-| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7} | informational only | � |
+| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":28},"resources":28,"transferBytes":1043389} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
+| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7.1} | informational only | � |
 | j | resize mid-sequence | PASS | {"p":[0.55,0.61875],"spin":192.1219889322917,"expSpin":192.1} | state re-renders consistently after resize | � |
 | j | fling (wheel bursts) | PASS | {"p":1,"mapP":1} | end state == mapping ±0.002 | � |
 | j | reload mid-sequence | PASS | {"scrollY":1080,"p":0.5,"mapP":0.5} | deterministic restore | � |
@@ -57,7 +57,7 @@
 - OBSERVED: 0
 - NOT PERFORMED: 0
 
-## Evidence files (684)
+## Evidence files (700)
 
 - `qa/evidence/a/intro-1280x800.png`
 - `qa/evidence/a/intro-1440x900.png`
@@ -169,6 +169,20 @@
 - `qa/evidence/builtby/builtby-1920x1080.png`
 - `qa/evidence/builtby/builtby-390.png`
 - `qa/evidence/builtby/builtby.json`
+- `qa/evidence/builtby/fix-builtby-1280x800.png`
+- `qa/evidence/builtby/fix-builtby-1440-hover-right.png`
+- `qa/evidence/builtby/fix-builtby-1440-idle.png`
+- `qa/evidence/builtby/fix-builtby-1440-reduced.png`
+- `qa/evidence/builtby/fix-builtby-1920x1080.png`
+- `qa/evidence/builtby/fix-builtby-390.png`
+- `qa/evidence/builtby/fix-builtby.json`
+- `qa/evidence/builtby/fix2-builtby-1280x800.png`
+- `qa/evidence/builtby/fix2-builtby-1440-hover-right.png`
+- `qa/evidence/builtby/fix2-builtby-1440-idle.png`
+- `qa/evidence/builtby/fix2-builtby-1440-reduced.png`
+- `qa/evidence/builtby/fix2-builtby-1920x1080.png`
+- `qa/evidence/builtby/fix2-builtby-390.png`
+- `qa/evidence/builtby/fix2-builtby.json`
 - `qa/evidence/builtby/live-builtby-1440-idle.png`
 - `qa/evidence/builtby/live-builtby-1440-reduced.png`
 - `qa/evidence/builtby/live-builtby-390.png`
@@ -477,6 +491,8 @@
 - `qa/evidence/live/live-reduced-0_858.png`
 - `qa/evidence/look/footer.png`
 - `qa/evidence/look/hero.png`
+- `qa/evidence/look/new-trail-1440-15.png`
+- `qa/evidence/look/old-trail-1440-15.png`
 - `qa/evidence/look/where-0.55.png`
 - `qa/evidence/look/where-0.6.png`
 - `qa/evidence/look/where-0.65.png`

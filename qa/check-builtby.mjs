@@ -37,7 +37,8 @@ const readHeroCredit = () => {
   const footerCredit = document.getElementById('footer-builtby');
   return {
     text: word.textContent,
-    copies: el.querySelectorAll('.builtby__copy').length,
+    copies: el.querySelectorAll('.builtby__trail').length,
+    echoes: +(el.querySelector('.builtby__trail')?.dataset.copies || 0),
     rect: { x: +r.x.toFixed(1), y: +r.y.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) },
     centerX: +(r.x + r.width / 2).toFixed(1),
     opacity: +getComputedStyle(el).opacity,
@@ -62,19 +63,23 @@ const readHeroCredit = () => {
   const hover = await page.evaluate(() => {
     const el = document.getElementById('hero-builtby');
     const stack = el.querySelector('.builtby__copies');
-    const copies = el.querySelectorAll('.builtby__copy');
-    const mid = copies[Math.floor(copies.length / 2)];
-    const last = copies[copies.length - 1];
+    const trail = el.querySelector('.builtby__trail');
+    let lit = -1;
+    try {
+      const cx = trail.getContext('2d');
+      const img = cx.getImageData(0, 0, trail.width, trail.height);
+      const da = img.data; lit = 0;
+      for (let i = 3; i < da.length; i += 4) if (da[i] > 6) lit++;
+    } catch (e) { lit = -1; }
     return {
       cls: el.className,
-      copies: copies.length,
-      bx: stack.style.getPropertyValue('--bx'),
-      by: stack.style.getPropertyValue('--by'),
-      nearTransform: getComputedStyle(copies[0]).transform,
-      midTransform: getComputedStyle(mid).transform,
-      lastTransform: getComputedStyle(last).transform,
-      nearColor: getComputedStyle(copies[0]).color,
-      stackFilter: getComputedStyle(stack).filter
+      copies: trail ? 1 : 0,
+      echoes: +(trail?.dataset.copies || 0),
+      bx: trail?.dataset.bx,
+      by: trail?.dataset.by,
+      stackFilter: getComputedStyle(stack).filter,
+      canvas: trail ? trail.width + 'x' + trail.height : 'missing',
+      lit
     };
   });
   await page.screenshot({ path: path.join(OUT, TAG + 'builtby-1440-hover-right.png') });
