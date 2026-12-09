@@ -1123,7 +1123,7 @@
       var s = 1 + i * 0.0025;
       var dx = i * bx * -0.1 * rem;
       var dy = i * by * -0.1 * rem;
-      ctx.globalAlpha = 0.14 / (i + 1);
+      ctx.globalAlpha = 0.1 / (i + 1);
       ctx.drawImage(st.glyph, cx + dx - (st.gw * s) / 2, cy + dy - (st.gh * s) / 2, st.gw * s, st.gh * s);
     }
     ctx.globalAlpha = 1;
