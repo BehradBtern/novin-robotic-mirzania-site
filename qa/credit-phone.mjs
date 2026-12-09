@@ -1,0 +1,14 @@
+﻿import puppeteer from 'puppeteer-core';
+import { CHROME } from './lib.mjs';
+const b=await puppeteer.launch({executablePath:CHROME,headless:'new',protocolTimeout:300000,args:['--no-first-run','--disable-gpu-sandbox','--enable-gpu','--use-angle=d3d11']});
+const p=await b.newPage();
+await p.setViewport({width:390,height:844,deviceScaleFactor:2,isMobile:true,hasTouch:true});
+await p.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1');
+await p.goto('http://localhost:8123/',{waitUntil:'networkidle0',timeout:60000});
+await new Promise(r=>setTimeout(r,900));
+await p.evaluate(()=>document.getElementById('footer-builtby').scrollIntoView({block:'center'}));
+await new Promise(r=>setTimeout(r,400));
+const y=await p.evaluate(()=>Math.round(document.getElementById('footer-builtby').getBoundingClientRect().top+window.scrollY)-30);
+await p.screenshot({path:'qa/evidence/credit-new-phone.png',clip:{x:0,y,width:390,height:120}});
+console.log('y',y);
+await b.close();

@@ -1,5 +1,5 @@
-﻿/* =========================================================================
-   Site stylesheet â€” logo stage + footer.
+/* =========================================================================
+   Site stylesheet — logo stage + footer.
    Design tokens are defined once in the :root block below; main.js also applies
    the values from content.js (theme.*) over these defaults, so content.js stays
    the single place to retheme the stage.
@@ -261,7 +261,7 @@ body {
   font-size: clamp(1rem, 0.96rem + 0.3vw, 1.125rem);
   /* Cormorant Garamond's x-height is far smaller than Inter's, so the same
      declared size renders visibly smaller. font-size-adjust lifts the x-height
-     to ~0.40em â€” about a 1.2x optical bump â€” instead of hand-bumping each of
+     to ~0.40em — about a 1.2x optical bump — instead of hand-bumping each of
      the ~40 sizes below. */
   font-size-adjust: 0.40;
   /* A serif at body size wants slightly more air than SF did. */
@@ -366,7 +366,7 @@ a:hover { color: var(--ink-1); }
 }
 
 /* =========================================================================
-   LOGO STAGE â€” clockwise spin, travel left, descend, dock at the footer
+   LOGO STAGE — clockwise spin, travel left, descend, dock at the footer
    ========================================================================= */
 .hero {
   position: relative;          /* stacking anchor; z-index is lifted on phones */
@@ -485,7 +485,7 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-2);
 }
 
-/* titles use the Display cut; the long prose uses Cormorant, at 500 â€” the page
+/* titles use the Display cut; the long prose uses Cormorant, at 500 — the page
    needs one second voice, and medium-weight sans body copy is what made it read
    as a template: it erased the contrast with the 600 titles. */
 .hero__side-title {
@@ -514,7 +514,7 @@ a:hover { color: var(--ink-1); }
 .hero__side--right .hero__side-body { font-size: min(clamp(16px, 0.9vw + 4px, 17px), clamp(13.5px, 2.5vh, 17px)); line-height: 1.48; max-width: 62ch; }
 
 /* =========================================================================
-   INTERNATIONAL PLACES â€” mirrored staircase overlay while the mark grows big
+   INTERNATIONAL PLACES — mirrored staircase overlay while the mark grows big
    at the left edge (3rd phase): compact flag + name rows, each stepped
    slightly further right than the one above (horizontal flip of the original
    layout), sliding in from the right, fading in row by row.
@@ -647,7 +647,7 @@ a:hover { color: var(--ink-1); }
 }
 
 /* =========================================================================
-   FOOTER â€” columns, the sequence's landing area, and the giant animated
+   FOOTER — columns, the sequence's landing area, and the giant animated
    brand text (draw-in stroke + hover rainbow reveal) over a radial glow
    ========================================================================= */
 .footer {
@@ -768,9 +768,11 @@ a:hover { color: var(--ink-1); }
   width: max-content;
   max-width: 100%;
   margin: clamp(var(--space-5), 4vh, var(--space-7)) auto 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 700;
   font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
   line-height: 1.15;
-  letter-spacing: 0.012em;
+  letter-spacing: -0.01em;
   text-align: center;
   color: var(--ink-2);
   -webkit-user-select: none;
@@ -853,11 +855,14 @@ a:hover { color: var(--ink-1); }
   display: block;
   width: max-content;
   max-width: 92vw;
-  font-family: var(--font-serif);
-  font-size: clamp(2.5rem, 1.2rem + 4.4vw, 6.25rem);
-  font-weight: 400;
+  /* A bold grotesque signature: the closing line is the one place on the page
+     that is not Cormorant, so it reads as a maker's mark rather than another
+     heading. Tight tracking at display size keeps it a single confident line. */
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: clamp(3rem, 1.44rem + 5.28vw, 7.5rem);
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.025em;
   text-align: center;
   color: #fff;
   opacity: 0;
@@ -995,7 +1000,7 @@ a:hover { color: var(--ink-1); }
 }
 
 /* =========================================================================
-   REDUCED MOTION â€” static: wordmark on the stage, end state at the footer,
+   REDUCED MOTION — static: wordmark on the stage, end state at the footer,
    no spin and no scroll choreography.
    ========================================================================= */
 .reduced-motion .hero { height: auto; z-index: auto; }

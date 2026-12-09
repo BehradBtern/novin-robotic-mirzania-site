@@ -1107,13 +1107,23 @@
     if (!st || !st.glyph) return;
     var ctx = st.ctx;
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
+    /* The echo is a pointer effect. With no direction the 100 copies would
+       stack on the word and read as fog over the type; an empty canvas leaves
+       the crisp bold line with its own glow, and the trail appears as soon as
+       the pointer leans. */
+    if (Math.abs(bx) < 0.003 && Math.abs(by) < 0.003) {
+      ctx.clearRect(0, 0, st.W, st.H);
+      st.canvas.dataset.bx = "0.000";
+      st.canvas.dataset.by = "0.000";
+      return;
+    }
     ctx.clearRect(0, 0, st.W, st.H);
     var cx = st.W / 2, cy = st.H / 2, rem = st.rem;
     for (var i = 1; i <= 100; i++) {
       var s = 1 + i * 0.0025;
       var dx = i * bx * -0.1 * rem;
       var dy = i * by * -0.1 * rem;
-      ctx.globalAlpha = 1 / (i + 1);
+      ctx.globalAlpha = 0.14 / (i + 1);
       ctx.drawImage(st.glyph, cx + dx - (st.gw * s) / 2, cy + dy - (st.gh * s) / 2, st.gw * s, st.gh * s);
     }
     ctx.globalAlpha = 1;
