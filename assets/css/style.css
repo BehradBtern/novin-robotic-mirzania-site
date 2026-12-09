@@ -753,15 +753,10 @@ a:hover { color: var(--ink-1); }
 
 .footer__photocredit:empty { display: none; }
 
-/* ---------- builder credit: cursor-driven echo trail ----------
-   The supplied component painted 100 absolutely-positioned copies, each with a
-   blur filter, and rewrote every copy's transform on every pointer move. On
-   this page that is 100 filtered layers re-rasterising beside the shader and
-   the scroll morph. The same read - a soft copy trail that leans away from the
-   cursor and expands as it fades - is built here from two blurred ghost layers
-   plus a directional text-shadow on the crisp line. Pointer position only
-   writes two custom properties, the ghosts move on the compositor, and nothing
-   runs while the cursor is away. */
+/* ---------- builder credit: one plain bold line ----------
+   The closing signature is set as type and nothing else: no echo stack, no
+   glow, no pointer trail. A bold grotesque is the one non-Cormorant voice on
+   the page, so the line reads as a maker's mark rather than another heading. */
 .footer__builtby {
   position: relative;
   display: block;
@@ -771,72 +766,15 @@ a:hover { color: var(--ink-1); }
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 700;
   font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   text-align: center;
   color: var(--ink-2);
   -webkit-user-select: none;
   user-select: none;
-  --bx: 0;
-  --by: 0;
 }
 .footer__builtby > span { display: block; white-space: nowrap; }
-.builtby__word {
-  position: relative;
-  z-index: 1;
-  color: var(--ink-2);
-  text-shadow:
-    calc(var(--bx) * -4px) calc(var(--by) * -3px) 8px rgba(86, 193, 201, 0.32),
-    calc(var(--bx) * -9px) calc(var(--by) * -7px) 18px rgba(86, 193, 201, 0.15);
-  transition: color 260ms ease;
-}
-.builtby.is-hover .builtby__word { color: var(--ink-1); }
-
-.builtby__ghost {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 0;
-  color: var(--accent);
-  pointer-events: none;
-  opacity: 0.10;
-  transition: opacity 260ms ease;
-}
-/* offsets are scaled to the credit's own size, so the trail stays a soft echo
-   behind the type instead of smearing a small colophon line */
-.builtby__ghost--near {
-  transform:
-    translate(-50%, -50%)
-    translate(calc(var(--bx) * -8px), calc(var(--by) * -6px))
-    scale(1.03);
-  filter: blur(3px);
-  opacity: 0.18;
-}
-.builtby__ghost--far {
-  transform:
-    translate(-50%, -50%)
-    translate(calc(var(--bx) * -16px), calc(var(--by) * -12px))
-    scale(1.07);
-  filter: blur(8px);
-  opacity: 0.09;
-}
-/* a barely-soft echo keeps the supplied look (legible copies behind the line)
-   instead of reading as a plain outer glow */
-.builtby__ghost--echo {
-  transform:
-    translate(-50%, -50%)
-    translate(calc(var(--bx) * -4px), calc(var(--by) * -3px))
-    scale(1.01);
-  filter: blur(1.2px);
-  opacity: 0.12;
-}
-.builtby.is-hover .builtby__ghost { will-change: transform; }
-.builtby.is-hover .builtby__ghost--near { opacity: 0.30; }
-.builtby.is-hover .builtby__ghost--far { opacity: 0.14; }
-.builtby.is-hover .builtby__ghost--echo { opacity: 0.34; }
-
-/* reduced motion: the static glow stays, the trail is removed */
-.reduced-motion .builtby__ghost { display: none; }
+.builtby__word { color: inherit; }
 
 /* ---------- the closing credit in the logo stage ----------
    The mark docks at the bottom of the last logo frame, leaving a tall empty
@@ -855,55 +793,22 @@ a:hover { color: var(--ink-1); }
   display: block;
   width: max-content;
   max-width: 92vw;
-  /* A bold grotesque signature: the closing line is the one place on the page
-     that is not Cormorant, so it reads as a maker's mark rather than another
-     heading. Tight tracking at display size keeps it a single confident line. */
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: clamp(3rem, 1.44rem + 5.28vw, 7.5rem);
+  font-size: clamp(2.75rem, 1.1rem + 5vw, 6.9rem);
   font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
   text-align: center;
   color: #fff;
   opacity: 0;
   transform: translate(-50%, -50%);
-  pointer-events: auto; /* the decorative stage is inert; this line is not */
   -webkit-user-select: none;
   user-select: none;
 }
 .hero__builtby .builtby__word {
-  position: relative;
-  z-index: 1;
   display: block;
   white-space: nowrap;
   color: #fff;
-  /* the supplied component's glow (blur 64/128/16). Kept static: a 2-4px
-     pointer shift in the shadow repaints two huge blur radii every frame
-     (measured p95 17ms), while the 100 echo copies already carry the
-     direction. Static here: 100% of the look, p95 back under 9ms. */
-  text-shadow:
-    0 0 64px rgba(255, 255, 255, 1),
-    0 0 128px rgba(255, 255, 255, 0.85),
-    0 0 16px rgba(255, 255, 255, 1);
-}
-
-/* the echo stack: the component's 100 copies are drawn as bitmaps into one
-   canvas layer (built in main.js). Copy i sits i * -0.1rem from the pointer
-   direction, scales by 1 + i * 0.0025 and fades as 1 / (i + 1); the 0.1rem
-   blur is baked into the glyph once. One texture per frame, not 100. */
-.builtby__copies {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.builtby__trail {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  will-change: transform;
 }
 
 /* one credit per edition: the logo-stage line on desktop, the footer line on
@@ -918,8 +823,6 @@ a:hover { color: var(--ink-1); }
   opacity: 1;
   font-size: clamp(1.5rem, 2.6vw, 2.25rem);
 }
-.reduced-motion .hero__builtby .builtby__copies { display: none; }
-.reduced-motion .hero__builtby .builtby__word { text-shadow: none; }
 
 .footer__legal {
   margin-top: clamp(var(--space-7), 6vh, var(--space-8));

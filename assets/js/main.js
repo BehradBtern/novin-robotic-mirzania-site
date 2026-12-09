@@ -90,14 +90,11 @@
        on the phone edition. Both read the same label. */
     var builtLabel = String(C.footer.builtBy || "");
 
-    /* the logo-stage credit follows the supplied component exactly: 100 echo
-       copies, one per index, with gaps, scale (1 + i * 0.0025) and alpha
-       (1 / (i + 1)). They are drawn into one canvas layer by setupCreditTrail
-       (see the builder-credit block near the end of the file): 100 live text
-       layers repainted on every scroll frame were the measured frame cliff. */
+    /* the logo-stage credit is plain type: one line, no echo stack and no
+       pointer trail. Both editions read the same label. */
     Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
       Array.prototype.forEach.call(
-        builtBy.querySelectorAll(".builtby__word, .builtby__ghost"),
+        builtBy.querySelectorAll(".builtby__word"),
         function (n) { n.textContent = builtLabel; }
       );
       if (!builtLabel) builtBy.hidden = true;
@@ -924,7 +921,6 @@
       resizeScheduled = false;
       computeGeo();
       mtx.ready = false;
-      if (creditTrail) sizeCreditTrail(creditTrail);
       if (mtx.running) mtxSetup();
       if (qaMode) {
         render(qaPinned);
@@ -1021,170 +1017,6 @@
       sigStatic();
     }
   }
-
-  /* ---------------- builder credit: eased cursor echo --------------
-     The supplied component's 100 echo copies are drawn as bitmaps into one
-     canvas layer instead of 100 composited text layers. The trail is the
-     component's: copy i sits i * -0.1rem from the pointer direction, scales
-     by 1 + i * 0.0025, fades as 1 / (i + 1) and carries a 0.1rem blur.
-     One texture moves on a scroll frame instead of repainting 100 text
-     layers, which was the measured frame cliff. Fine pointers only; touch
-     and reduced motion keep the static line (CSS hides the canvas). */
-  var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  function setupCreditTrail(builtEl) {
-    var stack = builtEl.querySelector(".builtby__copies");
-    var wordEl = builtEl.querySelector(".builtby__word");
-    if (!stack || !wordEl || stack.querySelector(".builtby__trail")) return null;
-    var canvas = doc.createElement("canvas");
-    canvas.className = "builtby__trail";
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.dataset.copies = "100";
-    stack.appendChild(canvas);
-    return {
-      el: builtEl, stack: stack, word: wordEl, canvas: canvas,
-      ctx: canvas.getContext("2d"),
-      glyph: null, gw: 0, gh: 0, W: 0, H: 0, dpr: 1, rem: 16
-    };
-  }
-
-  /* size the trail to the rendered word and bake its 0.1rem blur once */
-  function sizeCreditTrail(st) {
-    if (!st || !st.word) return;
-    var cs = getComputedStyle(st.word);
-    var ow = Math.max(1, st.word.offsetWidth);
-    var oh = Math.max(1, st.word.offsetHeight);
-    var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var gm = Math.max(4, rem * 0.1 * 2 + 2); /* room for the baked blur */
-    var gw = ow + 2 * gm;
-    var gh = oh + 2 * gm;
-    /* outer copy (i=100): 10rem along the pointer axis, 1.25x around the
-       word's centre; the canvas must cover that plus the blur margin */
-    var padX = rem * 10 + ow * 0.125 + gm + 4;
-    var padY = rem * 10 + oh * 0.125 + gm + 4;
-    var W = Math.ceil(gw + 2 * padX);
-    var H = Math.ceil(gh + 2 * padY);
-
-    st.rem = rem; st.dpr = dpr; st.gw = gw; st.gh = gh; st.W = W; st.H = H;
-
-    var glyph = doc.createElement("canvas");
-    glyph.width = Math.max(1, Math.ceil(gw * dpr));
-    glyph.height = Math.max(1, Math.ceil(gh * dpr));
-    var g = glyph.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillStyle = "#fff";
-    var font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(" ");
-    try { g.font = font; } catch (e) {}
-    if ("letterSpacing" in g && cs.letterSpacing && cs.letterSpacing !== "normal") {
-      g.letterSpacing = cs.letterSpacing;
-    }
-    g.fillText(st.word.textContent, gw / 2, gh / 2);
-
-    var blurred = doc.createElement("canvas");
-    blurred.width = glyph.width;
-    blurred.height = glyph.height;
-    var b = blurred.getContext("2d");
-    var baked = false;
-    try {
-      b.filter = "blur(" + (rem * 0.1 * dpr).toFixed(2) + "px)";
-      baked = /blur\(/.test(b.filter);
-    } catch (e) {}
-    b.drawImage(glyph, 0, 0);
-    st.glyph = blurred;
-    st.canvas.style.filter = baked ? "" : "blur(0.1rem)";
-
-    st.canvas.width = Math.ceil(W * dpr);
-    st.canvas.height = Math.ceil(H * dpr);
-    st.canvas.style.width = W + "px";
-    st.canvas.style.height = H + "px";
-    drawCreditTrail(st, 0, 0);
-  }
-
-  function drawCreditTrail(st, bx, by) {
-    if (!st || !st.glyph) return;
-    var ctx = st.ctx;
-    ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-    /* The echo is a pointer effect. With no direction the 100 copies would
-       stack on the word and read as fog over the type; an empty canvas leaves
-       the crisp bold line with its own glow, and the trail appears as soon as
-       the pointer leans. */
-    if (Math.abs(bx) < 0.003 && Math.abs(by) < 0.003) {
-      ctx.clearRect(0, 0, st.W, st.H);
-      st.canvas.dataset.bx = "0.000";
-      st.canvas.dataset.by = "0.000";
-      return;
-    }
-    ctx.clearRect(0, 0, st.W, st.H);
-    var cx = st.W / 2, cy = st.H / 2, rem = st.rem;
-    for (var i = 1; i <= 100; i++) {
-      var s = 1 + i * 0.0025;
-      var dx = i * bx * -0.1 * rem;
-      var dy = i * by * -0.1 * rem;
-      ctx.globalAlpha = 0.1 / (i + 1);
-      ctx.drawImage(st.glyph, cx + dx - (st.gw * s) / 2, cy + dy - (st.gh * s) / 2, st.gw * s, st.gh * s);
-    }
-    ctx.globalAlpha = 1;
-    st.canvas.dataset.bx = bx.toFixed(3);
-    st.canvas.dataset.by = by.toFixed(3);
-  }
-
-  var creditTrail = null;
-  Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtEl) {
-    var st = builtEl === builtHeroEl && !mobileUI ? setupCreditTrail(builtEl) : null;
-    if (st) {
-      creditTrail = st;
-      sizeCreditTrail(st);
-    }
-
-    var bTarget = { x: 0, y: 0 };
-    var bNow = { x: 0, y: 0 };
-    var bRaf = null;
-    /* write the pointer only where it is read: the trail canvas, or the
-       footer ghosts' custom properties. Keeping it off the crisp word stops
-       each frame from invalidating its 64/128px glow shadow. */
-    var bVarEl = st ? null : (builtEl.querySelector(".builtby__copies") || builtEl);
-    var bWrite = function () {
-      if (st) {
-        drawCreditTrail(st, bNow.x, bNow.y);
-      } else {
-        bVarEl.style.setProperty("--bx", bNow.x.toFixed(3));
-        bVarEl.style.setProperty("--by", bNow.y.toFixed(3));
-      }
-    };
-    var bTick = function () {
-      bNow.x += (bTarget.x - bNow.x) * 0.16;
-      bNow.y += (bTarget.y - bNow.y) * 0.16;
-      if (Math.abs(bTarget.x - bNow.x) < 0.002 && Math.abs(bTarget.y - bNow.y) < 0.002) {
-        bNow.x = bTarget.x;
-        bNow.y = bTarget.y;
-        bWrite();
-        bRaf = null;
-        return;
-      }
-      bWrite();
-      bRaf = window.requestAnimationFrame(bTick);
-    };
-    if (canHover && !reduced) {
-      builtEl.addEventListener("pointerenter", function () { builtEl.classList.add("is-hover"); });
-      builtEl.addEventListener("pointerleave", function () {
-        builtEl.classList.remove("is-hover");
-        bTarget.x = 0;
-        bTarget.y = 0;
-        if (bRaf === null) bRaf = window.requestAnimationFrame(bTick);
-      });
-      builtEl.addEventListener("pointermove", function (e) {
-        if (e.pointerType && e.pointerType !== "mouse") return;
-        var r = builtEl.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1) return;
-        bTarget.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-        bTarget.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-        if (bRaf === null) bRaf = window.requestAnimationFrame(bTick);
-      });
-    }
-  });
 
   /* ---------------- init ---------------- */
   if (mobileUI) {

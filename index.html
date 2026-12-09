@@ -95,11 +95,8 @@
           </span>
         </div>
         <!-- builder credit: sits in the open band above the docked mark as the
-             logo sequence closes. The supplied stack of 100 echo copies is
-             drawn into one canvas layer by main.js; a pointer move redraws
-             that single layer instead of moving 100 text nodes. -->
+             logo sequence closes. Plain type, one line, filled from content.js. -->
         <p class="hero__builtby builtby" id="hero-builtby" data-builtby>
-          <span class="builtby__copies" aria-hidden="true"></span>
           <span class="builtby__word"></span>
         </p>
       </div>
@@ -216,12 +213,8 @@
 
       <p class="footer__photocredit" id="footer-photocredit"></p>
 
-      <!-- builder credit: one line whose cursor position pulls a soft echo
-           trail out of the type (two blur layers, rAF-eased, no per-copy DOM) -->
+      <!-- builder credit: plain one-line colophon -->
       <p class="footer__builtby builtby" id="footer-builtby" data-builtby>
-        <span class="builtby__ghost builtby__ghost--far" aria-hidden="true"></span>
-        <span class="builtby__ghost builtby__ghost--near" aria-hidden="true"></span>
-        <span class="builtby__ghost builtby__ghost--echo" aria-hidden="true"></span>
         <span class="builtby__word"></span>
       </p>
 
