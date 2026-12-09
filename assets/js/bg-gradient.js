@@ -230,16 +230,11 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var rafId = null, start = 0, lastDraw = 0, tBase = 0;
 
-  /* The wash never stops drawing. While the page scrolls it drops to a cheaper
-     cadence (~12fps) because the filtered type morph competes for the same
-     integrated GPU; at rest it returns to ~30fps. A slow gradient at 12fps is
-     still visibly moving, whereas holding the frame read as a frozen image. */
-  var scrollHold = 0;
-  var IDLE_MS = 32;
-  var SCROLL_MS = 84;
-  window.addEventListener("scroll", function () {
-    scrollHold = performance.now() + 140;
-  }, { passive: true });
+  /* A steady ~30fps at rest and while scrolling. The wash used to slow down or
+     hold its frame during scroll, which read as a frozen or choppy background;
+     with the credit trail on its own canvas the scroll work no longer competes
+     for the GPU, so a constant cadence costs nothing. */
+  var FRAME_MS = 32;
 
   function draw(elapsed) {
     gl.uniform1f(U.u_time, elapsed * ((CFG.speed / 100) * 5) + CFG.offset * 0.01);
@@ -249,8 +244,7 @@
 
   function tick(now) {
     rafId = window.requestAnimationFrame(tick);
-    var cadence = now - scrollHold < 140 ? SCROLL_MS : IDLE_MS;
-    if (now - lastDraw < cadence) return;
+    if (now - lastDraw < FRAME_MS) return;
     lastDraw = now;
     draw(tBase + (now - start) / 1000);
   }

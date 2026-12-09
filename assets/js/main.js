@@ -873,9 +873,8 @@
 
   function wake() {
     if (qaMode || reduced) return;
-    /* The background wash throttles itself while the page scrolls (see
-       bg-gradient.js): it keeps moving at a cheaper cadence instead of
-       holding a frame, so scroll no longer reads as frozen. */
+    /* The background wash runs at its own steady cadence while the page
+       scrolls (see bg-gradient.js); it never holds a frame. */
     if (running) return;
     running = true;
     lastTime = performance.now();

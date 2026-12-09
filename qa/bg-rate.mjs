@@ -1,0 +1,11 @@
+﻿import puppeteer from 'puppeteer-core';
+import { CHROME } from './lib.mjs';
+const b=await puppeteer.launch({executablePath:CHROME,headless:'new',args:['--no-first-run','--disable-gpu-sandbox','--enable-gpu','--use-angle=d3d11']});
+const p=await b.newPage();
+await p.setViewport({width:1440,height:900,deviceScaleFactor:1.5});
+await p.goto('http://localhost:8123/?qa=0.9',{waitUntil:'networkidle0',timeout:60000});
+await new Promise(r=>setTimeout(r,1500));
+const idle=await p.evaluate(async()=>{const a=window.__bgFrames||0;await new Promise(r=>setTimeout(r,2000));return ((window.__bgFrames||0)-a)/2;});
+const scroll=await p.evaluate(async()=>{const a=window.__bgFrames||0;let i=0;const t=setInterval(()=>window.scrollBy(0,40),40);await new Promise(r=>setTimeout(r,2000));clearInterval(t);return ((window.__bgFrames||0)-a)/2;});
+console.log(JSON.stringify({idle,scroll}));
+await b.close();
