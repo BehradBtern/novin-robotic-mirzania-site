@@ -87,24 +87,24 @@ window.SITE_CONTENT = {
   /* The closing gallery: real competition photographs, each with its outlet.
      Same coverage that supplies the award frames above. */
   gallery: [
-    { src: "assets/gallery/g1.jpg", credit: "Jamaran (IRNA)", caption: "Iran and Malaysia squad with the flags, IRC 2019" }  ,
-    { src: "assets/gallery/g2.jpg", credit: "Young Journalists Club", caption: "Team with the robot, Beijing 2023" }  ,
-    { src: "assets/gallery/i01.jpg", credit: "Instagram @robotic_mirzania", caption: "Student beside the Iran flags" }  ,
-    { src: "assets/gallery/i04.jpg", credit: "Instagram @robotic_mirzania", caption: "Two students at the bench" }  ,
-    { src: "assets/gallery/g4.jpg", credit: "Sinapress", caption: "Asia-Pacific squad with medals, 2025" }  ,
-    { src: "assets/gallery/g8.jpg", credit: "Sinapress", caption: "Champions with the flag, 2025" }  ,
-    { src: "assets/gallery/g5.jpg", credit: "Mehr News Agency", caption: "ROBO OBSTACLE RACE delegation, APRC 2026" }  ,
-    { src: "assets/gallery/g7.jpg", credit: "Mehr News Agency", caption: "Drone Aerial Combat trio, APRC 2026" }
+    { src: "assets/gallery/g1.webp", credit: "Jamaran (IRNA)", caption: "Iran and Malaysia squad with the flags, IRC 2019" }  ,
+    { src: "assets/gallery/g2.webp", credit: "Young Journalists Club", caption: "Team with the robot, Beijing 2023" }  ,
+    { src: "assets/gallery/i01.webp", credit: "Instagram @robotic_mirzania", caption: "Student beside the Iran flags" }  ,
+    { src: "assets/gallery/i04.webp", credit: "Instagram @robotic_mirzania", caption: "Two students at the bench" }  ,
+    { src: "assets/gallery/g4.webp", credit: "Sinapress", caption: "Asia-Pacific squad with medals, 2025" }  ,
+    { src: "assets/gallery/g8.webp", credit: "Sinapress", caption: "Champions with the flag, 2025" }  ,
+    { src: "assets/gallery/g5.webp", credit: "Mehr News Agency", caption: "ROBO OBSTACLE RACE delegation, APRC 2026" }  ,
+    { src: "assets/gallery/g7.webp", credit: "Mehr News Agency", caption: "Drone Aerial Combat trio, APRC 2026" }
   ],
   places: {
     kicker: "International places",
     intro: "",
     items: [
-      { country: "India", flag: "assets/flags/Flag_of_India.svg", year: "2019", text: "", rank: "3rd", photo: "assets/photos/event-1.jpg", credit: "Jamaran (IRNA)" },
-      { country: "Malaysia", flag: "assets/flags/Flag_of_Malaysia.svg", year: "2022", text: "", rank: "2nd", photo: "assets/photos/event-2.jpg", credit: "Young Journalists Club" },
-      { country: "Turkey", flag: "assets/flags/Flag_of_Turkey.svg", year: "2023", text: "", rank: "1st", photo: "assets/photos/event-3.jpg", credit: "Mehr News Agency" },
-      { country: "United Kingdom", flag: "assets/flags/Flag_of_the_United_Kingdom_(3-5).svg", year: "2025", text: "", rank: "2nd", photo: "assets/photos/event-4.jpg", credit: "Sinapress" },
-      { country: "United States", flag: "assets/flags/Flag_of_the_United_States.svg", year: "2026", text: "", rank: "2nd", photo: "assets/photos/event-5.jpg", credit: "Mehr News Agency" }
+      { country: "India", flag: "assets/flags/Flag_of_India.svg", year: "2019", text: "", rank: "3rd", photo: "assets/photos/event-1.webp", credit: "Jamaran (IRNA)" },
+      { country: "Malaysia", flag: "assets/flags/Flag_of_Malaysia.svg", year: "2022", text: "", rank: "2nd", photo: "assets/photos/event-2.webp", credit: "Young Journalists Club" },
+      { country: "Turkey", flag: "assets/flags/Flag_of_Turkey.svg", year: "2023", text: "", rank: "1st", photo: "assets/photos/event-3.webp", credit: "Mehr News Agency" },
+      { country: "United Kingdom", flag: "assets/flags/Flag_of_the_United_Kingdom_(3-5).svg", year: "2025", text: "", rank: "2nd", photo: "assets/photos/event-4.webp", credit: "Sinapress" },
+      { country: "United States", flag: "assets/flags/Flag_of_the_United_States.svg", year: "2026", text: "", rank: "2nd", photo: "assets/photos/event-5.webp", credit: "Mehr News Agency" }
     ]
   },
 
