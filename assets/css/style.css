@@ -814,9 +814,9 @@ a:hover { color: var(--ink-1); }
 .hero__builtby {
   position: absolute;
   left: 50%;
-  /* the middle of the open band above the docked mark (mark top is
-     100% - 2r - 20px), on the mark's own axis. */
-  top: calc((100% - 2 * var(--dock-r, 150px) - 20px) / 2);
+  /* just above the docked mark, so the credit and the emblem read as one
+     lockup (mark top is 100% - 2r - 20px), on the mark's own axis. */
+  top: calc(100% - 2 * var(--dock-r, 150px) - 20px - clamp(18px, 3.2vh, 46px));
   z-index: 3;
   margin: 0;
   display: block;
@@ -830,7 +830,7 @@ a:hover { color: var(--ink-1); }
   text-align: center;
   color: #fff;
   opacity: 0;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -100%);
   -webkit-user-select: none;
   user-select: none;
 }

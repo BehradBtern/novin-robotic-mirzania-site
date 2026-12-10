@@ -771,7 +771,7 @@
     wordmarkEl.style.opacity = (1 - fade).toFixed(3);
     markboxEl.style.opacity = fade.toFixed(3);
 
-    /* the credit resolves into the open band as the mark finishes docking.
+    /* the credit resolves just above the docked mark as the mark lands.
        Only opacity and a 10px lift are written, and only when the quantised
        value changes, so the reveal adds no scroll work of its own. */
     if (builtHeroEl) {
@@ -781,7 +781,7 @@
         builtHeroLast = bbTxt;
         builtHeroEl.style.opacity = bbTxt;
         builtHeroEl.style.transform =
-          "translate(-50%, calc(-50% + " + ((1 - bb) * 10).toFixed(1) + "px))";
+          "translate(-50%, calc(-100% + " + ((1 - bb) * 10).toFixed(1) + "px))";
       }
     }
   }
