@@ -1068,6 +1068,9 @@
     /* a pinned QA frame or a restored deep scroll already has the layers
        visible: leave their inline opacity exactly as the render left it */
     if (qaMode || reduced) return;
+    /* a visitor who starts scrolling straight away must not have a stale
+       opacity restored two frames later: the warm-up is for a page at rest */
+    if ((window.scrollY || window.pageYOffset || 0) > 8) return;
     var layers = [];
     var saved = [];
     var li;
