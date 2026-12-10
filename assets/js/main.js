@@ -1040,6 +1040,65 @@
      height, which drives the scroll choreography. Re-measure once fonts settle. */
   if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { onResize(); }); }
 
+  /* Every file is already downloaded. These two warm-ups move the one-off
+     decode and raster costs of the later phases into idle time after load:
+     the gallery frames and award photos get decoded now, and the matrix
+     canvas gets its surface and glyph atlas allocated now, so the first
+     scroll into each phase never stalls on a first-use cost. */
+  function prewarmImages() {
+    var imgs = doc.images;
+    for (var pi = 0; pi < imgs.length; pi++) {
+      if (imgs[pi].decode) { imgs[pi].decode().catch(function () {}); }
+    }
+  }
+  function prewarmMatrix() {
+    if (!mtxCanvas || mtx.ready || mtx.running) return;
+    /* never draw into a canvas the page is already showing */
+    if (mtxWrap && parseFloat(mtxWrap.style.opacity || "0") > 0.01) return;
+    mtxSetup();
+    /* leave the first rain frame on the canvas: the paint below composites it
+       once at 0.2% opacity, which is what actually costs on the first scroll */
+    mtxDraw(0.25);
+  }
+  /* The later phases are fully transparent until they open, so the compositor
+     has never allocated their layers. Painting them once at 0.2% opacity (in-
+     visible on this stage) moves that one-off raster work into load instead of
+     the first scroll frame. */
+  function prewarmPaint() {
+    /* a pinned QA frame or a restored deep scroll already has the layers
+       visible: leave their inline opacity exactly as the render left it */
+    if (qaMode || reduced) return;
+    var layers = [];
+    var saved = [];
+    var li;
+    if (mtxWrap) layers.push(mtxWrap);
+    if (markboxEl) layers.push(markboxEl);
+    for (li = 0; li < hpRows.length; li++) layers.push(hpRows[li]);
+    for (li = 0; li < hpPhotoEls.length; li++) layers.push(hpPhotoEls[li]);
+    if (hpGallery) layers.push(hpGallery);
+    if (!layers.length) return;
+    for (li = 0; li < layers.length; li++) {
+      saved.push(layers[li].style.opacity);
+      layers[li].style.opacity = "0.002";
+    }
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        for (var ri = 0; ri < layers.length; ri++) layers[ri].style.opacity = saved[ri];
+        if (mtx.ctx) mtx.ctx.clearRect(0, 0, mtxCanvas.width, mtxCanvas.height);
+      });
+    });
+  }
+  function prewarm() {
+    prewarmImages();
+    prewarmMatrix();
+    prewarmPaint();
+  }
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(prewarm, { timeout: 2500 });
+  } else {
+    window.addEventListener("load", prewarm);
+  }
+
   if (qaMode) {
     pSmooth = pTarget = qaPinned;
     render(qaPinned);
