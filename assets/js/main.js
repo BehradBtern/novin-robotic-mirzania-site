@@ -1045,15 +1045,29 @@
      the gallery frames and award photos get decoded now, and the matrix
      canvas gets its surface and glyph atlas allocated now, so the first
      scroll into each phase never stalls on a first-use cost. */
+  var decodePending = 0;
+  var warmRepainted = false;
+  function decodeImage(im, counts) {
+    if (!im.decode) return;
+    var done = function () {
+      if (!counts) return;
+      decodePending--;
+      /* the first paint ran before these photos arrived; paint the later
+         layers once more now that every frame has its picture */
+      if (decodePending <= 0 && !warmRepainted) { warmRepainted = true; prewarmPaint(); }
+    };
+    im.decode().then(done, done);
+  }
   function prewarmImages() {
     var imgs = doc.images;
     for (var pi = 0; pi < imgs.length; pi++) {
       (function (im) {
         if (!im.decode) return;
-        if (im.complete && im.naturalWidth) { im.decode().catch(function () {}); return; }
+        if (im.complete && im.naturalWidth) { decodeImage(im, false); return; }
         /* still downloading: decode the moment it lands, so a slower
            connection does not push the first decode into the first scroll */
-        im.addEventListener("load", function () { im.decode().catch(function () {}); }, { once: true });
+        decodePending++;
+        im.addEventListener("load", function () { decodeImage(im, true); }, { once: true });
       })(imgs[pi]);
     }
   }
