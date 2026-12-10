@@ -881,6 +881,9 @@
     /* The background wash runs at its own steady cadence while the page
        scrolls (see bg-gradient.js); it never holds a frame. */
     if (running) return;
+    /* the sequence has docked and the visitor is past the hero: gallery and
+       footer scrolling have nothing to animate, so leave the loop asleep */
+    if (pSmooth >= 1 && currentP() >= 1) return;
     running = true;
     lastTime = performance.now();
     rafId = window.requestAnimationFrame(tick);
@@ -892,9 +895,9 @@
     lastTime = now;
     var y = window.scrollY || window.pageYOffset || 0;
     pTarget = clamp01((y - geo.heroTop) / geo.travel);
-    var a = 1 - Math.pow(1 - 0.12, dt / 16.667);
+    var a = 1 - Math.pow(1 - 0.2, dt / 16.667);
     pSmooth += (pTarget - pSmooth) * a;
-    if (Math.abs(pTarget - pSmooth) < 0.0008) pSmooth = pTarget;
+    if (Math.abs(pTarget - pSmooth) < 0.0015) pSmooth = pTarget;
     if (pTarget >= 0.999) pSmooth = 1;
     render(pSmooth);
     if (pSmooth !== pTarget) {
