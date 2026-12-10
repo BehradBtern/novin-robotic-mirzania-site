@@ -90,6 +90,7 @@
        on the phone edition. Both read the same label. */
     var builtLabel = String(C.footer.builtBy || "");
     var builtMark = String(C.footer.builtMark || "");
+    var builtWhite = String(C.footer.builtMarkWhite || "");
 
     /* the logo-stage credit is plain type: one line, no echo stack and no
        pointer trail. Both editions read the same label; the studio name inside
@@ -104,7 +105,19 @@
           if (at > 0) n.appendChild(doc.createTextNode(builtLabel.slice(0, at)));
           var mark = doc.createElement("span");
           mark.className = "builtby__mark";
-          mark.textContent = builtMark;
+          /* part of the studio name is set in white inside the cyan word */
+          var whiteAt = builtWhite ? builtMark.indexOf(builtWhite) : -1;
+          if (whiteAt < 0) {
+            mark.textContent = builtMark;
+          } else {
+            if (whiteAt > 0) mark.appendChild(doc.createTextNode(builtMark.slice(0, whiteAt)));
+            var part = doc.createElement("span");
+            part.className = "builtby__mark-part";
+            part.textContent = builtWhite;
+            mark.appendChild(part);
+            var tail = builtMark.slice(whiteAt + builtWhite.length);
+            if (tail) mark.appendChild(doc.createTextNode(tail));
+          }
           n.appendChild(mark);
           var rest = builtLabel.slice(at + builtMark.length);
           if (rest) n.appendChild(doc.createTextNode(rest));

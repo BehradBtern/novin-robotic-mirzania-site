@@ -802,6 +802,8 @@ a:hover { color: var(--ink-1); }
   margin-left: 0.05em;
   margin-right: 0.05em;
 }
+/* the "MT" inside the studio name, set in white on the cyan word */
+.builtby__mark-part { color: #fff; }
 
 /* ---------- the closing credit in the logo stage ----------
    The mark docks at the bottom of the last logo frame, leaving a tall empty

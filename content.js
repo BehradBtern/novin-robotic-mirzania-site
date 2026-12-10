@@ -131,6 +131,7 @@ window.SITE_CONTENT = {
     creditNote: "Founded and led by Hadis Mirzania, Tehran.",
     builtBy: "built and designed by BTeMT'S studio",
     builtMark: "BTeMT'S",
+    builtMarkWhite: "MT",
     photoCredit: "Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress."
   }
 };
