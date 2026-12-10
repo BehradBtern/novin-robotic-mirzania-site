@@ -3,8 +3,8 @@
 ## Environment
 
 - OS: win32 x64 · Node: v22.22.0 · puppeteer-core: 25.19.0
-- Chrome: Chrome/158.0.8127.108 · Edge: Edg/158.0.4370.61
-- Revision: 9d43135 · 2026-12-09T12:37:21.584Z
+- Chrome: Chrome/158.0.8127.109 · Edge: Edg/158.0.4370.61
+- Revision: 26c71dc · 2026-12-10T11:50:51.778Z
 
 ## How to re-run
 
