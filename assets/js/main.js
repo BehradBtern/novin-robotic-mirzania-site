@@ -1048,7 +1048,13 @@
   function prewarmImages() {
     var imgs = doc.images;
     for (var pi = 0; pi < imgs.length; pi++) {
-      if (imgs[pi].decode) { imgs[pi].decode().catch(function () {}); }
+      (function (im) {
+        if (!im.decode) return;
+        if (im.complete && im.naturalWidth) { im.decode().catch(function () {}); return; }
+        /* still downloading: decode the moment it lands, so a slower
+           connection does not push the first decode into the first scroll */
+        im.addEventListener("load", function () { im.decode().catch(function () {}); }, { once: true });
+      })(imgs[pi]);
     }
   }
   function prewarmMatrix() {
