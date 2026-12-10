@@ -236,8 +236,7 @@
       img.alt = "";
       img.setAttribute("aria-hidden", "true");
       img.decoding = "async";
-      img.loading = "lazy";
-      if (it.flag) img.setAttribute("data-src", it.flag);
+      if (it.flag) img.src = it.flag;
       chip.appendChild(img);
       row.appendChild(chip);
       var nm = doc.createElement("span");
@@ -259,8 +258,7 @@
         pim.alt = "";
         pim.setAttribute("aria-hidden", "true");
         pim.decoding = "async";
-        pim.loading = "lazy";
-        if (it.photo) pim.setAttribute("data-src", it.photo);
+        pim.src = it.photo;
         ph.appendChild(pim);
       } else {
         ph.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4.5 17.5 10 12l3.5 3.5L17 12l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
@@ -291,7 +289,7 @@
      uniform stack (off all zero) and a shorter, lower window. */
   var plCleared = false;
   var hpGallery = doc.getElementById("gallery");
-  var galleryLast = null, galleryLive = false, galleryArmed = false;
+  var galleryLast = null, galleryLive = false;
   var builtHeroLast = null;
   /* the one display line on the desktop page that scrolls in and out: the
      gallery heading. Its two lines sit in the same grid cell so the scroll can
@@ -625,20 +623,8 @@
     /* international places: every row hugs the mark's contour â€” its x is a
        fixed fraction of the mark radius (plus a hairline gap), so the flush
        alignment holds on every viewport and through the spin */
-    /* deferred images: nothing under #hero-places is fetched until the sequence
-     is about to reach the overlay; the browser then lazy-decodes the rest */
-  var plImagesArmed = false;
-  function armPlaceImages() {
-    if (plImagesArmed) return;
-    plImagesArmed = true;
-    var nodes = doc.querySelectorAll("#hero-places img[data-src]");
-    for (var ii = 0; ii < nodes.length; ii++) {
-      nodes[ii].src = nodes[ii].getAttribute("data-src");
-      nodes[ii].removeAttribute("data-src");
-    }
-  }
-
-  if (hpRows.length && p > 0.45) armPlaceImages();
+    /* the overlay's flags and photographs are built with their sources set,
+       so every file is fetched once at page load and the sequence never waits */
 
   /* ---- gallery phase: after the places overlay, with the mark docked left ---- */
   if (hpGallery) {
@@ -674,10 +660,6 @@
         galleryLive = live;
         hpGallery.classList.toggle("is-live", live);
       }
-    }
-    if (p > 0.70 && !galleryArmed) {   /* warm the images before the phase opens */
-      galleryArmed = true;
-      if (window.__galleryArm) window.__galleryArm();
     }
   }
   /* A jump across the overlay window (anchor link, scrollbar drag, End key) can skip

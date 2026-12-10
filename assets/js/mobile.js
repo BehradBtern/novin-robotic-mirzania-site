@@ -152,7 +152,6 @@
         photo.src = place.photo;
         photo.width = 720;
         photo.height = 405;
-        photo.loading = "lazy";
         photo.decoding = "async";
         photo.alt = (place.country || "Award") + ", " + (place.year || "") + " \u2014 " + (place.credit || "");
         li.appendChild(photo);
@@ -253,7 +252,6 @@
         img.src = shot.src;
         img.width = 640;
         img.height = 640;
-        img.loading = "lazy";
         img.decoding = "async";
         img.alt = shot.caption || "Award photograph";
         var cap = document.createElement("span");

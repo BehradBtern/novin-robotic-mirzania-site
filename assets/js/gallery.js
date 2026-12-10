@@ -23,7 +23,6 @@
   function css(n) { return getComputedStyle(root).getPropertyValue(n).trim(); }
 
   var faces = [];
-  var imgs = [];
 
   items.forEach(function (item, i) {
     var fig = document.createElement("figure");
@@ -33,8 +32,7 @@
     var img = document.createElement("img");
     img.alt = item.caption || "Award photograph";
     img.decoding = "async";
-    img.loading = "lazy";
-    img.setAttribute("data-src", item.src);
+    img.src = item.src;
 
     var cap = document.createElement("figcaption");
     cap.textContent = item.credit || "";
@@ -43,7 +41,6 @@
     fig.appendChild(cap);
     cylinder.appendChild(fig);
     faces.push(fig);
-    imgs.push(img);
   });
 
   /* ---- geometry: a real cylinder, so the faces wrap evenly ---- */
@@ -186,19 +183,8 @@
     if (e.key === "Escape" && !box.hidden) close();
   });
 
-  /* ---- deferred image loading: fetch when the section first approaches ---- */
-  var armed = false;
-  function arm() {
-    if (armed) return;
-    armed = true;
-    imgs.forEach(function (img) {
-      var s = img.getAttribute("data-src");
-      if (s) { img.src = s; img.removeAttribute("data-src"); }
-    });
-  }
-
-  /* main.js owns the phase timing: it arms the images and toggles .is-live */
-  window.__galleryArm = arm;
+  /* main.js owns the phase timing: it toggles .is-live as the section lights.
+     Every frame is fetched eagerly at build time, so the spin never waits. */
   activeNow = true;
 
   var rt = 0;
