@@ -512,17 +512,24 @@
      against it, so the outgoing line is at its blurriest exactly when the
      incoming line is sharpest. Quantised like applyMorph, and parked with no
      filter once it is fully hidden. */
-  function morphLayer(el, opacity, blur, shift) {
+  function morphLayer(el, opacity, blur, shift, twin, max) {
     if (!el) return;
     var rec = el.__ml || (el.__ml = { o: -1, b: -1, t: "" });
     var o = Math.round((opacity < 0 ? 0 : opacity > 1 ? 1 : opacity) * 1000) / 1000;
-    if (o !== rec.o) {
-      rec.o = o;
-      el.style.opacity = o.toFixed(3);
+    /* with a blurred twin the pair splits the same opacity: the sharp copy
+       fades up as the twin fades out, so no filtered text is re-rasterised
+       mid-scroll and the slot keeps its ink weight. */
+    var focus = 1;
+    if (twin && max) focus = 1 - Math.min(1, Math.max(0, blur / max));
+    var sharpO = Math.round(o * focus * 1000) / 1000;
+    if (sharpO !== rec.o) {
+      rec.o = sharpO;
+      el.style.opacity = sharpO.toFixed(3);
+      if (twin) twin.style.opacity = (o - sharpO).toFixed(3);
     }
     var b = o < 0.002 ? 0 : Math.round(blur * 2) / 2;
     if (b < 0.5) b = 0;
-    if (b !== rec.b) {
+    if (!twin && b !== rec.b) {
       rec.b = b;
       el.style.filter = b ? "blur(" + b.toFixed(1) + "px)" : "none";
     }
@@ -533,7 +540,35 @@
     if (t !== rec.t) {
       rec.t = t;
       el.style.transform = t;
+      if (twin) twin.style.transform = t;
     }
+  }
+
+  /* A focus pull run through a live `filter: blur()` makes the browser
+     rasterise the same prose once per quantised blur step, and the last step
+     - the sharp one - is the ~28ms cold-load frame. So the side copy is split
+     in two: the sharp block is never filtered and a twin carrying the blur
+     baked in is painted once at load. The scroll only cross-fades them, so
+     the eye still sees the prose pull focus, but the raster never runs again. */
+  function softTwin(el, px, key) {
+    if (!el || !px) return null;
+    var twin = el.cloneNode(true);
+    twin.removeAttribute("id");
+    twin.setAttribute("aria-hidden", "true");
+    twin.classList.add("morph-soft");
+    if (key) twin.dataset.soft = key;
+    twin.style.filter = "blur(" + px + "px)";
+    twin.style.opacity = "0";
+    twin.style.pointerEvents = "none";
+    el.parentNode.insertBefore(twin, el);
+    return twin;
+  }
+  var sideSoftL = softTwin(sideLeftEl, MORPH_MAX_BLOCK, "side-left");
+  var sideSoftR = softTwin(sideRightEl, MORPH_MAX_BLOCK, "side-right");
+  var gallerySoft = [];
+  if (!reduced && galleryLines && galleryLines.length === 2) {
+    gallerySoft[0] = softTwin(galleryLines[0], MORPH_MAX_TITLE, "title-a");
+    gallerySoft[1] = softTwin(galleryLines[1], MORPH_MAX_TITLE, "title-b");
   }
 
   /* ---------------- render ---------------- */
@@ -594,19 +629,30 @@
     var soIn = seg(p, 0.36, 0.44);
     var so = soIn * (1 - seg(p, 0.565, 0.645));
     var soShift = (1 - soIn) * 24;
+    /* both columns pull focus with their fade, so the prose arrives as type
+       rather than as a flat layer turning up. The sharp block and its blurred
+       twin cross-fade; the two opacities sum to `so`, so the slot keeps the
+       same ink weight it had while one filtered layer carried the blur. */
+    var soFocus = reduced ? 1 : so;
+    var soSharp = (so * soFocus).toFixed(3);
+    var soSoft = (so * (1 - soFocus)).toFixed(3);
+    var soX = "translateY(-50%) translateX(" + (-soShift).toFixed(1) + "px)";
+    var soXr = "translateY(-50%) translateX(" + soShift.toFixed(1) + "px)";
     if (sideLeftEl) {
-      sideLeftEl.style.opacity = so.toFixed(3);
-      sideLeftEl.style.transform = "translateY(-50%) translateX(" + (-soShift).toFixed(1) + "px)";
+      sideLeftEl.style.opacity = soSharp;
+      sideLeftEl.style.transform = soX;
+    }
+    if (sideSoftL) {
+      sideSoftL.style.opacity = soSoft;
+      sideSoftL.style.transform = soX;
     }
     if (sideRightEl) {
-      sideRightEl.style.opacity = so.toFixed(3);
-      sideRightEl.style.transform = "translateY(-50%) translateX(" + soShift.toFixed(1) + "px)";
+      sideRightEl.style.opacity = soSharp;
+      sideRightEl.style.transform = soXr;
     }
-    /* both columns pull focus with their fade, so the prose arrives as type
-       rather than as a flat layer turning up */
-    if (!reduced) {
-      applyMorph(sideLeftEl, so, MORPH_MAX_BLOCK);
-      applyMorph(sideRightEl, so, MORPH_MAX_BLOCK);
+    if (sideSoftR) {
+      sideSoftR.style.opacity = soSoft;
+      sideSoftR.style.transform = soXr;
     }
 
     /* binary rain: lives with the founder text â€” morphs in as it appears, out before the growth */
@@ -649,8 +695,8 @@
          pushed into a fog faster than the incoming one resolves (0.7 vs 1.7),
          so the crossover is a focus pull onto the new words rather than two
          sentences printed over each other at full strength. */
-      morphLayer(galleryLines[0], 1 - tm, MORPH_MAX_TITLE * Math.pow(tm, 0.7), -0.24 * tm);
-      morphLayer(galleryLines[1], tm, MORPH_MAX_TITLE * Math.pow(1 - tm, 1.7), 0.24 * (1 - tm));
+      morphLayer(galleryLines[0], 1 - tm, MORPH_MAX_TITLE * Math.pow(tm, 0.7), -0.24 * tm, gallerySoft[0], MORPH_MAX_TITLE);
+      morphLayer(galleryLines[1], tm, MORPH_MAX_TITLE * Math.pow(1 - tm, 1.7), 0.24 * (1 - tm), gallerySoft[1], MORPH_MAX_TITLE);
     }
     if (galleryLast === null || Math.abs(gp - galleryLast) > 0.002) {
       galleryLast = gp;
@@ -1099,6 +1145,12 @@
     var li;
     if (mtxWrap) layers.push(mtxWrap);
     if (markboxEl) layers.push(markboxEl);
+    /* the side copy and its blurred twin: the sharp one is filtered by nothing,
+       so this paint is the raster the first scroll would otherwise pay for */
+    if (sideLeftEl) layers.push(sideLeftEl);
+    if (sideRightEl) layers.push(sideRightEl);
+    if (sideSoftL) layers.push(sideSoftL);
+    if (sideSoftR) layers.push(sideSoftR);
     for (li = 0; li < hpRows.length; li++) layers.push(hpRows[li]);
     for (li = 0; li < hpPhotoEls.length; li++) layers.push(hpPhotoEls[li]);
     if (hpGallery) layers.push(hpGallery);

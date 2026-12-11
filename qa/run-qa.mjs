@@ -795,21 +795,26 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
       await delay(650);
       const d = await pg.evaluate(() => {
         const g = document.getElementById('gallery');
-        const pick = (el) => ({ O: +(+getComputedStyle(el).opacity).toFixed(3), F: getComputedStyle(el).filter });
+        const pickEl = (el) => (el ? { O: +(+getComputedStyle(el).opacity).toFixed(3), F: getComputedStyle(el).filter } : { O: 0, F: 'none' });
+        const pick = pickEl;
+        const lineBox = (el) => {
+          const r = el.getBoundingClientRect();
+          return { txt: el.textContent.trim().slice(0, 18), ...pick(el), y: +r.top.toFixed(1), w: +r.width.toFixed(1) };
+        };
         return {
           gO: +(+getComputedStyle(g).opacity).toFixed(3),
           title: pick(g.querySelector('.gallery__title')),
-          layers: [...g.querySelectorAll('.gallery__title .morph-line')].map((el) => {
-            const r = el.getBoundingClientRect();
-            return { txt: el.textContent.trim().slice(0, 18), ...pick(el), y: +r.top.toFixed(1), w: +r.width.toFixed(1) };
-          }),
+          layers: [...g.querySelectorAll('.gallery__title .morph-line:not(.morph-soft)')].map(lineBox),
+          softLayers: [...g.querySelectorAll('.gallery__title .morph-line.morph-soft')].map(lineBox),
           box: (() => {
             const h = g.querySelector('.gallery__hint'), s = g.querySelector('.gallery__stage');
             return { hint: +h.getBoundingClientRect().top.toFixed(1), stage: +s.getBoundingClientRect().top.toFixed(1) };
           })(),
-          left: pick(document.getElementById('hero-side-left')),
-          right: pick(document.getElementById('hero-side-right')),
-          rows: [...document.querySelectorAll('#hero-places > .hp-kicker, #hero-places > .hp-row')].map((el) => ({ n: el.textContent.trim().slice(0, 18), ...pick(el) }))
+          left: pickEl(document.getElementById('hero-side-left')),
+          right: pickEl(document.getElementById('hero-side-right')),
+          softLeft: pickEl(document.querySelector('[data-soft="side-left"]')),
+          softRight: pickEl(document.querySelector('[data-soft="side-right"]')),
+          rows: [...document.querySelectorAll('#hero-places > .hp-kicker, #hero-places > .hp-row')].map((el) => ({ n: el.textContent.trim().slice(0, 18), ...pickEl(el) }))
         };
       });
       return { pg, d };
@@ -835,23 +840,36 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     const rest = await sample(0.90);
     await rest.pg.close();
 
-    /* entry still resolves out of blur */
-    const sideIn = blurNum(a.d.left.F) > 0.5 && blurNum(a.d.right.F) > 0.5 &&
-      a.d.left.O > 0.05 && a.d.left.O < 0.98 && a.d.right.O > 0.05 && a.d.right.O < 0.98;
-    const sideSharp = b.d.left.F === 'none' && b.d.right.F === 'none';
+    /* entry: the sharp copy carries no filter at all; the blurred twin owns the
+       blur and the two share the column's fade (their opacities add up to the
+       column's weight, so the slot never dips). */
+    const sideInL = a.d.left.O + a.d.softLeft.O;
+    const sideInR = a.d.right.O + a.d.softRight.O;
+    const sideIn = sideInL > 0.25 && sideInL < 0.75 && sideInR > 0.25 && sideInR < 0.75 &&
+      blurNum(a.d.softLeft.F) > 0.5 && blurNum(a.d.softRight.F) > 0.5 &&
+      a.d.left.F === 'none' && a.d.right.F === 'none';
+    const sideSharp = b.d.left.F === 'none' && b.d.right.F === 'none' &&
+      b.d.left.O > 0.98 && b.d.softLeft.O < 0.01;
     /* hand-off 1: side copy -> places staircase. The rows co-own the frame by
        opacity + slide only: their blur was the measured frame cliff (v1.6.79),
        so a row mid-transition must be sharp, never filtered. */
-    const h1side = mid(h1.d.left) && mid(h1.d.right) && blurNum(h1.d.left.F) > 0.5 && blurNum(h1.d.right.F) > 0.5;
+    const h1sideO = h1.d.left.O + h1.d.softLeft.O;
+    const h1side = h1sideO > 0.15 && h1sideO < 0.85 && blurNum(h1.d.softLeft.F) > 0.5 &&
+      h1.d.left.F === 'none';
     const h1rows = h1.d.rows.some((r) => mid(r) && r.F === 'none');
     /* hand-off 2: last place rows -> gallery section fading in */
     const h2rows = h2.d.rows.some((r) => mid(r) && r.F === 'none');
     const h2gal = h2.d.gO > 0.15 && h2.d.gO < 0.75;
-    /* the heading's own word-to-word morph: both lines co-visible in the same
-       grid cell with complementary blur, and the pair never leaves the slot
-       empty (their opacities add up to the weight of one heading) */
-    const titleMorph = mt.d.layers.length === 2 && mt.d.layers.every((l) => mid(l) && blurNum(l.F) > 0.5);
-    const titleInk = mt.d.layers.length === 2 && (mt.d.layers[0].O + mt.d.layers[1].O) > 0.9;
+    /* the heading's own word-to-word morph: each line's sharp copy stays
+       unfiltered while its twin carries the blur, all four layers are on stage,
+       and their weights add up to the ink of one heading (the slot is never
+       empty). The blur lives on a static twin, so nothing is re-rasterised as
+       the scroll moves - the cold-load frame the live filter used to cost. */
+    const titleMorph = mt.d.layers.length === 2 && mt.d.softLayers.length === 2 &&
+      mt.d.layers.every((l) => l.F === 'none' && l.O > 0.05) &&
+      mt.d.softLayers.every((l) => blurNum(l.F) > 0.5 && l.O > 0.05);
+    const titleInk = mt.d.layers.length === 2 && mt.d.softLayers.length === 2 &&
+      Math.abs(mt.d.layers.reduce((s, l) => s + l.O, 0) + mt.d.softLayers.reduce((s, l) => s + l.O, 0) - 1) < 0.05;
     /* both lines occupy the same layout cell (transform-only drift at rest = none) */
     const titleStacked = rest.d.layers.length === 2 && rest.d.layers[0].y === rest.d.layers[1].y && rest.d.layers[0].w === rest.d.layers[1].w;
     /* the slot holds its height: the hint and carousel do not move mid-morph */
@@ -859,25 +877,33 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
     /* nothing is left half-blurred at rest */
     const rowsRest = c.d.rows.every((r) => r.O > 0.95 && r.F === 'none');
     const titleRest = rest.d.layers.length === 2 && rest.d.layers[1].O > 0.99 && rest.d.layers[1].F === 'none' &&
-      rest.d.layers[0].O < 0.01 && rest.d.layers[0].F === 'none' && rest.d.gO > 0.95 &&
+      rest.d.layers[0].O < 0.01 && rest.d.layers[0].F === 'none' &&
+      rest.d.softLayers.every((l) => l.O < 0.01) && rest.d.gO > 0.95 &&
       /^Eight moments/.test(rest.d.layers[1].txt);
-    const noThreshold = ![a, b, c, h1, h2, mt, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.layers.map((l) => l.F).join('') + s.d.rows.map((r) => r.F).join('')));
-    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && titleMorph && titleInk && titleStacked && noShift && rowsRest && titleRest && noThreshold;
-    add('o', 'desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest',
+    /* the twins' blur is baked once at load and never rewritten: same value at
+       every sample, and no sharp text ever picks up a filter mid-scroll */
+    const twinBlurs = [a, b, h1, h2, mt, rest].map((s) => [s.d.softLeft.F, s.d.softRight.F]);
+    const staticTwins = twinBlurs.every((pair) => pair[0] === twinBlurs[0][0] && pair[1] === twinBlurs[0][1]) &&
+      [a, b, c, h1, h2, mt, rest].every((s) => s.d.left.F === 'none' && s.d.right.F === 'none');
+    const noThreshold = ![a, b, c, h1, h2, mt, rest].some((s) => /url\(/.test(s.d.left.F + s.d.right.F + s.d.title.F + s.d.layers.map((l) => l.F).join('') + s.d.softLayers.map((l) => l.F).join('') + s.d.rows.map((r) => r.F).join('')));
+    const ok = sideIn && sideSharp && h1side && h1rows && h2rows && h2gal && titleMorph && titleInk && titleStacked && noShift && rowsRest && titleRest && staticTwins && noThreshold;
+    add('o', 'desktop scroll morph: each text hand-off cross-morphs (sharp copy + static blurred twin); filters removed at rest',
       ok ? PASS : FAIL,
       JSON.stringify({
-        sideMid: { left: h1.d.left, right: h1.d.right },
-        sideSharp: { left: b.d.left.F, right: b.d.right.F },
-        handoff1: { side: h1.d.left, rows: h1.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
+        sideMid: { left: h1.d.left, softLeft: h1.d.softLeft, right: h1.d.right, softRight: h1.d.softRight },
+        sideSharp: { left: b.d.left.F, right: b.d.right.F, softLeftO: b.d.softLeft.O },
+        handoff1: { side: h1.d.left, soft: h1.d.softLeft, rows: h1.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
         handoff2: { gallery: { O: h2.d.gO }, rows: h2.d.rows.filter((r) => mid(r)).map((r) => ({ n: r.n, O: r.O, F: r.F })) },
         titleMorph: mt.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F, y: l.y, w: l.w })),
-        titleInk: +mt.d.layers.reduce((s, l) => s + l.O, 0).toFixed(3),
+        titleSoft: mt.d.softLayers.map((l) => ({ txt: l.txt, O: l.O, F: l.F })),
+        titleInk: +(mt.d.layers.reduce((s, l) => s + l.O, 0) + mt.d.softLayers.reduce((s, l) => s + l.O, 0)).toFixed(3),
         boxShift: { mid: mt.d.box, rest: rest.d.box },
         rowsSharp: c.d.rows.map((r) => r.F),
         titleRest: rest.d.layers.map((l) => ({ txt: l.txt, O: l.O, F: l.F })),
+        twinBlurs,
         noThreshold
       }),
-      'at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied',
+      'at p=0.40 both side columns are mid-fade: the sharp copy has filter none and its blurred twin is >0.5px, the two opacities adding up to the column weight; at p=0.47 the sharp copy is fully opaque and the twin is off; at p=0.615 the side columns are mid-hand-off with the twin carrying the blur AND at least one country row is 0.15-0.75 opaque with filter none; at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are on stage, each sharp copy unfiltered with its blurred twin >0.5px, the four opacities adding up to 1.0, sharing one grid cell while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line and twins are hidden; at p=0.65 every row is settled and sharp; the twins keep one baked blur value at every sample and no sharp text ever picks up a filter; no url(#threshold) filter is ever applied',
       ['evidence/o/morph-side-1440.png', 'evidence/o/morph-handoff1-1440.png', 'evidence/o/morph-handoff2-1440.png', 'evidence/o/morph-title-1440.png']);
   } catch (e) { add('o', 'desktop scroll morph', FAIL, 'exception: ' + e.message, 'no exceptions', []); }
 

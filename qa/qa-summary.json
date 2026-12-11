@@ -5,10 +5,10 @@
     "puppeteer": "25.19.0",
     "chrome": "Chrome/158.0.8127.109",
     "edge": "Edg/158.0.4370.61",
-    "generatedAt": "2026-12-10T21:54:18.969Z",
-    "sha": "c511985"
+    "generatedAt": "2026-12-11T10:18:11.939Z",
+    "sha": "8d9480c"
   },
-  "generatedAt": "2026-12-10T21:54:18.969Z",
+  "generatedAt": "2026-12-11T10:18:11.939Z",
   "counts": {
     "PASS": 36,
     "FAIL": 0,
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":3805,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":4254,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(408.21deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(407.78deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -324,10 +324,10 @@
     },
     {
       "id": "o",
-      "entry": "desktop scroll morph: each text hand-off cross-morphs (co-visible, complementary blur); filters removed at rest",
+      "entry": "desktop scroll morph: each text hand-off cross-morphs (sharp copy + static blurred twin); filters removed at rest",
       "status": "PASS",
-      "value": "{\"sideMid\":{\"left\":{\"O\":0.316,\"F\":\"blur(3.5px)\"},\"right\":{\"O\":0.316,\"F\":\"blur(3.5px)\"}},\"sideSharp\":{\"left\":\"none\",\"right\":\"none\"},\"handoff1\":{\"side\":{\"O\":0.316,\"F\":\"blur(3.5px)\"},\"rows\":[{\"n\":\"International plac\",\"O\":0.45,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.189,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.368,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.289,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.216,\"F\":\"none\"}]},\"handoff2\":{\"gallery\":{\"O\":0.216},\"rows\":[{\"n\":\"International plac\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2022Malaysia2nd\",\"O\":0.407,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.316,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.232,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.156,\"F\":\"none\"}]},\"titleMorph\":[{\"txt\":\"Since 2019, five c\",\"O\":0.48,\"F\":\"blur(7.5px)\",\"y\":149.5,\"w\":485.3},{\"txt\":\"Eight moments with\",\"O\":0.52,\"F\":\"blur(3.5px)\",\"y\":160.2,\"w\":485.3}],\"titleInk\":1,\"boxShift\":{\"mid\":{\"hint\":271,\"stage\":323.2},\"rest\":{\"hint\":271,\"stage\":323.2}},\"rowsSharp\":[\"none\",\"none\",\"none\",\"none\",\"none\",\"none\"],\"titleRest\":[{\"txt\":\"Since 2019, five c\",\"O\":0,\"F\":\"none\"},{\"txt\":\"Eight moments with\",\"O\":1,\"F\":\"none\"}],\"noThreshold\":true}",
-      "threshold": "at p=0.40 both side columns are mid-fade with a >0.5px blur; at p=0.47 both are sharp (filter none); at p=0.615 both side columns are 0.15-0.75 opaque with >0.5px blur AND at least one country row is 0.15-0.75 opaque with filter none (side copy hands off to the staircase by opacity + slide; row blur was removed as the measured frame cliff); at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are 0.15-0.85 opaque with >0.5px blur and their opacities add up to >0.9 (the slot is never empty), sharing one grid cell (same y and width) while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line is fully hidden; at p=0.65 every row is settled and sharp; no url(#threshold) filter is ever applied",
+      "value": "{\"sideMid\":{\"left\":{\"O\":0.1,\"F\":\"none\"},\"softLeft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"right\":{\"O\":0.1,\"F\":\"none\"},\"softRight\":{\"O\":0.216,\"F\":\"blur(5px)\"}},\"sideSharp\":{\"left\":\"none\",\"right\":\"none\",\"softLeftO\":0},\"handoff1\":{\"side\":{\"O\":0.1,\"F\":\"none\"},\"soft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"rows\":[{\"n\":\"International plac\",\"O\":0.45,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.189,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.368,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.289,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.216,\"F\":\"none\"}]},\"handoff2\":{\"gallery\":{\"O\":0.216},\"rows\":[{\"n\":\"International plac\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2022Malaysia2nd\",\"O\":0.407,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.316,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.232,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.156,\"F\":\"none\"}]},\"titleMorph\":[{\"txt\":\"Since 2019, five c\",\"O\":0.176,\"F\":\"none\",\"y\":149.5,\"w\":485.3},{\"txt\":\"Eight moments with\",\"O\":0.371,\"F\":\"none\",\"y\":160.2,\"w\":485.3}],\"titleSoft\":[{\"txt\":\"Since 2019, five c\",\"O\":0.304,\"F\":\"blur(12px)\"},{\"txt\":\"Eight moments with\",\"O\":0.149,\"F\":\"blur(12px)\"}],\"titleInk\":1,\"boxShift\":{\"mid\":{\"hint\":271,\"stage\":323.2},\"rest\":{\"hint\":271,\"stage\":323.2}},\"rowsSharp\":[\"none\",\"none\",\"none\",\"none\",\"none\",\"none\"],\"titleRest\":[{\"txt\":\"Since 2019, five c\",\"O\":0,\"F\":\"none\"},{\"txt\":\"Eight moments with\",\"O\":1,\"F\":\"none\"}],\"twinBlurs\":[[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"]],\"noThreshold\":true}",
+      "threshold": "at p=0.40 both side columns are mid-fade: the sharp copy has filter none and its blurred twin is >0.5px, the two opacities adding up to the column weight; at p=0.47 the sharp copy is fully opaque and the twin is off; at p=0.615 the side columns are mid-hand-off with the twin carrying the blur AND at least one country row is 0.15-0.75 opaque with filter none; at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are on stage, each sharp copy unfiltered with its blurred twin >0.5px, the four opacities adding up to 1.0, sharing one grid cell while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line and twins are hidden; at p=0.65 every row is settled and sharp; the twins keep one baked blur value at every sample and no sharp text ever picks up a filter; no url(#threshold) filter is ever applied",
       "evidence": [
         "evidence/o/morph-side-1440.png",
         "evidence/o/morph-handoff1-1440.png",
@@ -351,7 +351,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":31},\"resources\":31,\"transferBytes\":868996}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":31},\"resources\":31,\"transferBytes\":871653}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -362,7 +362,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.1}",
+      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""
