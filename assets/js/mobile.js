@@ -39,6 +39,18 @@
   var C = window.SITE_CONTENT;
   if (!C) return;
 
+  /* Phone tiles are drawn at ~168 CSS px, so a 512px source covers them even at
+     a 3x screen: the thumbs take the smaller file and the lightbox keeps the
+     full one. Desktop never runs this file, so the cylinder is untouched. */
+  function phoneSrc(src) {
+    var s = String(src || "");
+    var i = s.lastIndexOf("/");
+    return i < 0 ? s : s.slice(0, i) + "/512/" + s.slice(i + 1);
+  }
+  function fullWidth(src) {
+    return /\/photos\//.test(src) ? 720 : 640;
+  }
+
   function byId(id) { return document.getElementById(id); }
   function setText(id, value) {
     var el = byId(id);
@@ -150,6 +162,11 @@
         var photo = document.createElement("img");
         photo.className = "m-medal__photo";
         photo.src = place.photo;
+        /* the odd last tile spans both columns (see .m-medal:last-child rule),
+           so only it asks for the wide size */
+        var wide = mi === places.length - 1 && places.length % 2 === 1;
+        photo.srcset = phoneSrc(place.photo) + " 512w, " + place.photo + " " + fullWidth(place.photo) + "w";
+        photo.sizes = wide ? "calc(100vw - 40px)" : "calc((100vw - 52px) / 2)";
         photo.width = 720;
         photo.height = 405;
         photo.decoding = "async";
@@ -250,6 +267,8 @@
         btn.setAttribute("aria-label", "Open photograph: " + (shot.caption || "Award photograph"));
         var img = document.createElement("img");
         img.src = shot.src;
+        img.srcset = phoneSrc(shot.src) + " 512w, " + shot.src + " " + fullWidth(shot.src) + "w";
+        img.sizes = "calc((100vw - 52px) / 2)";
         img.width = 640;
         img.height = 640;
         img.decoding = "async";
