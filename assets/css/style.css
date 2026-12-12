@@ -556,14 +556,13 @@ a:hover { color: var(--ink-1); }
   z-index: 3;
   pointer-events: none;
 }
-/* the mark's cyan stroke sweeps behind the rows; this dark falloff keeps the
-   year and rank legible where it crosses them without hiding the mark */
-.hero__places::before {
-  content: "";
-  position: absolute;
-  inset: -8% -12% -8% -16%;
-  z-index: -1;
-  background: radial-gradient(58% 54% at 46% 50%, rgba(11, 15, 17, 0.94), rgba(11, 15, 17, 0) 82%);
+/* legibility where the mark's cyan stroke sweeps behind the metadata: a tight
+   halo on each glyph, not a slab of shadow over the mark (a container-wide
+   scrim showed as a dark blob on the logo long before the rows faded in) */
+.hp-kicker,
+.hp-year,
+.hp-rank {
+  text-shadow: 0 0 2px rgba(8, 11, 12, 0.98), 0 0 6px rgba(8, 11, 12, 0.92), 0 1px 3px rgba(8, 11, 12, 0.8);
 }
 .hp-kicker {
   opacity: 0;
