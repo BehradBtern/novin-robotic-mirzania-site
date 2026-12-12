@@ -5,10 +5,10 @@
     "puppeteer": "25.19.0",
     "chrome": "Chrome/158.0.8127.109",
     "edge": "Edg/159.0.4402.55",
-    "generatedAt": "2026-12-12T05:00:15.851Z",
-    "sha": "d7844b8"
+    "generatedAt": "2026-12-12T05:23:52.131Z",
+    "sha": "c42f46b"
   },
-  "generatedAt": "2026-12-12T05:00:15.851Z",
+  "generatedAt": "2026-12-12T05:23:52.131Z",
   "counts": {
     "PASS": 36,
     "FAIL": 0,
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":5169,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":7734,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -159,7 +159,7 @@
       "id": "d",
       "entry": "international places overlay (rows fanned to the logo contour, per-line alignment)",
       "status": "PASS",
-      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":192,\"gap\":98,\"hits\":0},{\"left\":434,\"edge\":337,\"gap\":97,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":303,\"gap\":96,\"hits\":0},{\"left\":249,\"edge\":153,\"gap\":96,\"hits\":0},{\"left\":75,\"edge\":62,\"gap\":13,\"hits\":0}],\"hits\":0,\"minGap\":13}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":169,\"gap\":89,\"hits\":0},{\"left\":386,\"edge\":299,\"gap\":87,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":269,\"gap\":86,\"hits\":0},{\"left\":222,\"edge\":135,\"gap\":87,\"hits\":0},{\"left\":67,\"edge\":54,\"gap\":13,\"hits\":0}],\"hits\":0,\"minGap\":13}}]",
+      "value": "[{\"vp\":\"1440x900\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-265,\"lefts\":[205,349,440,314,164],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":290,\"edge\":188,\"gap\":102,\"hits\":0},{\"left\":434,\"edge\":333,\"gap\":101,\"hits\":0},{\"left\":525,\"edge\":428,\"gap\":97,\"hits\":0},{\"left\":399,\"edge\":307,\"gap\":92,\"hits\":0},{\"left\":249,\"edge\":157,\"gap\":92,\"hits\":0},{\"left\":75,\"edge\":58,\"gap\":17,\"hits\":0}],\"hits\":0,\"minGap\":17}},{\"vp\":\"1280x800\",\"n\":5,\"minOp\":1,\"flagsOk\":true,\"minGap\":-236,\"lefts\":[182,310,391,279,146],\"band\":0,\"overflow\":0,\"scan\":{\"zones\":[{\"left\":258,\"edge\":167,\"gap\":91,\"hits\":0},{\"left\":386,\"edge\":297,\"gap\":89,\"hits\":0},{\"left\":467,\"edge\":380,\"gap\":87,\"hits\":0},{\"left\":355,\"edge\":271,\"gap\":84,\"hits\":0},{\"left\":222,\"edge\":138,\"gap\":84,\"hits\":0},{\"left\":67,\"edge\":52,\"gap\":15,\"hits\":0}],\"hits\":0,\"minGap\":15}}]",
       "threshold": "at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone",
       "evidence": [
         "evidence/d/hero-places-1440x900.png",
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":433,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(408.21deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":431,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(408.07deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -326,7 +326,7 @@
       "id": "o",
       "entry": "desktop scroll morph: each text hand-off cross-morphs (sharp copy + static blurred twin); filters removed at rest",
       "status": "PASS",
-      "value": "{\"sideMid\":{\"left\":{\"O\":0.1,\"F\":\"none\"},\"softLeft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"right\":{\"O\":0.1,\"F\":\"none\"},\"softRight\":{\"O\":0.216,\"F\":\"blur(5px)\"}},\"sideSharp\":{\"left\":\"none\",\"right\":\"none\",\"softLeftO\":0},\"handoff1\":{\"side\":{\"O\":0.1,\"F\":\"none\"},\"soft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"rows\":[{\"n\":\"International plac\",\"O\":0.45,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.189,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.368,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.289,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.216,\"F\":\"none\"}]},\"handoff2\":{\"gallery\":{\"O\":0.216},\"rows\":[{\"n\":\"International plac\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2022Malaysia2nd\",\"O\":0.407,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.316,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.232,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.156,\"F\":\"none\"}]},\"titleMorph\":[{\"txt\":\"Since 2019, five c\",\"O\":0.176,\"F\":\"none\",\"y\":149.5,\"w\":485.3},{\"txt\":\"Eight moments with\",\"O\":0.371,\"F\":\"none\",\"y\":160.2,\"w\":485.3}],\"titleSoft\":[{\"txt\":\"Since 2019, five c\",\"O\":0.304,\"F\":\"blur(12px)\"},{\"txt\":\"Eight moments with\",\"O\":0.149,\"F\":\"blur(12px)\"}],\"titleInk\":1,\"boxShift\":{\"mid\":{\"hint\":271,\"stage\":323.2},\"rest\":{\"hint\":271,\"stage\":323.2}},\"rowsSharp\":[\"none\",\"none\",\"none\",\"none\",\"none\",\"none\"],\"titleRest\":[{\"txt\":\"Since 2019, five c\",\"O\":0,\"F\":\"none\"},{\"txt\":\"Eight moments with\",\"O\":1,\"F\":\"none\"}],\"twinBlurs\":[[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"]],\"noThreshold\":true}",
+      "value": "{\"sideMid\":{\"left\":{\"O\":0.1,\"F\":\"none\"},\"softLeft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"right\":{\"O\":0.1,\"F\":\"none\"},\"softRight\":{\"O\":0.216,\"F\":\"blur(5px)\"}},\"sideSharp\":{\"left\":\"none\",\"right\":\"none\",\"softLeftO\":0},\"handoff1\":{\"side\":{\"O\":0.1,\"F\":\"none\"},\"soft\":{\"O\":0.216,\"F\":\"blur(5px)\"},\"rows\":[{\"n\":\"International plac\",\"O\":0.45,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.189,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.368,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.289,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.216,\"F\":\"none\"}]},\"handoff2\":{\"gallery\":{\"O\":0.216},\"rows\":[{\"n\":\"International plac\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2019India3rd\",\"O\":0.5,\"F\":\"none\"},{\"n\":\"2022Malaysia2nd\",\"O\":0.407,\"F\":\"none\"},{\"n\":\"2023Turkey1st\",\"O\":0.316,\"F\":\"none\"},{\"n\":\"2025United Kingdom\",\"O\":0.232,\"F\":\"none\"},{\"n\":\"2026United States2\",\"O\":0.156,\"F\":\"none\"}]},\"titleMorph\":[{\"txt\":\"Since 2019, five c\",\"O\":0.176,\"F\":\"none\",\"y\":149.5,\"w\":485.3},{\"txt\":\"Eight moments with\",\"O\":0.371,\"F\":\"none\",\"y\":160.2,\"w\":485.3}],\"titleSoft\":[{\"txt\":\"Since 2019, five c\",\"O\":0.304,\"F\":\"blur(12px)\"},{\"txt\":\"Eight moments with\",\"O\":0.149,\"F\":\"blur(12px)\"}],\"titleInk\":1,\"boxShift\":{\"mid\":{\"hint\":273.7,\"stage\":325.1},\"rest\":{\"hint\":273.7,\"stage\":325.1}},\"rowsSharp\":[\"none\",\"none\",\"none\",\"none\",\"none\",\"none\"],\"titleRest\":[{\"txt\":\"Since 2019, five c\",\"O\":0,\"F\":\"none\"},{\"txt\":\"Eight moments with\",\"O\":1,\"F\":\"none\"}],\"twinBlurs\":[[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"],[\"blur(5px)\",\"blur(5px)\"]],\"noThreshold\":true}",
       "threshold": "at p=0.40 both side columns are mid-fade: the sharp copy has filter none and its blurred twin is >0.5px, the two opacities adding up to the column weight; at p=0.47 the sharp copy is fully opaque and the twin is off; at p=0.615 the side columns are mid-hand-off with the twin carrying the blur AND at least one country row is 0.15-0.75 opaque with filter none; at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are on stage, each sharp copy unfiltered with its blurred twin >0.5px, the four opacities adding up to 1.0, sharing one grid cell while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line and twins are hidden; at p=0.65 every row is settled and sharp; the twins keep one baked blur value at every sample and no sharp text ever picks up a filter; no url(#threshold) filter is ever applied",
       "evidence": [
         "evidence/o/morph-side-1440.png",
@@ -351,7 +351,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":30},\"resources\":30,\"transferBytes\":866773}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":30},\"resources\":30,\"transferBytes\":868204}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
