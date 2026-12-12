@@ -168,6 +168,8 @@ html.m-lightbox-open body { overflow: hidden; }
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ink-2);
+  /* the story arrives as one string with blank-line paragraph breaks */
+  white-space: pre-line;
 }
 
 /* ---------------- stats ---------------- */

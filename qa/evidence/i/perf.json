@@ -24,7 +24,6 @@
       "http://localhost:8123/assets/gallery/g8.webp",
       "http://localhost:8123/assets/gallery/g5.webp",
       "http://localhost:8123/assets/gallery/g7.webp",
-      "http://localhost:8123/assets/fonts/hangout-latin.woff2",
       "http://localhost:8123/assets/logo/logo-wordmark.svg",
       "http://localhost:8123/assets/flags/Flag_of_India.svg",
       "http://localhost:8123/assets/photos/event-1.webp",
@@ -40,15 +39,15 @@
   },
   "pageData": {
     "cls": 0,
-    "resources": 31,
-    "transfer": 872683,
+    "resources": 30,
+    "transfer": 866773,
     "hosts": {
-      "localhost:8123": 31
+      "localhost:8123": 30
     }
   },
   "frames": {
     "n": 378,
     "median": 6.900000000000091,
-    "p95": 7
+    "p95": 7.099999999999909
   }
 }
