@@ -34,15 +34,17 @@
       "http://localhost:8123/assets/flags/Flag_of_the_United_Kingdom_(3-5).svg",
       "http://localhost:8123/assets/photos/event-4.webp",
       "http://localhost:8123/assets/flags/Flag_of_the_United_States.svg",
-      "http://localhost:8123/assets/photos/event-5.webp"
+      "http://localhost:8123/assets/photos/event-5.webp",
+      "http://localhost:8123/manifest.webmanifest",
+      "http://localhost:8123/assets/social/icon-192.png"
     ]
   },
   "pageData": {
     "cls": 0,
-    "resources": 30,
-    "transfer": 868221,
+    "resources": 32,
+    "transfer": 886790,
     "hosts": {
-      "localhost:8123": 30
+      "localhost:8123": 32
     }
   },
   "frames": {
