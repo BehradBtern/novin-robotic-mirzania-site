@@ -15,6 +15,7 @@
       "http://localhost:8123/assets/js/gallery.js",
       "http://localhost:8123/assets/js/main.js",
       "http://localhost:8123/assets/css/mobile.css",
+      "http://localhost:8123/manifest.webmanifest",
       "http://localhost:8123/assets/fonts/inter-var.woff2",
       "http://localhost:8123/assets/gallery/g1.webp",
       "http://localhost:8123/assets/gallery/g2.webp",
@@ -35,7 +36,6 @@
       "http://localhost:8123/assets/photos/event-4.webp",
       "http://localhost:8123/assets/flags/Flag_of_the_United_States.svg",
       "http://localhost:8123/assets/photos/event-5.webp",
-      "http://localhost:8123/manifest.webmanifest",
       "http://localhost:8123/assets/social/icon-192.png"
     ]
   },
