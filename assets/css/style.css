@@ -834,16 +834,16 @@ a:hover { color: var(--ink-1); }
   font-family: "Hangout", "Inter", sans-serif;
   font-weight: 400;
   color: #38b6ff;
-  /* Hangout's B and S swashes overhang their own advance by ~0.12em, so the
-     word needs that much tracking to keep the glyphs from colliding at the
-     70-110px display size. Its caps are ~1.18x Inter's, so the size is scaled
-     to sit level with the sentence around it. */
-  font-size: 0.84em;
-  letter-spacing: 0.18em;
+  /* The word keeps the scale and tight fit it had before v1.6.106: Hangout's
+     ribbon capitals overhang their advance (the B by 0.121em, the S by
+     0.067em), so 0.13em is the smallest even tracking that keeps the swashes
+     off the next glyph without spreading the word into separate letters. */
+  font-size: 0.78em;
+  letter-spacing: 0.13em;
   vertical-align: 0;
-  margin-left: 0.04em;
-  /* letter-spacing also trails the last glyph; hand that air to the space */
-  margin-right: -0.18em;
+  /* the B hangs 0.14em left of its origin and the S 0.067em past its advance */
+  margin-left: 0.13em;
+  margin-right: 0.05em;
 }
 /* the "MT" inside the studio name, set in white on the cyan word */
 .builtby__mark-part { color: #fff; }
