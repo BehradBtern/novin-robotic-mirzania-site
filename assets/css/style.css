@@ -16,6 +16,16 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
+/* Hangout (Quarantype, display, one weight) — only the studio name in the
+   closing credit uses it. Latin subset, 5 KB, so it never delays the page. */
+@font-face {
+  font-family: "Hangout";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/hangout-latin.woff2") format("woff2");
+}
+
 /* The site is set in one voice: Cormorant Garamond, everywhere. Because its
    x-height is far smaller than Inter's, every size below is optically corrected
    (see font-size-adjust on body) rather than swapped one-for-one. Variable
@@ -821,16 +831,19 @@ a:hover { color: var(--ink-1); }
    keeps the line's bold Inter. Hangout is a unicase-ish display face, so it is
    nudged in size and tracking to sit level with the surrounding caps. */
 .builtby__mark {
-  /* the studio name keeps the sentence's face at full size: Hangout's display
-     glyphs were wider than their advances at this size and the word collided. */
-  font-family: inherit;
-  font-weight: inherit;
+  font-family: "Hangout", "Inter", sans-serif;
+  font-weight: 400;
   color: #38b6ff;
-  font-size: 1em;
-  letter-spacing: inherit;
+  /* Hangout's B and S swashes overhang their own advance by ~0.12em, so the
+     word needs that much tracking to keep the glyphs from colliding at the
+     70-110px display size. Its caps are ~1.18x Inter's, so the size is scaled
+     to sit level with the sentence around it. */
+  font-size: 0.84em;
+  letter-spacing: 0.18em;
   vertical-align: 0;
-  margin-left: 0.06em;
-  margin-right: 0.02em;
+  margin-left: 0.04em;
+  /* letter-spacing also trails the last glyph; hand that air to the space */
+  margin-right: -0.18em;
 }
 /* the "MT" inside the studio name, set in white on the cyan word */
 .builtby__mark-part { color: #fff; }
