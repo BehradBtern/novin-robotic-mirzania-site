@@ -289,7 +289,7 @@
      uniform stack (off all zero) and a shorter, lower window. */
   var plCleared = false;
   var hpGallery = doc.getElementById("gallery");
-  var galleryLast = null, galleryLive = false;
+  var galleryLast = null, galleryLive = null;
   var builtHeroLast = null;
   /* the one display line on the desktop page that scrolls in and out: the
      gallery heading. Its two lines sit in the same grid cell so the scroll can
@@ -705,6 +705,9 @@
       if (live !== galleryLive) {
         galleryLive = live;
         hpGallery.classList.toggle("is-live", live);
+        /* an invisible carousel must not hold keyboard focus: the stage and its
+           eight faces stay tabbable while the section is at opacity 0 otherwise */
+        hpGallery.toggleAttribute("inert", !live);
       }
     }
   }
@@ -1181,7 +1184,9 @@
     pSmooth = pTarget = qaPinned;
     render(qaPinned);
   } else if (reduced) {
-    /* static layout handled entirely by the .reduced-motion CSS */
+    /* static layout handled entirely by the .reduced-motion CSS; the gallery is a
+       visible block there, so it must stay reachable by keyboard */
+    if (hpGallery) hpGallery.removeAttribute("inert");
   } else {
     pSmooth = pTarget = currentP();
     render(pSmooth);

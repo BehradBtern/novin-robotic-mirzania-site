@@ -778,6 +778,9 @@ a:hover { color: var(--ink-1); }
 
 .footer__list { margin-top: var(--space-4); display: grid; row-gap: var(--space-2); }
 .footer__list a { font-size: 0.9375rem; }
+/* the browser's default underline is too heavy at this size and cuts the
+   descenders; a hairline sits with the oldstyle figures instead */
+.footer a { text-decoration-thickness: 1px; text-underline-offset: 0.32em; }
 .footer__address { font-size: 0.9375rem; color: var(--ink-2); }
 
 /* outlet credits for the award photography */
@@ -978,6 +981,7 @@ a:hover { color: var(--ink-1); }
   padding: 8vh 6vw;
   overflow: hidden;
   z-index: 2;
+  align-self: stretch;
 }
 
 .reduced-motion .gallery::before { display: none; }
@@ -992,16 +996,34 @@ a:hover { color: var(--ink-1); }
 .reduced-motion .hero__stage {
   position: static;
   padding: clamp(24px, 4vh, 48px) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(24px, 4vh, 40px);
 }
 .reduced-motion .hero__frame {
   position: static;
   transform: none;
   margin: 0 auto;
+  order: -1;
   width: min(var(--frame-w, min(420px, 72vw)), calc(100vh * 1.2757 * 0.90));
 }
 .reduced-motion .hero__markbox { display: none; }
 .reduced-motion .hero__matrix { display: none; }
-.reduced-motion .hero__side { display: none; }
+/* the story copy is content, not motion: lay it out as static blocks rather than
+   hiding it, so a reduced-motion visitor still gets the founder and the premise */
+.reduced-motion .hero__side:not(.morph-soft) {
+  display: block;
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: auto;
+  max-width: 62ch;
+  padding: 0 6vw;
+  opacity: 1 !important;
+  pointer-events: auto;
+}
 .reduced-motion .hero__places { display: none; }
 
 .sr-only {

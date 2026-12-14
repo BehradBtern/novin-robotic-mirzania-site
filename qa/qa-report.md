@@ -1,6 +1,6 @@
 # QA report � logo-sequence site (v1.3.6 round)
 
-- Revision: `d09e84d` · generated 2026-12-13T05:51:24.992Z
+- Revision: `d99ed42` · generated 2026-12-14T14:46:29.425Z
 - Environment: win32 x64 · Node v22.22.0 · puppeteer-core 25.19.0
 - Chrome: Chrome/158.0.8127.109 · Edge: Edg/159.0.4402.55
 - Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;
@@ -21,7 +21,7 @@
 | c | enlarged state (right edge): half clipped, exact 45-degree pose, no overflow | PASS | [{"vp":"1280x800","visFrac":0.497,"markCx":1282.6,"spin":360,"overflow":0,"ok":true},{"vp":"1440x900","visFrac":0.497,"markCx":1443,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","visFrac":0.497,"markCx":1923.5,"spin":360,"overflow":0,"ok":true}] | visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0 | evidence/b/halfclip-audit.json<br>evidence/b/bigright-1440x900.png |
 | c | big left: half clipped at the left edge, 45-degree pose | PASS | [{"vp":"1280x800","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1440x900","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1920x1080","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true}] | visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone | evidence/b/bigleft-audit.json<br>evidence/b/bigleft-1440x900.png |
 | c | mid-sweep: the big mark crosses the middle, fully on screen | PASS | {"mcx":722.1,"spin":315} | at p=0.77 the big mark sits between the edges, centred vertically | evidence/b/sweep-1440x900.png |
-| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":5356,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
+| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":6269,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
 | c | founder phase: rain morph-out is a smooth partial fade | PASS | {"mtxOp":0.5} | at p=0.545 the rain is mid-fade (0.03 < opacity < 0.97) | � |
 | c | spin phase: no rain (the effect lives with the founder text) | PASS | {"mtxOp":0} | at p=0.24 the rain is off (opacity <= 0.03) | � |
 | d | international places overlay (rows fanned to the logo contour, per-line alignment) | PASS | [{"vp":"1440x900","n":5,"minOp":1,"flagsOk":true,"minGap":-265,"lefts":[205,349,440,314,164],"band":0,"overflow":0,"scan":{"zones":[{"left":290,"edge":188,"gap":102,"hits":0},{"left":434,"edge":333,"gap":101,"hits":0},{"left":525,"edge":428,"gap":97,"hits":0},{"left":399,"edge":307,"gap":92,"hits":0},{"left":249,"edge" | at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone | evidence/d/hero-places-1440x900.png<br>evidence/d/hero-places-1280x800.png |
@@ -38,11 +38,11 @@
 | g | responsive: phone edition below 1024px, no overflow at or above it | PASS | [{"vp":"360x740","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"810x1080","ok":true,"mobile":"1","hero":"none","phone-page":"block","overflow@phone":0},{"vp":"1024x768","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"1194x834","ok":true,"overflow@0.7":0,"overflow@1":0},{"vp":"128 | sub-1024 viewports swap to the static phone page; 1024+ (tablet landscape included) lay out with overflow <= 1px | evidence/g/responsive.json |
 | l | tablets: desktop >= 1024 with clearance, portrait and phones get the phone edition | PASS | [{"label":"iPad portrait","vp":"810x1080","mode":"phone","mobile":true,"hero":"none","gap":null,"ok":true},{"label":"iPad landscape 1024","vp":"1024x768","mode":"desktop","mobile":false,"hero":"block","gap":11,"ok":true},{"label":"iPad 10.9 landscape","vp":"1080x810","mode":"desktop","mobile":false,"hero":"block","gap" | iPad landscape 1024/1080/1194 mount the sequence with >= 8px between the longest row and the collage; iPad portrait, iPhone portrait and iPhone desktop-mode render the static phone page | evidence/l/tablet-matrix.json |
 | m | photo credits: each frame names its outlet, footer lists them | PASS | {"count":5,"credits":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"expected":["Jamaran (IRNA)","Young Journalists Club","Mehr News Agency","Sinapress","Mehr News Agency"],"footer":"Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress.","match": | five frames each carry the outlet from content.js, the footer line matches footer.photoCredit, and the caption is at least 8px | evidence/m/photo-credits-1440.png |
-| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":431,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(407.93deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
+| n | gallery phase: frames spin, click opens, Esc closes | PASS | {"state":{"faces":8,"expected":8,"tabbable":true,"loaded":8,"transform":"translateZ(-509px) rotateY(-12deg)","stageH":431,"visible":true,"inStage":true},"afterDrag":"translateZ(-509px) rotateY(407.78deg)","box1":{"open":true,"cap":"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency","role":"dialog","modal":"true"," | the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it | evidence/n/gallery-1440.png<br>evidence/n/gallery-lightbox-1440.png |
 | o | desktop scroll morph: each text hand-off cross-morphs (sharp copy + static blurred twin); filters removed at rest | PASS | {"sideMid":{"left":{"O":0.1,"F":"none"},"softLeft":{"O":0.216,"F":"blur(5px)"},"right":{"O":0.1,"F":"none"},"softRight":{"O":0.216,"F":"blur(5px)"}},"sideSharp":{"left":"none","right":"none","softLeftO":0},"handoff1":{"side":{"O":0.1,"F":"none"},"soft":{"O":0.216,"F":"blur(5px)"},"rows":[{"n":"International plac","O":0 | at p=0.40 both side columns are mid-fade: the sharp copy has filter none and its blurred twin is >0.5px, the two opacities adding up to the column weight; at p=0.47 the sharp copy is fully opaque and the twin is off; at p=0.615 the side columns are mid-hand-off with the twin carrying the blur AND at least one country row is 0.15-0.75 opaque with filter none; at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are on stage, each sharp copy unfiltered with its blurred twin >0.5px, the four opacities adding up to 1.0, sharing one grid cell while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line and twins are hidden; at p=0.65 every row is settled and sharp; the twins keep one baked blur value at every sample and no sharp text ever picks up a filter; no url(#threshold) filter is ever applied | evidence/o/morph-side-1440.png<br>evidence/o/morph-handoff1-1440.png<br>evidence/o/morph-handoff2-1440.png<br>evidence/o/morph-title-1440.png |
 | h | reduced motion: signature drawn statically; big mark stays removed | PASS | {"hasClass":true,"sigLayers":3,"sigContent":"NOVIN ROBOTIC MIRZANIA","sigDash":0,"endmark":0,"overflow":0} | reduced class on; signature 3 layers with dashoffset 0; no endmark; no overflow | evidence/h/reduced-1440-full.png |
-| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":32},"resources":32,"transferBytes":886790} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
-| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7.1} | informational only | � |
+| i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":32},"resources":32,"transferBytes":887872} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
+| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":6.9,"frameP95Ms":7} | informational only | � |
 | j | resize mid-sequence | PASS | {"p":[0.55,0.61875],"spin":192.1219889322917,"expSpin":192.1} | state re-renders consistently after resize | � |
 | j | fling (wheel bursts) | PASS | {"p":1,"mapP":1} | end state == mapping ±0.002 | � |
 | j | reload mid-sequence | PASS | {"scrollY":1080,"p":0.5,"mapP":0.5} | deterministic restore | � |
@@ -57,7 +57,7 @@
 - OBSERVED: 0
 - NOT PERFORMED: 0
 
-## Evidence files (817)
+## Evidence files (1015)
 
 - `qa/evidence/a/intro-1280x800.png`
 - `qa/evidence/a/intro-1440x900.png`
@@ -511,6 +511,28 @@
 - `qa/evidence/f/roundtrip-logoswap-final.png`
 - `qa/evidence/f/roundtrip.json`
 - `qa/evidence/f/signature-audit.json`
+- `qa/evidence/final/fix-1000.png`
+- `qa/evidence/final/fix-1500.png`
+- `qa/evidence/final/hid-1000.png`
+- `qa/evidence/final/hid-400.png`
+- `qa/evidence/final/iso-a-asis.png`
+- `qa/evidence/final/iso-b-nowillchange.png`
+- `qa/evidence/final/iso-c-noframe.png`
+- `qa/evidence/final/iso-d-sticky-auto.png`
+- `qa/evidence/final/iso-e-nowillchange-all-300.png`
+- `qa/evidence/final/iso-e-nowillchange-all.png`
+- `qa/evidence/final/marker-1000.png`
+- `qa/evidence/final/rm-1280-gallery.png`
+- `qa/evidence/final/rm-1280-mid.png`
+- `qa/evidence/final/rm-1280-top.png`
+- `qa/evidence/final/rm-1440-debug.png`
+- `qa/evidence/final/rm-1440-gallery.png`
+- `qa/evidence/final/rm-1440-mid.png`
+- `qa/evidence/final/rm-1440-top.png`
+- `qa/evidence/final/rm-1440-y1100.png`
+- `qa/evidence/final/rm-outline.png`
+- `qa/evidence/final/rm-wheel-1.png`
+- `qa/evidence/final/rm-wheel-2.png`
 - `qa/evidence/font-A_inter700.png`
 - `qa/evidence/font-B_cormorant700.png`
 - `qa/evidence/font-C_inter800.png`
@@ -553,6 +575,74 @@
 - `qa/evidence/layout/before-390-m-story.png`
 - `qa/evidence/layout/before-390-top.png`
 - `qa/evidence/layout/layout-audit.json`
+- `qa/evidence/lens/1440-00-intro.png`
+- `qa/evidence/lens/1440-03-swap.png`
+- `qa/evidence/lens/1440-042-copyin.png`
+- `qa/evidence/lens/1440-05-side.png`
+- `qa/evidence/lens/1440-062-handoff.png`
+- `qa/evidence/lens/1440-067-places-in.png`
+- `qa/evidence/lens/1440-0696-places.png`
+- `qa/evidence/lens/1440-080-gallery-in.png`
+- `qa/evidence/lens/1440-086-gallery.png`
+- `qa/evidence/lens/1440-093-credit.png`
+- `qa/evidence/lens/1440-0985-end.png`
+- `qa/evidence/lens/1440-footer-top.png`
+- `qa/evidence/lens/1440-footer.png`
+- `qa/evidence/lens/capture.json`
+- `qa/evidence/lens/phone-00.png`
+- `qa/evidence/lens/phone-01.png`
+- `qa/evidence/lens/phone-02.png`
+- `qa/evidence/lens/phone-03.png`
+- `qa/evidence/lens/phone-04.png`
+- `qa/evidence/lens/phone-05.png`
+- `qa/evidence/lens/phone-06.png`
+- `qa/evidence/lens/phone-07.png`
+- `qa/evidence/lens/phone-full.png`
+- `qa/evidence/lens2/1440-0.png`
+- `qa/evidence/lens2/1440-0_12.png`
+- `qa/evidence/lens2/1440-0_28.png`
+- `qa/evidence/lens2/1440-0_4.png`
+- `qa/evidence/lens2/1440-0_5.png`
+- `qa/evidence/lens2/1440-0_6.png`
+- `qa/evidence/lens2/1440-0_665.png`
+- `qa/evidence/lens2/1440-0_7.png`
+- `qa/evidence/lens2/1440-0_78.png`
+- `qa/evidence/lens2/1440-0_86.png`
+- `qa/evidence/lens2/1440-0_92.png`
+- `qa/evidence/lens2/1440-0_965.png`
+- `qa/evidence/lens2/1440-0_995.png`
+- `qa/evidence/lens2/1440-1_0-heroend.png`
+- `qa/evidence/lens2/1440-page-1.png`
+- `qa/evidence/lens2/1440-page-2.png`
+- `qa/evidence/lens2/1440-page-3.png`
+- `qa/evidence/lens2/1440-page-4.png`
+- `qa/evidence/lens2/390-00.png`
+- `qa/evidence/lens2/390-01.png`
+- `qa/evidence/lens2/390-02.png`
+- `qa/evidence/lens2/390-03.png`
+- `qa/evidence/lens2/390-04.png`
+- `qa/evidence/lens2/390-05.png`
+- `qa/evidence/lens2/390-06.png`
+- `qa/evidence/lens2/390-07.png`
+- `qa/evidence/lens2/chk-086.png`
+- `qa/evidence/lens2/chk-lightbox.png`
+- `qa/evidence/lens2/chk-lightbox2.png`
+- `qa/evidence/lens2/chk-reduced.png`
+- `qa/evidence/lens2/chk-seam.png`
+- `qa/evidence/lens2/chk-sig.png`
+- `qa/evidence/lens2/contrast2.json`
+- `qa/evidence/lens2/report.json`
+- `qa/evidence/lens2/zoom-phone-brand.png`
+- `qa/evidence/lens2/zoom-phone-chips.png`
+- `qa/evidence/lens2/zoom-phone-sections.png`
+- `qa/evidence/lens2/zoom-phone-signature.png`
+- `qa/evidence/lens2/zoom-phone-turkey-card.png`
+- `qa/evidence/lens2/zoom2-phone-brand.png`
+- `qa/evidence/lens2/zoom2-phone-chips.png`
+- `qa/evidence/lens2/zoom2-phone-contact.png`
+- `qa/evidence/lens2/zoom2-phone-meta.png`
+- `qa/evidence/lens2/zoom2-phone-sig.png`
+- `qa/evidence/lens2/zoom2-phone-turkey.png`
 - `qa/evidence/live/live-morph-0_8.png`
 - `qa/evidence/live/live-morph-0_845.png`
 - `qa/evidence/live/live-morph-0_858.png`
@@ -612,6 +702,22 @@
 - `qa/evidence/mark-inline-1024.png`
 - `qa/evidence/mark-inline-1440.png`
 - `qa/evidence/mark-inline-1920.png`
+- `qa/evidence/mb/end-1440.png`
+- `qa/evidence/mb/end-minus-200.png`
+- `qa/evidence/mb/end-minus-400.png`
+- `qa/evidence/mb/end-minus-80.png`
+- `qa/evidence/mb/end-scrolled-1440.png`
+- `qa/evidence/mb/gallery-086-1440.png`
+- `qa/evidence/mb/probe.txt`
+- `qa/evidence/mb/probe2.txt`
+- `qa/evidence/mb/red-1450.png`
+- `qa/evidence/mb/red-390-top.png`
+- `qa/evidence/mb/red-880.png`
+- `qa/evidence/mb/reduced-1440-top.png`
+- `qa/evidence/mb/reduced-copy-1440.png`
+- `qa/evidence/mb/reduced-copy2-1440.png`
+- `qa/evidence/mb/reduced-top-1280.png`
+- `qa/evidence/mb/reduced-top-1440.png`
 - `qa/evidence/mobile/desktop-1280x800-q1.png`
 - `qa/evidence/mobile/desktop-1440x900-q0.5.png`
 - `qa/evidence/mobile/desktop-1440x900-q0.png`
@@ -656,6 +762,94 @@
 - `qa/evidence/perf/scroll-probe.json`
 - `qa/evidence/perf/scroll-probe2.json`
 - `qa/evidence/perf/wheel.json`
+- `qa/evidence/pixel/metrics.json`
+- `qa/evidence/pixel/p-footer.png`
+- `qa/evidence/pixel/p0-intro.png`
+- `qa/evidence/pixel/p05-side.png`
+- `qa/evidence/pixel/p0696-places.png`
+- `qa/evidence/pixel/p086-gallery.png`
+- `qa/evidence/pixel/p093-dock.png`
+- `qa/evidence/pixel/p1-end.png`
+- `qa/evidence/pixel-audit/1024x768-y0.png`
+- `qa/evidence/pixel-audit/1024x768-y1376.png`
+- `qa/evidence/pixel-audit/1024x768-y1801.png`
+- `qa/evidence/pixel-audit/1024x768-y2252.png`
+- `qa/evidence/pixel-audit/1024x768-y2502.png`
+- `qa/evidence/pixel-audit/1024x768-y450.png`
+- `qa/evidence/pixel-audit/1024x768-y951.png`
+- `qa/evidence/pixel-audit/1280x800-y0.png`
+- `qa/evidence/pixel-audit/1280x800-y1437.png`
+- `qa/evidence/pixel-audit/1280x800-y1881.png`
+- `qa/evidence/pixel-audit/1280x800-y2352.png`
+- `qa/evidence/pixel-audit/1280x800-y2613.png`
+- `qa/evidence/pixel-audit/1280x800-y470.png`
+- `qa/evidence/pixel-audit/1280x800-y993.png`
+- `qa/evidence/pixel-audit/1440x900-y0.png`
+- `qa/evidence/pixel-audit/1440x900-y1096.png`
+- `qa/evidence/pixel-audit/1440x900-y1587.png`
+- `qa/evidence/pixel-audit/1440x900-y2077.png`
+- `qa/evidence/pixel-audit/1440x900-y2597.png`
+- `qa/evidence/pixel-audit/1440x900-y2885.png`
+- `qa/evidence/pixel-audit/1440x900-y519.png`
+- `qa/evidence/pixel-audit/1920x1080-y0.png`
+- `qa/evidence/pixel-audit/1920x1080-y1279.png`
+- `qa/evidence/pixel-audit/1920x1080-y1851.png`
+- `qa/evidence/pixel-audit/1920x1080-y2423.png`
+- `qa/evidence/pixel-audit/1920x1080-y3029.png`
+- `qa/evidence/pixel-audit/1920x1080-y3365.png`
+- `qa/evidence/pixel-audit/1920x1080-y606.png`
+- `qa/evidence/pixel-audit/360x800-y0.png`
+- `qa/evidence/pixel-audit/360x800-y1846.png`
+- `qa/evidence/pixel-audit/360x800-y2671.png`
+- `qa/evidence/pixel-audit/360x800-y3497.png`
+- `qa/evidence/pixel-audit/360x800-y4371.png`
+- `qa/evidence/pixel-audit/360x800-y4857.png`
+- `qa/evidence/pixel-audit/360x800-y874.png`
+- `qa/evidence/pixel-audit/390x844-y0.png`
+- `qa/evidence/pixel-audit/390x844-y1854.png`
+- `qa/evidence/pixel-audit/390x844-y2683.png`
+- `qa/evidence/pixel-audit/390x844-y3513.png`
+- `qa/evidence/pixel-audit/390x844-y4391.png`
+- `qa/evidence/pixel-audit/390x844-y4879.png`
+- `qa/evidence/pixel-audit/390x844-y878.png`
+- `qa/evidence/pixel-audit/810x1180-y0.png`
+- `qa/evidence/pixel-audit/810x1180-y2071.png`
+- `qa/evidence/pixel-audit/810x1180-y2997.png`
+- `qa/evidence/pixel-audit/810x1180-y3923.png`
+- `qa/evidence/pixel-audit/810x1180-y4904.png`
+- `qa/evidence/pixel-audit/810x1180-y5449.png`
+- `qa/evidence/pixel-audit/810x1180-y981.png`
+- `qa/evidence/pixel-audit/audit.json`
+- `qa/evidence/pixel-audit/collide.json`
+- `qa/evidence/pixel-audit/firstpaint-1440-0.png`
+- `qa/evidence/pixel-audit/firstpaint-1440-120.png`
+- `qa/evidence/pixel-audit/firstpaint-1440-400.png`
+- `qa/evidence/pixel-audit/firstpaint-390-0.png`
+- `qa/evidence/pixel-audit/firstpaint-390-120.png`
+- `qa/evidence/pixel-audit/firstpaint-390-400.png`
+- `qa/evidence/pixel-audit/focus-1440.png`
+- `qa/evidence/pixel-audit/gallery-1440.png`
+- `qa/evidence/pixel-audit/gallery-390.png`
+- `qa/evidence/pixel-audit/gallery-live-1440.png`
+- `qa/evidence/pixel-audit/lightbox-1440.png`
+- `qa/evidence/pixel-audit/loading-1440.png`
+- `qa/evidence/pixel-audit/nojs-1440.png`
+- `qa/evidence/pixel-audit/nojs-390.png`
+- `qa/evidence/pixel-audit/reduced-1440-bottom.png`
+- `qa/evidence/pixel-audit/reduced-1440-top.png`
+- `qa/evidence/pixel-audit/reduced-390-bottom.png`
+- `qa/evidence/pixel-audit/reduced-390-top.png`
+- `qa/evidence/pixel-audit/run.log`
+- `qa/evidence/pixel-audit/slow-1440-200.png`
+- `qa/evidence/pixel-audit/slow-1440-3000.png`
+- `qa/evidence/pixel-audit/slow-1440-900.png`
+- `qa/evidence/pixel-audit/slow-390-200.png`
+- `qa/evidence/pixel-audit/slow-390-3000.png`
+- `qa/evidence/pixel-audit/slow-390-900.png`
+- `qa/evidence/pixel-audit/top-1440.png`
+- `qa/evidence/pixel-audit/top-1920.png`
+- `qa/evidence/pixel-audit/top-360.png`
+- `qa/evidence/pixel-audit/top-810.png`
 - `qa/evidence/probe/bg-end-1440.png`
 - `qa/evidence/probe/bg-final-1920.png`
 - `qa/evidence/probe/bg-final-dock.png`
@@ -835,6 +1029,10 @@
 - `qa/evidence/probe/tablet-ok-1024.png`
 - `qa/evidence/probe/zoom-brand.png`
 - `qa/evidence/probe/zoom-top.png`
+- `qa/evidence/rigel/404-deep-390x844.png`
+- `qa/evidence/rigel/contrast.json`
+- `qa/evidence/seo/404-desktop.png`
+- `qa/evidence/seo/404-phone.png`
 - `qa/evidence/serve-1280.png`
 - `qa/evidence/serve-1440.png`
 - `qa/evidence/serve-1920.png`
