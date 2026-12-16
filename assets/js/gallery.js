@@ -152,6 +152,12 @@
     if (e.key === "ArrowRight") { spin += step; apply(spin); e.preventDefault(); }
     if (e.key === "Enter" || e.key === " ") {
       var face = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".gallery__face") : null;
+      if (!face) {
+        /* focus sits on the carousel itself: open the frame facing the viewer */
+        var step = 360 / count;
+        var idx = ((Math.round(-spin / step) % count) + count) % count;
+        face = faces[idx];
+      }
       if (face) { open(Number(face.getAttribute("data-index"))); e.preventDefault(); }
     }
   });
@@ -211,4 +217,30 @@
   }, { passive: true });
 
   layout();
+
+  /* the skip link cannot use the browser's hash jump: the drum is a scroll
+     PHASE, not a place in the document, so #gallery's layout position is
+     twelve hundred pixels above the frame where the photographs are lit.
+     Scroll to the lit frame and put focus on the carousel instead. */
+  var skipLink = document.querySelector(".skip-link--desktop");
+  if (skipLink) {
+    skipLink.addEventListener("click", function (e) {
+      var heroEl = document.getElementById("story");
+      if (!heroEl) return;
+      e.preventDefault();
+      var st = window.__heroState ? window.__heroState() : null;
+      var travel = st && st.travel ? st.travel : heroEl.offsetHeight - window.innerHeight;
+      var top = (st && typeof st.heroTop === "number" ? st.heroTop : heroEl.offsetTop) + travel * 0.87;
+      window.scrollTo({ top: Math.round(top), behavior: "auto" });
+      /* the drum is inert until its phase lights, and the phase follows the
+         scroll event: keep asking for focus until the phase lets it land */
+      var started = performance.now();
+      (function focusWhenLive() {
+        stage.focus({ preventScroll: true });
+        if (document.activeElement !== stage && performance.now() - started < 3000) {
+          window.requestAnimationFrame(focusWhenLive);
+        }
+      })();
+    });
+  }
 })();

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node server.js",
     "qa": "node qa/run-qa.mjs",
+    "qa:a11y": "node qa/a11y-audit.mjs",
     "qa:mobile": "node qa/mobile-check.mjs"
   }
 }
