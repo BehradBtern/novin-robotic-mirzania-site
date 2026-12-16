@@ -464,6 +464,11 @@ html.m-lightbox-open body { overflow: hidden; }
 .footer__builtby { margin-top: 28px; font-size: 1.0625rem; }
 .footer__legal { margin-top: 40px; }
 
+/* the desktop skip target (#gallery) is the 3D drum, which this edition does
+   not have; the mosaic is #m-gallery, so the phone link replaces it */
+.skip-link--desktop { display: none; }
+.skip-link--phone { display: inline-block; }
+
 @media (prefers-reduced-motion: reduce) {
 .m-hero__halo { background: radial-gradient(circle, rgba(86, 193, 201, 0.16) 0%, rgba(86, 193, 201, 0) 70%); }
 .m-shot, .m-lightbox { transition: none; }

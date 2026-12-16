@@ -70,6 +70,11 @@ html { -webkit-text-size-adjust: 100%; }
 
 .gallery.is-live { opacity: 1; pointer-events: auto; }
 
+/* keyboard users reach the drum before the scroll phase lights it; tabbing
+   into it is an explicit request to see it, so reveal it instead of leaving
+   focus on an invisible carousel */
+.gallery:focus-within { opacity: 1 !important; pointer-events: auto; }
+
 /* a soft scrim so the photos never sit directly on the moving plane */
 .gallery::before {
   content: "";
@@ -233,6 +238,27 @@ html { -webkit-text-size-adjust: 100%; }
   text-align: center;
 }
 
+/* keyboard-reachable dismiss: the whole overlay closes on click, but a
+   button gives Tab and screen-reader users a named control */
+.gallery__lbclose {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: rgba(23, 25, 27, 0.72);
+  color: var(--ink-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font: 400 22px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.gallery__lbclose:hover { background: rgba(23, 25, 27, 0.95); border-color: var(--ink-2); }
+
 html.gallery-open, html.gallery-open body { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -384,6 +410,8 @@ a:hover { color: var(--ink-1); }
   transition: top 160ms ease;
 }
 .skip-link:focus { top: 16px; }
+/* the phone edition carries its own skip target (the mosaic, not the drum) */
+.skip-link--phone { display: none; }
 
 .noscript-note {
   padding: 24px;
@@ -787,7 +815,7 @@ a:hover { color: var(--ink-1); }
 }
 
 .footer__list { margin-top: var(--space-4); display: grid; row-gap: var(--space-2); }
-.footer__list a { font-size: 0.9375rem; }
+.footer__list a { font-size: 0.9375rem; display: inline-block; padding-block: 3px; }
 /* the browser's default underline is too heavy at this size and cuts the
    descenders; a hairline sits with the oldstyle figures instead */
 .footer a { text-decoration-thickness: 1px; text-underline-offset: 0.32em; }

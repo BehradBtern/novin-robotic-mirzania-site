@@ -3,12 +3,12 @@
     "os": "win32 x64",
     "node": "v22.22.0",
     "puppeteer": "25.19.0",
-    "chrome": "Chrome/158.0.8127.109",
+    "chrome": "Chrome/159.0.8154.59",
     "edge": "Edg/159.0.4402.55",
-    "generatedAt": "2026-12-14T14:46:29.425Z",
-    "sha": "d99ed42"
+    "generatedAt": "2026-12-16T04:41:53.746Z",
+    "sha": "9b8b0f6"
   },
-  "generatedAt": "2026-12-14T14:46:29.425Z",
+  "generatedAt": "2026-12-16T04:41:53.746Z",
   "counts": {
     "PASS": 36,
     "FAIL": 0,
@@ -32,7 +32,7 @@
       "id": "a",
       "entry": "old placeholder elements removed from DOM (legacy programmes/cards, not the new gallery)",
       "status": "PASS",
-      "value": "{\"copy\":0,\"indicator\":0,\"hint\":0,\"rmMark\":0} galleryGone=undefined body=[\"A.skip-link\",\"NOSCRIPT\",\"SECTION#story.hero\",\"MAIN#m-page.m-page\",\"DIV#m-lightbox.m-lightbox\",\"FOOTER#footer.footer\"]",
+      "value": "{\"copy\":0,\"indicator\":0,\"hint\":0,\"rmMark\":0} galleryGone=undefined body=[\"A.skip-link\",\"A.skip-link\",\"NOSCRIPT\",\"MAIN#story.hero\",\"MAIN#m-page.m-page\",\"DIV#m-lightbox.m-lightbox\",\"FOOTER#footer.footer\"]",
       "threshold": "copy/indicator/hint/rm-mark/gallery counts all 0; body = skip-link + noscript + hero + footer",
       "evidence": [
         "evidence/a/nav-sweep.json"
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":6269,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":6380,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -314,7 +314,7 @@
       "id": "n",
       "entry": "gallery phase: frames spin, click opens, Esc closes",
       "status": "PASS",
-      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":431,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(407.78deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
+      "value": "{\"state\":{\"faces\":8,\"expected\":8,\"tabbable\":true,\"loaded\":8,\"transform\":\"translateZ(-509px) rotateY(-12deg)\",\"stageH\":431,\"visible\":true,\"inStage\":true},\"afterDrag\":\"translateZ(-509px) rotateY(408.07deg)\",\"box1\":{\"open\":true,\"cap\":\"Drone Aerial Combat trio, APRC 2026 — Mehr News Agency\",\"role\":\"dialog\",\"modal\":\"true\",\"hasSrc\":true},\"closed\":true}",
       "threshold": "the gallery is a layer inside the sticky stage, fully visible at p=0.86: nine focusable faces with images loaded, a drag changes the cylinder transform, clicking opens a dialog with credit text, Escape closes it",
       "evidence": [
         "evidence/n/gallery-1440.png",
@@ -351,7 +351,7 @@
       "id": "i",
       "entry": "perf: zero errors, local-only",
       "status": "PASS",
-      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":32},\"resources\":32,\"transferBytes\":887872}",
+      "value": "{\"consoleErrors\":0,\"pageErrors\":0,\"failed\":0,\"hosts\":{\"localhost:8123\":34},\"resources\":34,\"transferBytes\":983926}",
       "threshold": "0 errors; localhost-only; no failed requests",
       "evidence": [
         "evidence/i/perf.json"
@@ -362,7 +362,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7}",
+      "value": "{\"cls\":0,\"frameMedianMs\":6.9,\"frameP95Ms\":7.1}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""

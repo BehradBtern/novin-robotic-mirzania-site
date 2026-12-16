@@ -246,7 +246,8 @@
     lightbox.hidden = false;
     window.requestAnimationFrame(function () { lightbox.classList.add("is-open"); });
     root.classList.add("m-lightbox-open");
-    lightbox.focus();
+    var closeBtn = lightbox.querySelector(".m-lightbox__close");
+    (closeBtn || lightbox).focus();
   }
 
   function closeShot() {
@@ -290,6 +291,12 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && !lightbox.hidden) closeShot();
+    });
+    lightbox.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var btn = lightbox.querySelector(".m-lightbox__close");
+      (btn || lightbox).focus();
     });
   }
 

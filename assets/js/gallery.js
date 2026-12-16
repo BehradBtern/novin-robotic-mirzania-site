@@ -39,6 +39,12 @@
 
     fig.appendChild(img);
     fig.appendChild(cap);
+    /* the whole frame is the control: name it for screen readers and let
+       Enter/Space open it (handled by the stage's keydown below) */
+    fig.setAttribute("role", "button");
+    fig.setAttribute("tabindex", "0");
+    fig.setAttribute("aria-label", "Open photograph: " + (item.caption || "Award photograph"));
+    fig.setAttribute("aria-haspopup", "dialog");
     cylinder.appendChild(fig);
     faces.push(fig);
   });
@@ -156,6 +162,7 @@
   if (box && box.parentNode !== document.body) document.body.appendChild(box);
   var boxImg = box.querySelector("img");
   var boxCap = box.querySelector(".gallery__lbcap");
+  var boxClose = box.querySelector(".gallery__lbclose");
   var lastFocus = null;
 
   function open(index) {
@@ -165,10 +172,13 @@
     boxImg.src = item.src;
     boxImg.alt = item.caption || "Award photograph";
     boxCap.textContent = (item.caption ? item.caption + " — " : "") + (item.credit || "");
+    /* the dialog is named with the photograph it shows, so it is announced
+       with its caption instead of a generic "Photograph" */
+    box.setAttribute("aria-label", (item.caption ? item.caption : "Photograph") + (item.credit ? " — " + item.credit : ""));
     box.hidden = false;
     window.requestAnimationFrame(function () { box.classList.add("is-open"); });
     document.documentElement.classList.add("gallery-open");
-    box.focus();
+    (boxClose || box).focus();
   }
 
   function close() {
@@ -179,6 +189,13 @@
   }
 
   box.addEventListener("click", close);
+  /* keep Tab inside the dialog: the close button is its only control */
+  box.addEventListener("keydown", function (e) {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      (boxClose || box).focus();
+    }
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !box.hidden) close();
   });
@@ -194,5 +211,4 @@
   }, { passive: true });
 
   layout();
-  faces.forEach(function (f) { f.setAttribute("tabindex", "0"); });
 })();
