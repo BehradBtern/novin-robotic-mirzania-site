@@ -41,7 +41,16 @@ export function serve(dir, port, { csp = true } = {}) {
       const file = path.normalize(path.join(dir, p));
       if (!file.startsWith(dir)) { res.writeHead(403); res.end('Forbidden'); return; }
       fs.readFile(file, (err, data) => {
-        if (err) { res.writeHead(404); res.end('Not found: ' + p); return; }
+        if (err) {
+          /* Vercel serves its analytics script at this path in production; the
+             local mirror stubs it so the page does not log a 404 here */
+          if (p === '/_vercel/insights/script.js') {
+            res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+            res.end('/* local stub for the Vercel Web Analytics script */\n');
+            return;
+          }
+          res.writeHead(404); res.end('Not found: ' + p); return;
+        }
         const headers = {
           'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
           'Cache-Control': 'no-store'
