@@ -1,4 +1,0 @@
-index.html :: Novin Robotic Mirzania=0, +00 000 000 0000=0, hello@example.com=0, Robotics research, teaching=0
-assets/css/style.css :: Novin Robotic Mirzania=0, +00 000 000 0000=0, hello@example.com=0, Robotics research, teaching=0
-assets/js/main.js :: Novin Robotic Mirzania=0, +00 000 000 0000=0, hello@example.com=0, Robotics research, teaching=0
-server.js :: Novin Robotic Mirzania=0, +00 000 000 0000=0, hello@example.com=0, Robotics research, teaching=0

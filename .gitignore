@@ -6,3 +6,7 @@ tools/.tmp/
 Thumbs.db
 
 .env.local
+
+# generated QA output and ad-hoc probes stay on disk, out of the repository
+/qa/evidence/
+/qa/probes/
