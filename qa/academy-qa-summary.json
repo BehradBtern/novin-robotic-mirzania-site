@@ -1,15 +1,15 @@
 {
   "verdict": "READY",
-  "pass": 49,
+  "pass": 50,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-18T10:31:10.280Z",
+  "generatedAt": "2026-12-18T10:48:34.686Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See available courses\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/academy-qa.mjs\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -20,7 +20,7 @@
       "area": "P1",
       "criterion": "public page renders exactly the 5 published running courses in spec order",
       "status": "PASS",
-      "detail": "{\"expected\":[\"Applied Robotics Foundations\",\"Microcontrollers & Embedded C\",\"Autonomous Drones: Flight & Control\",\"Robot Vision with OpenCV\",\"3D Design & Printing for Robotics\"],\"visualOrder\":[\"Applied Robotics Foundations\",\"Microcontrollers & Embedded C\",\"Autonomous Drones: Flight & Control\",\"Robot Vision with OpenCV\",\"3D Design & Printing for Robotics\"],\"missing\":[]}",
+      "detail": "{\"expected\":[\"Applied Robotics Foundations\",\"Autonomous Drones: Flight & Control\",\"Microcontrollers & Embedded C\",\"Robot Vision with OpenCV\",\"3D Design & Printing for Robotics\"],\"visualOrder\":[\"Applied Robotics Foundations\",\"Autonomous Drones: Flight & Control\",\"Microcontrollers & Embedded C\",\"Robot Vision with OpenCV\",\"3D Design & Printing for Robotics\"],\"missing\":[]}",
       "evidence": [
         "qa/evidence/academy/public-1440x900.png"
       ],
@@ -72,7 +72,7 @@
       "area": "P6",
       "criterion": "progress bars: visible \"Session N of M\", aria-valuenow/valuetext and fill width all report the same session",
       "status": "PASS",
-      "detail": "{\"bars\":[{\"now\":\"7\",\"min\":\"0\",\"max\":\"12\",\"label\":\"Applied Robotics Foundations progress\",\"spoken\":\"Session 7 of 12\",\"visible\":\"Session 7 of 12\",\"fill\":\"58%\"},{\"now\":\"4\",\"min\":\"0\",\"max\":\"10\",\"label\":\"Microcontrollers & Embedded C progress\",\"spoken\":\"Session 4 of 10\",\"visible\":\"Session 4 of 10\",\"fill\":\"40%\"},{\"now\":\"3\",\"min\":\"0\",\"max\":\"9\",\"label\":\"Autonomous Drones: Flight & Control progress\",\"spoken\":\"Session 3 of 9\",\"visible\":\"Session 3 of 9\",\"fill\":\"33%\"},{\"now\":\"4\",\"min\":\"0\",\"max\":\"10\",\"label\":\"Robot Vision with OpenCV progress\",\"spoken\":\"Session 4 of 10\",\"visible\":\"Session 4 of 10\",\"fill\":\"40%\"},{\"now\":\"2\",\"min\":\"0\",\"max\":\"7\",\"label\":\"3D Design & Printing for Robotics progress\",\"spoken\":\"Session 2 of 7\",\"visible\":\"Session 2 of 7\",\"fill\":\"29%\"}],\"expectedBars\":[{\"now\":\"7\",\"max\":\"12\",\"fill\":\"58%\"},{\"now\":\"4\",\"max\":\"10\",\"fill\":\"40%\"},{\"now\":\"4\",\"max\":\"10\",\"fill\":\"40%\"},{\"now\":\"2\",\"max\":\"7\",\"fill\":\"29%\"},{\"now\":\"3\",\"max\":\"9\",\"fill\":\"33%\"}]}",
+      "detail": "{\"bars\":[{\"now\":\"7\",\"min\":\"0\",\"max\":\"12\",\"label\":\"Applied Robotics Foundations progress\",\"spoken\":\"Session 7 of 12\",\"visible\":\"Session 7 of 12\",\"fill\":\"58%\"},{\"now\":\"3\",\"min\":\"0\",\"max\":\"9\",\"label\":\"Autonomous Drones: Flight & Control progress\",\"spoken\":\"Session 3 of 9\",\"visible\":\"Session 3 of 9\",\"fill\":\"33%\"},{\"now\":\"4\",\"min\":\"0\",\"max\":\"10\",\"label\":\"Microcontrollers & Embedded C progress\",\"spoken\":\"Session 4 of 10\",\"visible\":\"Session 4 of 10\",\"fill\":\"40%\"},{\"now\":\"4\",\"min\":\"0\",\"max\":\"10\",\"label\":\"Robot Vision with OpenCV progress\",\"spoken\":\"Session 4 of 10\",\"visible\":\"Session 4 of 10\",\"fill\":\"40%\"},{\"now\":\"2\",\"min\":\"0\",\"max\":\"7\",\"label\":\"3D Design & Printing for Robotics progress\",\"spoken\":\"Session 2 of 7\",\"visible\":\"Session 2 of 7\",\"fill\":\"29%\"}],\"expectedBars\":[{\"now\":\"7\",\"max\":\"12\",\"fill\":\"58%\"},{\"now\":\"4\",\"max\":\"10\",\"fill\":\"40%\"},{\"now\":\"4\",\"max\":\"10\",\"fill\":\"40%\"},{\"now\":\"2\",\"max\":\"7\",\"fill\":\"29%\"},{\"now\":\"3\",\"max\":\"9\",\"fill\":\"33%\"}]}",
       "evidence": [],
       "repro": "each card shows \"Session N of M\" (N = completed + 1, capped at planned); role=progressbar now/max and .bar__fill width match that N"
     },
@@ -80,7 +80,7 @@
       "area": "P7",
       "criterion": "seats state shows \"3 seats left\" (15/18) and \"Full — enquire\" (14/14), never negative or a promised waitlist",
       "status": "PASS",
-      "detail": "{\"threeLeft\":[\"3 seats left\",\"3 seats left\",\"4 seats left\",\"4 seats left\"],\"full\":[\"Full — enquire\"],\"negative\":false,\"mentionsWaitlist\":false}",
+      "detail": "{\"threeLeft\":[\"3 seats left\",\"4 seats left\",\"3 seats left\",\"4 seats left\"],\"full\":[\"Full — enquire\"],\"negative\":false,\"mentionsWaitlist\":false}",
       "evidence": [],
       "repro": "seed: Applied 15/18, Micro 13/16, Vision 14/14"
     },
@@ -96,7 +96,7 @@
       "area": "P11",
       "criterion": "heading order h1 → h2 → h3, exactly one h1",
       "status": "PASS",
-      "detail": "{\"headings\":[{\"level\":1,\"text\":\"Courses in session\"},{\"level\":2,\"text\":\"Running courses\"},{\"level\":3,\"text\":\"Applied Robotics Foundations\"},{\"level\":3,\"text\":\"Microcontrollers & Embedded C\"},{\"level\":3,\"text\":\"Autonomous Drones: Flight & Control\"},{\"level\":3,\"text\":\"Robot Vision with OpenCV\"},{\"level\":3,\"text\":\"3D Design & Printing for Robotics\"}],\"jump\":null}",
+      "detail": "{\"headings\":[{\"level\":1,\"text\":\"Courses in session\"},{\"level\":2,\"text\":\"Running courses\"},{\"level\":3,\"text\":\"Applied Robotics Foundations\"},{\"level\":3,\"text\":\"Autonomous Drones: Flight & Control\"},{\"level\":3,\"text\":\"Microcontrollers & Embedded C\"},{\"level\":3,\"text\":\"Robot Vision with OpenCV\"},{\"level\":3,\"text\":\"3D Design & Printing for Robotics\"}],\"jump\":null}",
       "evidence": [],
       "repro": "no level may be skipped"
     },
@@ -110,21 +110,32 @@
     },
     {
       "area": "P13",
-      "criterion": "footer call to action: \"See available courses\" link (Cormorant Garamond 600, 19px+) where the studio credit used to be; no credit text left on the page",
+      "criterion": "footer closing link: \"Enquire about a course →\" to the main site contact (desktop /index.html#contact, phone /index.html#m-contact), Cormorant Garamond 600 19px+; no studio credit left",
       "status": "PASS",
-      "detail": "{\"found\":true,\"text\":\"See available courses\",\"href\":\"#main\",\"tag\":\"A\",\"font\":\"\\\"Cormorant Garamond\\\", \\\"Iowan Old Style\\\", \\\"Palatino Linotype\\\", Palatino, Georgia, \\\"Times New Roman\\\", serif\",\"weight\":600,\"fontSize\":26.72,\"color\":\"rgb(184, 196, 198)\",\"inFooter\":true,\"horizontalOverflow\":0,\"targetExists\":true,\"legacyCredit\":false,\"cormorantLoaded\":true}",
+      "detail": "{\"found\":true,\"links\":2,\"visibleCount\":1,\"text\":\"Enquire about a course →\",\"href\":\"/index.html#contact\",\"tag\":\"A\",\"font\":\"\\\"Cormorant Garamond\\\", \\\"Iowan Old Style\\\", \\\"Palatino Linotype\\\", Palatino, Georgia, \\\"Times New Roman\\\", serif\",\"weight\":600,\"fontSize\":26.72,\"color\":\"rgb(184, 196, 198)\",\"inFooter\":true,\"horizontalOverflow\":0,\"selfLink\":false,\"legacyCredit\":false,\"cormorantLoaded\":true}",
       "evidence": [
         "qa/evidence/academy/public-1440x900.png"
       ],
-      "repro": "the footer holds one link reading \"See available courses\" pointing at #main; the old \"built and designed by BTeMT'S studio\" credit and its markup are gone"
+      "repro": "the footer ends with one visible link reading \"Enquire about a course →\" pointing at /index.html#contact on desktop (and /index.html#m-contact on phones), never back at #main; the old \"built and designed by BTeMT'S studio\" credit and its markup are gone"
+    },
+    {
+      "area": "P13b",
+      "criterion": "only the lead course is featured, every grid row is completely filled, and card captions never touch their values",
+      "status": "PASS",
+      "detail": "{\"lay1440\":{\"cols\":3,\"rows\":2,\"cards\":5,\"filled\":6,\"featured\":[\"Applied Robotics Foundations\"],\"collisions\":[]},\"lay768\":{\"cols\":2,\"rows\":3,\"cards\":5,\"filled\":6,\"featured\":[\"Applied Robotics Foundations\"],\"collisions\":[]},\"lay390\":{\"cols\":1,\"rows\":5,\"cards\":5,\"filled\":5,\"featured\":[\"Applied Robotics Foundations\"],\"collisions\":[]}}",
+      "evidence": [
+        "qa/evidence/academy/public-1440x900.png",
+        "qa/evidence/academy/public-390x844-full.png"
+      ],
+      "repro": "at 1440/768/390 every card row fills all its columns (5 cards, only the lead spans 2 on desktop), one card carries \"In focus\", and no dt crosses into its dd"
     },
     {
       "area": "P19",
-      "criterion": "each card has one quiet \"Enquire →\" link to the main site contact section (desktop #contact, phone #m-contact)",
+      "criterion": "each card and the footer end with one quiet \"Enquire →\" link to the main site contact section (desktop #contact, phone #m-contact)",
       "status": "PASS",
-      "detail": "{\"enquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3D Design & Printing for Robotics\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about 3D Design & Printing for Robotics — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"}],\"phoneEnquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3",
+      "detail": "{\"enquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3D Design & Printing for Robotics\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about 3D Design & Printing for Robotics — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"}],\"phoneEnquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3",
       "evidence": [],
-      "repro": "one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact); both anchors exist in index.html"
+      "repro": "one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact), and the phone footer CTA points at /index.html#m-contact; both anchors exist in index.html"
     },
     {
       "area": "P9",
@@ -174,7 +185,7 @@
       "area": "P16",
       "criterion": "enrolled > capacity clamps seats to \"Full — enquire\", never negative",
       "status": "PASS",
-      "detail": "{\"full\":true,\"neg\":false,\"seats\":[\"3 seats left\",\"4 seats left\",\"4 seats left\"]}",
+      "detail": "{\"full\":true,\"neg\":false,\"seats\":[\"4 seats left\",\"3 seats left\",\"4 seats left\"]}",
       "evidence": [],
       "repro": "intercept the seed with Applied enrolled=20, capacity=18"
     },
@@ -266,7 +277,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-18T10:30:39.821Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-18T10:48:05.303Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -418,7 +429,7 @@
       "area": "C2",
       "criterion": "rendered text contrast on the admin page (4.5:1 body, 3:1 large)",
       "status": "PASS",
-      "detail": "{\"samples\":22,\"fails\":[]}",
+      "detail": "{\"samples\":21,\"fails\":[]}",
       "evidence": [
         "qa/evidence/academy/contrast-admin.json"
       ],
