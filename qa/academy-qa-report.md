@@ -1,7 +1,7 @@
 # Academy preview — QA report
 
 - Verdict: **READY** — 50 pass, 0 fail, 0 skipped
-- Generated: 2026-12-18T10:48:34.684Z
+- Generated: 2026-12-18T16:18:53.534Z
 - Build: `academy/courses.html` linked from the main site's closing "See available courses" CTA; `academy/admin/index.html` local preview
 - Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`
 
@@ -9,7 +9,7 @@
 
 | Area | Check | Result | Detail |
 | --- | --- | --- | --- |
-| E1 | main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left | PASS | {"modified":["qa/academy-qa-report.md","qa/academy-qa-summary.json","qa/academy-qa.mjs"],"mainModified":[],"missingMod":["assets/css/mobile.css","assets/css/style.css","assets/js/main.js","content.js","index.html"],"unexpected":[],"liveChecks":{"indexHeroLink":true,"indexFootLink":true,"contentCopy":true,"mainJsWiring":true,"styleWiring":true,"mobileWiring":true,"noOldCredit":true,"noHangout":true |
+| E1 | main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left | PASS | {"modified":[],"mainModified":[],"missingMod":["assets/css/mobile.css","assets/css/style.css","assets/js/main.js","content.js","index.html"],"unexpected":[],"liveChecks":{"indexHeroLink":true,"indexFootLink":true,"contentCopy":true,"mainJsWiring":true,"styleWiring":true,"mobileWiring":true,"noOldCredit":true,"noHangout":true,"academyRefs":true}} |
 | P1 | public page renders exactly the 5 published running courses in spec order | PASS | {"expected":["Applied Robotics Foundations","Autonomous Drones: Flight & Control","Microcontrollers & Embedded C","Robot Vision with OpenCV","3D Design & Printing for Robotics"],"visualOrder":["Applied Robotics Foundations","Autonomous Drones: Flight & Control","Microcontrollers & Embedded C","Robot Vision with OpenCV","3D Design & Printing for Robotics"],"missing":[]} |
 | P2 | upcoming / draft / ended courses are not on the public page | PASS | {"hidden":["Line-Follower Robots: Winter Sprint","ROS 2 for Mobile Robots","Intro to Robotics: Autumn Cohort"],"leaked":[]} |
 | P3 | live summary line states the running count and term window | PASS | {"summary":"5 courses in session · Nov 2026 – Feb 2027"} |
@@ -40,7 +40,7 @@
 | A4b | data-state chip reads "Sample data" before any edit | PASS | {"chipBefore":"Sample data"} |
 | A5 | search filters by instructor (Kaveh → 2 courses) | PASS | {"found":true,"searchVisible":["Robot Vision with OpenCV","ROS 2 for Mobile Robots"]} |
 | A6 | status filter narrows to drafts, All restores | PASS | {"draftShown":true,"othersHidden":true} |
-| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T10:48:05.303Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
+| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T16:18:24.941Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
 | A8b | created course persists after reload; data-state chip says edited | PASS | {"inList":true,"count":9,"chip":"Edited — saved in this browser"} |
 | A7 | empty title blocks save, shows an inline error tied by aria-describedby, and moves focus to the invalid field | PASS | {"validationOk":true,"focusOk":true,"invalid":{"id":"f-title","tag":"INPUT","describedby":"f-title-err","message":"Title is required.","errShown":true,"active":true},"formSummary":"Please fix 10 problems before saving: Title, Category, Summary, Description, Instructor, Class days, Time, Start date, End date, Location."} |
 | A7b | enrolled > capacity is rejected with an inline error | PASS | {"overCapOk":true,"overCap":{"text":"Enrolled must be between 0 and capacity.","invalid":"true","active":true}} |
