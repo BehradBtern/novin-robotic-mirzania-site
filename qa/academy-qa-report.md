@@ -1,7 +1,7 @@
 # Academy preview — QA report
 
 - Verdict: **READY** — 50 pass, 0 fail, 0 skipped
-- Generated: 2026-12-18T16:18:53.534Z
+- Generated: 2026-12-18T17:23:07.189Z
 - Build: `academy/courses.html` linked from the main site's closing "See available courses" CTA; `academy/admin/index.html` local preview
 - Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`
 
@@ -40,7 +40,7 @@
 | A4b | data-state chip reads "Sample data" before any edit | PASS | {"chipBefore":"Sample data"} |
 | A5 | search filters by instructor (Kaveh → 2 courses) | PASS | {"found":true,"searchVisible":["Robot Vision with OpenCV","ROS 2 for Mobile Robots"]} |
 | A6 | status filter narrows to drafts, All restores | PASS | {"draftShown":true,"othersHidden":true} |
-| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T16:18:24.941Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
+| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T17:22:39.544Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
 | A8b | created course persists after reload; data-state chip says edited | PASS | {"inList":true,"count":9,"chip":"Edited — saved in this browser"} |
 | A7 | empty title blocks save, shows an inline error tied by aria-describedby, and moves focus to the invalid field | PASS | {"validationOk":true,"focusOk":true,"invalid":{"id":"f-title","tag":"INPUT","describedby":"f-title-err","message":"Title is required.","errShown":true,"active":true},"formSummary":"Please fix 10 problems before saving: Title, Category, Summary, Description, Instructor, Class days, Time, Start date, End date, Location."} |
 | A7b | enrolled > capacity is rejected with an inline error | PASS | {"overCapOk":true,"overCap":{"text":"Enrolled must be between 0 and capacity.","invalid":"true","active":true}} |
@@ -57,7 +57,7 @@
 | A3 | sign out returns to the passcode gate | PASS | {"found":true,"signOutOk":true} |
 | A18 | the 500-course cap is enforced on save and duplicate, so the store can never become unreadable on reload | PASS | {"loaded":true,"startCount":500,"dupOk":true,"dupDetail":{"count":500,"toast":"This preview can hold at most 500 courses. Delete one before duplicating another."},"createOk":true,"createDetail":{"dialogOpen":true,"summary":{"text":"This preview can hold at most 500 courses. Delete one before adding another.","focused":true},"count":500}} |
 | C1 | SPEC token contrast (body text >= 4.5:1, UI >= 3:1) | PASS | [{"pair":"ink-1 / stage","fg":"#F2F5F5","bg":"#17191B","ratio":16.08,"threshold":4.5,"pass":true},{"pair":"ink-1 / surface","fg":"#F2F5F5","bg":"#1F2225","ratio":14.58,"threshold":4.5,"pass":true},{"pair":"ink-2 / stage","fg":"#B8C4C6","bg":"#17191B","ratio":9.86,"threshold":4.5,"pass":true},{"pair":"ink-2 / surface","fg":"#B8C4C6","bg":"#1F2225","ratio":8.94,"threshold":4.5,"pass":true},{"pair":" |
-| C2 | rendered text contrast on the public page (4.5:1 body, 3:1 large) | PASS | {"samples":8,"fails":[]} |
+| C2 | rendered text contrast on the public page (4.5:1 body, 3:1 large) | PASS | {"samples":9,"fails":[]} |
 | C2 | rendered text contrast on the admin page (4.5:1 body, 3:1 large) | PASS | {"samples":21,"fails":[]} |
 
 ## Evidence

@@ -3,7 +3,7 @@
   "pass": 50,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-18T16:18:53.535Z",
+  "generatedAt": "2026-12-18T17:23:07.190Z",
   "results": [
     {
       "area": "E1",
@@ -277,7 +277,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-18T16:18:24.941Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-18T17:22:39.544Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -419,7 +419,7 @@
       "area": "C2",
       "criterion": "rendered text contrast on the public page (4.5:1 body, 3:1 large)",
       "status": "PASS",
-      "detail": "{\"samples\":8,\"fails\":[]}",
+      "detail": "{\"samples\":9,\"fails\":[]}",
       "evidence": [
         "qa/evidence/academy/contrast-public.json"
       ],
