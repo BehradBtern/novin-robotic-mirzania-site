@@ -26,7 +26,7 @@
   var SESSION_KEY = 'nrm.academy.admin.session';
   var SESSION_VALUE = 'unlocked';
   var ACCESS_CODE = '1405';
-  var SEED_URL = '../data/courses.json';
+  var SEED_URL = '/academy/data/courses.json';
   var DEFAULT_INSTITUTE = 'Novin Robotic Mirzania';
   /* 8 MB, so a pretty-printed export of the largest allowed store (500
      courses, about 2.6 MB) can always be imported back. */
@@ -684,7 +684,7 @@
      ====================================================================== */
 
   var state = {
-    seed: null,            // last valid seed envelope from ../data/courses.json
+    seed: null,            // last valid seed envelope from /academy/data/courses.json
     envelope: null,        // the working envelope shown in the UI
     edited: false,         // true once anything differs from the untouched seed
     storage: 'local',      // 'local' | 'memory'

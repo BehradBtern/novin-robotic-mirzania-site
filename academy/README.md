@@ -1,6 +1,6 @@
 # Academy — courses page + course admin
 
-**Status: live in production (v1.6.119) — public page linked from the main site.** The main site's
+**Status: live in production (v1.6.120) — public page linked from the main site.** The main site's
 former studio credit is now a closing **"See available courses"** link to `academy/courses.html`
 (desktop logo stage and phone footer, copy in `content.js`). Everything else on the one-page site
 is untouched. The admin panel stays a local-first preview at `/academy/admin/` (demo gate, data
@@ -42,7 +42,7 @@ the old studio credit); the admin panel is reachable only by its direct address.
   "Session N of M" with an accessible progress bar, seats state (`3 seats left` / `Full — enquire`,
   never negative), format and location, optional fee, an expandable **Details & syllabus**
   (`<details>`), and one quiet **Enquire →** link to the main site's contact section
-  (`../index.html#contact` on desktop, `../index.html#m-contact` on phones).
+  (`/index.html#contact` on desktop, `/index.html#m-contact` on phones).
 - "Session N of M" is the session now in progress: `N = min(planned, completed + 1)`. The visible
   label, the bar fill, `aria-valuenow` and `aria-valuetext` all report the same N. There is no
   waitlist, so a full course says "Full — enquire" and the Enquire link is the next step.

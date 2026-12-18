@@ -349,6 +349,8 @@ async function runPublicChecks() {
     try { diffStat = execSync('git diff --stat', { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) {}
     const lines = status.split(/\r?\n/).filter(Boolean);
     const EXPECT_MOD = ['assets/css/mobile.css', 'assets/css/style.css', 'assets/js/main.js', 'content.js', 'index.html'];
+    /* QA's own outputs are tracked too; a re-run refreshes them without being a main-site edit. */
+    const QA_FILES = ['qa/academy-qa.mjs', 'qa/academy-qa-report.md', 'qa/academy-qa-summary.json'];
     const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
     const untracked = [];
     const modified = [];
@@ -360,10 +362,14 @@ async function runPublicChecks() {
         if (!allowedUntracked(p)) unexpected.push(l);
       } else {
         modified.push(p);
-        if (!EXPECT_MOD.includes(p) || !l.startsWith(' M')) unexpected.push(l);
+        if ((!EXPECT_MOD.includes(p) && !QA_FILES.includes(p)) || !l.startsWith(' M')) unexpected.push(l);
       }
     }
-    const missingMod = EXPECT_MOD.filter((f) => !modified.includes(f));
+    /* Either the five main-site edits are exactly the working-tree changes, or
+       they are already committed and none of them is dirty (v1.6.120 shipped). */
+    const mainModified = modified.filter((p) => !QA_FILES.includes(p));
+    const missingMod = EXPECT_MOD.filter((f) => !mainModified.includes(f));
+    const mainScopeOk = mainModified.length === 0 || missingMod.length === 0;
     const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
     const index = read('index.html'), content = read('content.js'), mainJs = read('assets/js/main.js');
     const style = read('assets/css/style.css'), mobile = read('assets/css/mobile.css');
@@ -380,10 +386,10 @@ async function runPublicChecks() {
       academyRefs: ['index.html', 'content.js'].filter((f) => /academy/i.test(read(f))).sort().join(',') === 'content.js,index.html'
     };
     const liveOk = Object.values(liveChecks).every(Boolean);
-    const ok = unexpected.length === 0 && missingMod.length === 0 && liveOk;
+    const ok = unexpected.length === 0 && mainScopeOk && liveOk;
     add('E1', 'main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
-      JSON.stringify({ modified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
-      'tracked edits are exactly index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
+      JSON.stringify({ modified, mainModified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
+      'main-site edits are either exactly index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css, or already committed with none of them dirty; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
     fs.writeFileSync(path.join(EV, 'git-state.json'), JSON.stringify({ status, diffStat, modified, untracked, liveChecks }, null, 2));
   } catch (e) { add('E1', 'main-site wiring limited to the closing CTA', false, 'exception: ' + e.message, [], ''); }
 
@@ -647,10 +653,10 @@ async function runPublicChecks() {
     const phoneP = await newPage({ w: 390, h: 844 });
     const phoneEnquire = await readEnquire(phoneP);
     await phoneP.close();
-    const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '../index.html#contact' && /enquire about/i.test(e.label || '') && /^Enquire\b/.test(e.text || '') && !e.target);
-    const phoneOk = phoneEnquire.length === running.length && phoneEnquire.every((e) => e.visibleCount === 1 && e.href === '../index.html#m-contact');
+    const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#contact' && /enquire about/i.test(e.label || '') && /^Enquire\b/.test(e.text || '') && !e.target);
+    const phoneOk = phoneEnquire.length === running.length && phoneEnquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#m-contact');
     add('P19', 'each card has one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && anchorsExist,
-      JSON.stringify({ enquire, phoneEnquire, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href ../index.html#contact) and at 390 (href ../index.html#m-contact); both anchors exist in index.html');
+      JSON.stringify({ enquire, phoneEnquire, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact); both anchors exist in index.html');
   } catch (e) { add('P19', 'enquire links', false, 'exception: ' + e.message, [], ''); }
 
   try {
@@ -903,9 +909,9 @@ async function runAdminChecks() {
         legacyCredit: /built and designed|BTeMT/i.test(txt) || !!document.querySelector('.credit, .credit-word, .builtby__mark')
       } : null;
     });
-    const ctaOk = !!gateCta && gateCta.text === 'See available courses' && gateCta.href === '../courses.html' &&
-      !!adminCta && adminCta.text === 'See available courses' && adminCta.href === '../courses.html' && !adminCta.legacyCredit;
-    add('A1c', 'admin gate and footer replace the studio credit with the "See available courses" link to ../courses.html', ctaOk,
+    const ctaOk = !!gateCta && gateCta.text === 'See available courses' && gateCta.href === '/academy/courses.html' &&
+      !!adminCta && adminCta.text === 'See available courses' && adminCta.href === '/academy/courses.html' && !adminCta.legacyCredit;
+    add('A1c', 'admin gate and footer replace the studio credit with the "See available courses" link to /academy/courses.html', ctaOk,
       JSON.stringify({ gateCta, adminCta }), ['qa/evidence/academy/admin-1440x900.png'],
       'gate shows the link under the demo hint; the admin footer shows it; no studio credit text or markup remains');
 

@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var DATA_URL = "data/courses.json";
+  var DATA_URL = "/academy/data/courses.json";
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var FORMAT_LABELS = { onsite: "On site", online: "Online", hybrid: "Hybrid" };
@@ -350,8 +350,8 @@
        phone editions use different anchors, so both links ship and CSS shows
        the one that matches the current edition. */
     var enquire = el("p", "card__enquire");
-    enquire.appendChild(enquireLink("../index.html#contact", "to-desktop", course.title));
-    enquire.appendChild(enquireLink("../index.html#m-contact", "to-mobile", course.title));
+    enquire.appendChild(enquireLink("/index.html#contact", "to-desktop", course.title));
+    enquire.appendChild(enquireLink("/index.html#m-contact", "to-mobile", course.title));
     card.appendChild(enquire);
 
     return card;

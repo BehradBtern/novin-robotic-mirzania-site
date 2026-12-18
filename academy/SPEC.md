@@ -1,12 +1,14 @@
 # Academy — Courses page + Admin panel
 
-Status: **live in production (v1.6.119) — public page linked from the main site's closing call
+Status: **live in production (v1.6.120) — public page linked from the main site's closing call
 to action.** The main site's former studio credit is replaced by a **"See available courses"**
 link to `academy/courses.html` (copy in `content.js` `footer.coursesCta` / `footer.coursesHref`;
 rendered in the desktop logo stage and the phone footer). No other main-site change: navigation,
 sitemap and 404 page are untouched. The admin panel is a local-first preview at
 `/academy/admin/index.html` (demo gate, browser-only data, `noindex`), reachable only by its
-direct address.
+direct address. Internal asset, data and page paths in both academy pages are root-absolute
+(`/academy/...`, `/assets/...`) so the clean URLs `/academy/courses` and `/academy/admin` resolve
+their CSS, scripts and seed data with or without a trailing slash.
 
 ## What is being built
 
@@ -103,7 +105,7 @@ Tokens come from `assets/css/style.css` / `content.js`:
   available courses"** link replaces the studio credit everywhere it used to sit: on the public
   page footer it is a plain **Inter 700** line (`assets/fonts/inter-var.woff2`, preloaded),
   `clamp(1.0625rem, .85rem + .7vw, 1.5rem)`, tracking `-0.01em`, linking back to `#main`; on the
-  admin gate and footer it is a quiet link to `../courses.html`. On the main site the same label
+  admin gate and footer it is a quiet link to `/academy/courses.html`. On the main site the same label
   links to `academy/courses.html` from the logo stage on desktop (revealed as the scroll sequence
   docks, Inter 700, `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, hidden until live) and from the footer
   on phones (`1.0625rem`). No studio credit or Hangout type remains.
@@ -126,14 +128,14 @@ Must deliver:
 2. Live summary line driven by the data: number of running courses and the current term window
    (e.g. "5 courses in session · Dec 2026 – Feb 2027").
 3. Card grid (1 column phone, 2 tablet, 3 desktop max or 2 wide editorial cards) rendered from
-   `data/courses.json`, filtered to `published && status === "running"`, `featured` first then by
+   `/academy/data/courses.json`, filtered to `published && status === "running"`, `featured` first then by
    start date. Each card: category + level, title, summary, instructor, schedule (days + time,
    Tehran time), date range, session progress ("Session N of M" with an accessible progress bar),
    seats state ("3 seats left" / "Full — enquire" when enrolled >= capacity; never show a
    negative number; no waitlist is promised), format/location, and an expandable "Details &
    syllabus" (`<details>` or a button with `aria-expanded`) holding the description and syllabus
    list. Optional fee line. One quiet "Enquire →" link per card to the main site contact section:
-   `../index.html#contact` on desktop (>= 1024px), `../index.html#m-contact` on phones.
+   `/index.html#contact` on desktop (>= 1024px), `/index.html#m-contact` on phones.
    **Progress semantics:** "Session N of M" is the session now in progress,
    `N = min(planned, completed + 1)`; the visible label, bar fill width, `aria-valuenow` and
    `aria-valuetext` all use that same N. Dates that do not exist on the calendar (e.g. 2026-02-30)
@@ -158,7 +160,7 @@ Single-page local-first admin. Must deliver:
 1. Passcode gate (demo only, clearly labelled): access code `1405`, stored in
    `sessionStorage` so a refresh keeps the session. Screen states plainly that this is a preview
    gate, not real security. Sign out button.
-2. Top bar: mark + "Course admin", link "View public page" (`../courses.html`, opens in same tab),
+2. Top bar: mark + "Course admin", link "View public page" (`/academy/courses.html`, opens in same tab),
    data-state chip ("Sample data" when untouched seed, "Edited — saved in this browser" otherwise).
 3. Overview tiles computed live: total courses, running (published), upcoming, drafts, and total
    enrolled / seats across running courses.
@@ -186,7 +188,7 @@ Single-page local-first admin. Must deliver:
    in-memory fallback with a notice. Saved changes survive reload. Export downloads
    `courses.json` (the envelope). Import reads a chosen JSON file, validates shape and every
    course (reports what is wrong instead of half-importing), then replaces the store after
-   confirmation. Reset restores the seed from `../data/courses.json` after confirmation.
+   confirmation. Reset restores the seed from `/academy/data/courses.json` after confirmation.
 8. Toasts (polite `aria-live`) for saved / duplicated / deleted / imported / reset / export. All
    destructive actions confirm in-page (never `window.confirm`). Render everything with DOM APIs;
    user strings never via `innerHTML`.
