@@ -1,6 +1,6 @@
 # Academy — Courses page + Admin panel
 
-Status: **live in production (v1.6.120) — public page linked from the main site's closing call
+Status: **live in production (v1.6.121) — public page linked from the main site's closing call
 to action.** The main site's former studio credit is replaced by a **"See available courses"**
 link to `academy/courses.html` (copy in `content.js` `footer.coursesCta` / `footer.coursesHref`;
 rendered in the desktop logo stage and the phone footer). No other main-site change: navigation,
@@ -103,12 +103,12 @@ Tokens come from `assets/css/style.css` / `content.js`:
   weights 400–700, `font-size-adjust: 0.40` like the main site, body leading ~1.5. Generous display
   sizes for headings (clamp), small caps-free kickers with letter-spacing. The closing **"See
   available courses"** link replaces the studio credit everywhere it used to sit: on the public
-  page footer it is a plain **Inter 700** line (`assets/fonts/inter-var.woff2`, preloaded),
-  `clamp(1.0625rem, .85rem + .7vw, 1.5rem)`, tracking `-0.01em`, linking back to `#main`; on the
-  admin gate and footer it is a quiet link to `/academy/courses.html`. On the main site the same label
-  links to `academy/courses.html` from the logo stage on desktop (revealed as the scroll sequence
-  docks, Inter 700, `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, hidden until live) and from the footer
-  on phones (`1.0625rem`). No studio credit or Hangout type remains.
+  page footer it is a plain **Cormorant Garamond 600** line, `clamp(1.1875rem, .95rem + .8vw, 1.75rem)`,
+  tracking `0`, linking back to `#main`; on the admin gate and footer it is a quiet link to
+  `/academy/courses.html`. On the main site the same label links (in Cormorant Garamond 600, the
+  page's only face) to `academy/courses.html` from the logo stage on desktop (revealed as the
+  scroll sequence docks, `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, tracking `-0.01em`, hidden until
+  live) and from the footer on phones (`1.1875rem`). No studio credit or Hangout type remains.
 - Mood: dark stage, restrained teal glow, cinematic calm, lots of space, hairline borders, no
   loud gradients, no rounded-pill clutter (8–12px radius max), no drop-shadow stacks. The main
   site is a scroll-driven showpiece; these pages are quieter siblings: editorial, legible, calm.

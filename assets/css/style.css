@@ -822,23 +822,23 @@ a:hover { color: var(--ink-1); }
 
 .footer__photocredit:empty { display: none; }
 
-/* ---------- closing call to action: one plain bold line ----------
-   Replaces the former studio credit. A bold grotesque is the one non-Cormorant
-   voice on the page, so the line reads as a clear closing link to the academy
-   courses page rather than another heading. Phone edition: the footer line. */
+/* ---------- closing call to action: one plain line ----------
+   Replaces the former studio credit. It is set in the site's own face,
+   Cormorant Garamond, so the closing link shares the page's voice instead of
+   switching to a second one. Phone edition: the footer line. */
 .footer__courses {
   position: relative;
   display: block;
   width: max-content;
   max-width: 100%;
   margin: clamp(var(--space-5), 4vh, var(--space-7)) auto 0;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.1875rem, 0.95rem + 0.8vw, 1.75rem);
   line-height: 1.2;
   /* >= 24px touch target on the phone footer (where this line is the only CTA) */
   padding-block: 3px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   text-align: center;
   color: var(--ink-2);
   text-decoration: none;
@@ -881,11 +881,11 @@ a:hover { color: var(--ink-1); }
   display: block;
   width: max-content;
   max-width: 92vw;
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-serif);
   font-size: clamp(2.75rem, 1.1rem + 5vw, 6.9rem);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   text-align: center;
   color: #fff;
   text-decoration: none;

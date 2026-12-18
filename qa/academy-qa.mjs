@@ -365,11 +365,12 @@ async function runPublicChecks() {
         if ((!EXPECT_MOD.includes(p) && !QA_FILES.includes(p)) || !l.startsWith(' M')) unexpected.push(l);
       }
     }
-    /* Either the five main-site edits are exactly the working-tree changes, or
-       they are already committed and none of them is dirty (v1.6.120 shipped). */
+    /* Any dirty main-site file must be one of the five CTA files (E1's release
+       scope). A clean tree means the v1.6.x change is already committed; a
+       subset is fine when a later pass only retunes one of them (type, say). */
     const mainModified = modified.filter((p) => !QA_FILES.includes(p));
     const missingMod = EXPECT_MOD.filter((f) => !mainModified.includes(f));
-    const mainScopeOk = mainModified.length === 0 || missingMod.length === 0;
+    const mainScopeOk = mainModified.every((p) => EXPECT_MOD.includes(p));
     const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
     const index = read('index.html'), content = read('content.js'), mainJs = read('assets/js/main.js');
     const style = read('assets/css/style.css'), mobile = read('assets/css/mobile.css');
@@ -389,7 +390,7 @@ async function runPublicChecks() {
     const ok = unexpected.length === 0 && mainScopeOk && liveOk;
     add('E1', 'main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
       JSON.stringify({ modified, mainModified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
-      'main-site edits are either exactly index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css, or already committed with none of them dirty; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
+      'any main-site edits are confined to index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
     fs.writeFileSync(path.join(EV, 'git-state.json'), JSON.stringify({ status, diffStat, modified, untracked, liveChecks }, null, 2));
   } catch (e) { add('E1', 'main-site wiring limited to the closing CTA', false, 'exception: ' + e.message, [], ''); }
 
@@ -622,14 +623,14 @@ async function runPublicChecks() {
         horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         targetExists: !!document.querySelector(cta.getAttribute('href') || '#__none__'),
         legacyCredit: /built and designed|BTeMT/i.test(document.body.innerText) || !!document.querySelector('.builtby__mark, .builtby__mark-part'),
-        interLoaded: document.fonts ? document.fonts.check('700 16px Inter') : null
+        cormorantLoaded: document.fonts ? document.fonts.check('600 16px "Cormorant Garamond"') : null
       };
     });
     const ok = credit.found && credit.tag === 'A' && credit.text === 'See available courses' &&
       credit.href === '#main' && credit.targetExists && credit.inFooter &&
-      /inter/i.test(credit.font) && credit.weight >= 700 && credit.fontSize >= 17 &&
-      !credit.legacyCredit && credit.interLoaded && credit.horizontalOverflow <= 1;
-    add('P13', 'footer call to action: "See available courses" link (Inter 700, 17px+) where the studio credit used to be; no credit text left on the page', ok,
+      /cormorant/i.test(credit.font) && credit.weight >= 600 && credit.fontSize >= 19 &&
+      !credit.legacyCredit && credit.cormorantLoaded && credit.horizontalOverflow <= 1;
+    add('P13', 'footer call to action: "See available courses" link (Cormorant Garamond 600, 19px+) where the studio credit used to be; no credit text left on the page', ok,
       JSON.stringify(credit), ['qa/evidence/academy/public-1440x900.png'], 'the footer holds one link reading "See available courses" pointing at #main; the old "built and designed by BTeMT\'S studio" credit and its markup are gone');
   } catch (e) { add('P13', 'footer call to action', false, 'exception: ' + e.message, [], ''); }
 

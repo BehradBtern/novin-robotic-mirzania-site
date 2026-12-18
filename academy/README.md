@@ -1,6 +1,6 @@
 # Academy — courses page + course admin
 
-**Status: live in production (v1.6.120) — public page linked from the main site.** The main site's
+**Status: live in production (v1.6.121) — public page linked from the main site.** The main site's
 former studio credit is now a closing **"See available courses"** link to `academy/courses.html`
 (desktop logo stage and phone footer, copy in `content.js`). Everything else on the one-page site
 is untouched. The admin panel stays a local-first preview at `/academy/admin/` (demo gate, data
@@ -55,8 +55,8 @@ the old studio credit); the admin panel is reachable only by its direct address.
   the JSON cannot be loaded.
 - Same design language as the main site: dark stage `#17191B`, Cormorant Garamond, teal accent
   `#56C1C9`, hairline borders. Where the old studio credit used to sit, the footer closes with a
-  plain **See available courses** link (Inter 700, 17–24px, linking back to `#main`). Preloads Inter
-  for that line. Works at 390 / 768 / 1440 with no horizontal overflow and no console errors.
+  plain **See available courses** link (Cormorant Garamond 600, 19–28px, linking back to `#main`).
+  Works at 390 / 768 / 1440 with no horizontal overflow and no console errors.
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
 ## What the admin panel does

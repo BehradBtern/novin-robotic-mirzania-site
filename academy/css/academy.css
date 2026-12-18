@@ -16,16 +16,6 @@
     U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Inter is used for the closing call to action in the public footer, matching
-   the live site's closing line. */
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("../../assets/fonts/inter-var.woff2") format("woff2");
-}
-
 :root {
   --stage: #17191B;
   --surface: #1F2225;
@@ -741,15 +731,15 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-3);
 }
 
-/* Closing call to action (replaces the studio credit): Inter 700 at 17-24px,
-   same voice as the live site's closing line, as a link back to the list. */
+/* Closing call to action (replaces the studio credit): Cormorant Garamond 600
+   at 19-28px, the page's own voice, as a link back to the list. */
 .colophon__courses {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-weight: 700;
-  font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(1.1875rem, 0.95rem + 0.8vw, 1.75rem);
   /* line box >= 24px so the footer link keeps a full phone tap target */
-  line-height: 1.45;
-  letter-spacing: -0.01em;
+  line-height: 1.4;
+  letter-spacing: 0;
   color: var(--ink-2);
   text-decoration: none;
   text-underline-offset: 0.16em;
