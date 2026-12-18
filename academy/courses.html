@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#17191B">
+  <title>Courses in session — Novin Robotic Mirzania</title>
+  <meta name="description" content="The courses running right now at Novin Robotic Mirzania, the institute for applied robotics in Tehran: schedules, instructors, session progress and seats.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/cormorant-garamond-var-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="../assets/fonts/inter-var.woff2" crossorigin>
+  <link rel="stylesheet" href="css/academy.css">
+  <script src="js/courses.js" defer></script>
+  <script src="../assets/js/bg-gradient.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to courses</a>
+  <div class="page-bg" id="page-bg" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="shell masthead__inner">
+      <a class="brand" href="../index.html">
+        <img src="../assets/logo/logo-wordmark.svg" alt="Novin Robotic Mirzania" width="1304" height="1022" decoding="async">
+      </a>
+      <p class="masthead__meta">Tehran <span aria-hidden="true">·</span> Winter term</p>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro shell" aria-labelledby="page-title">
+      <p class="kicker">Novin Robotic Mirzania — Institute for Applied Robotics</p>
+      <h1 id="page-title">Courses in session</h1>
+      <p class="intro__lede">What is running right now at the institute — the groups already meeting, week by week, at the bench, in the lab and online.</p>
+
+      <p class="ledger" id="ledger" aria-live="polite">
+        <span class="ledger__count" id="ledger-count">Loading courses…</span>
+        <span class="ledger__sep" id="ledger-sep" aria-hidden="true" hidden>·</span>
+        <span class="ledger__window" id="ledger-window" hidden></span>
+      </p>
+    </section>
+
+    <section class="catalogue shell" aria-labelledby="running-heading">
+      <h2 class="sr-only" id="running-heading">Running courses</h2>
+
+      <div class="toolbar">
+        <div class="chips" id="chips" role="group" aria-label="Filter running courses" hidden></div>
+        <p class="toolbar__status" id="filter-status" aria-live="polite"></p>
+      </div>
+
+      <div class="grid" id="grid" aria-busy="true"></div>
+
+      <div class="state" id="state" hidden></div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="shell colophon__inner">
+      <p class="colophon__org">Novin Robotic Mirzania <span aria-hidden="true">·</span> Institute for Applied Robotics, Tehran</p>
+      <a class="colophon__courses" href="#main">See available courses</a>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="noscript">This page needs JavaScript to list the courses. Please enable it and reload.</p>
+  </noscript>
+</body>
+</html>

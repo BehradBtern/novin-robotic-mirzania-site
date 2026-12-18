@@ -1,0 +1,1601 @@
+// qa/academy-qa.mjs — acceptance QA for the standalone academy preview
+// (/academy/courses.html + /academy/admin/index.html), checked against
+// academy/SPEC.md and academy/data/courses.json.
+//
+// Run from the repo root:  node qa/academy-qa.mjs
+// Starts its own static server on port 8140 (override with ACADEMY_QA_PORT),
+// drives headless Chrome via puppeteer-core, writes:
+//   qa/academy-qa-report.md
+//   qa/academy-qa-summary.json
+//   qa/evidence/academy/*.png + *.json
+//
+// Read-only against the build: no file under academy/ or the live site is touched.
+// Optional: ACADEMY_QA_ONLY=public runs just the public page; ACADEMY_QA_WAIT_MS
+// changes how long it waits for build files to appear.
+import fs from 'fs';
+import path from 'path';
+import { execSync } from 'child_process';
+import puppeteer from 'puppeteer-core';
+import { serve, ROOT, CHROME, TMP, mkdirp } from './lib.mjs';
+
+const PORT = Number(process.env.ACADEMY_QA_PORT || 8140);
+const BASE = 'http://localhost:' + PORT;
+const EV = path.join(ROOT, 'qa', 'evidence', 'academy');
+const REPORT = path.join(ROOT, 'qa', 'academy-qa-report.md');
+const SUMMARY = path.join(ROOT, 'qa', 'academy-qa-summary.json');
+const SEED_FILE = path.join(ROOT, 'academy', 'data', 'courses.json');
+const STORE_KEY = 'nrm.academy.courses.v1';
+
+const PUBLIC_URL = BASE + '/academy/courses.html';
+const ADMIN_URL = BASE + '/academy/admin/index.html';
+
+mkdirp(EV);
+mkdirp(TMP);
+
+/* ============================== results ============================== */
+const results = [];
+const defects = [];
+function add(area, criterion, ok, detail, evidence = [], repro = '') {
+  const status = ok === null ? 'SKIP' : ok ? 'PASS' : 'FAIL';
+  results.push({ area, criterion, status, detail: String(detail).slice(0, 2000), evidence, repro });
+  if (status === 'FAIL') defects.push({ area, criterion, detail: String(detail).slice(0, 1200), repro });
+  console.log('[' + status + '] ' + area + ' :: ' + criterion + ' — ' + String(detail).slice(0, 300));
+}
+function info(area, criterion, detail) { add(area, criterion, null, detail); }
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ============================ colour maths =========================== */
+function hexToRgb(h) {
+  const s = h.replace('#', '');
+  const n = parseInt(s.length === 3 ? s.split('').map((c) => c + c).join('') : s, 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+function luminance({ r, g, b }) {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function contrast(a, b) {
+  const l1 = luminance(a), l2 = luminance(b);
+  const hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/* ============================== server =============================== */
+let server = null, browser = null;
+const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+const seedCourses = seed.courses;
+const running = seedCourses.filter((c) => c.published === true && c.status === 'running');
+const expectedOrder = [...running].sort((a, b) => {
+  if (!!b.featured !== !!a.featured) return b.featured ? 1 : -1;
+  return a.startDate.localeCompare(b.startDate);
+}).map((c) => c.title);
+const hiddenTitles = seedCourses
+  .filter((c) => !(c.published === true && c.status === 'running'))
+  .map((c) => c.title);
+
+/* ============================ page factory =========================== */
+async function newPage(opts = {}) {
+  const { w = 1440, h = 900, reduced = false, url = PUBLIC_URL, route = null, hookDownloads = false } = opts;
+  const page = await browser.newPage();
+  const log = { errors: [], pageerrors: [], failed: [], requests: [], dialogs: [] };
+  page.on('console', (m) => { if (m.type() === 'error') log.errors.push(m.text()); });
+  page.on('pageerror', (e) => log.pageerrors.push(e.message));
+  page.on('request', (r) => log.requests.push(r.url()));
+  page.on('requestfailed', (r) => log.failed.push(r.url() + ' :: ' + (r.failure() ? r.failure().errorText : '')));
+  page.on('dialog', async (d) => { log.dialogs.push({ type: d.type(), message: d.message() }); await d.dismiss().catch(() => {}); });
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  if (reduced) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+
+  if (hookDownloads) {
+    await page.evaluateOnNewDocument(() => {
+      window.__dl = [];
+      const origCreate = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = function (blob) {
+        const u = origCreate(blob);
+        try { blob.text().then((t) => window.__dl.push({ url: u, name: null, text: t })).catch(() => {}); } catch (e) {}
+        return u;
+      };
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.hasAttribute('download')) {
+          const rec = { url: this.href, name: this.getAttribute('download') || '', text: null };
+          window.__dl.push(rec);
+          if (this.href.startsWith('data:')) {
+            try { rec.text = decodeURIComponent(this.href.split(',')[1] || ''); } catch (e) {}
+          }
+        }
+        return origClick.call(this);
+      };
+    });
+  }
+
+  if (route) {
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      if (/\/academy\/data\/courses\.json(\?|$)/.test(req.url())) {
+        try { route.handle(req); } catch (e) { req.continue(); }
+        return;
+      }
+      req.continue();
+    });
+  }
+
+  await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
+  await delay(350);
+  page.qa = log;
+  return page;
+}
+
+async function shot(page, name, fullPage = false) {
+  const p = path.join(EV, name);
+  try {
+    await page.screenshot({ path: p, fullPage, timeout: 20000 });
+  } catch (e) {
+    await page.screenshot({ path: p, timeout: 10000 }).catch(() => {});
+  }
+  return 'qa/evidence/academy/' + name;
+}
+
+/* ============================ DOM helpers ============================ */
+async function bodyText(page) {
+  return page.evaluate(() => document.body.innerText || '');
+}
+
+async function waitText(page, re, timeout = 8000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    const t = await bodyText(page).catch(() => '');
+    if (re.test(t)) return true;
+    await delay(120);
+  }
+  return false;
+}
+
+/** First visible element handle matching one of the selectors. */
+async function anyHandle(page, selectors) {
+  for (const sel of selectors) {
+    const h = await page.$(sel).catch(() => null);
+    if (h) {
+      const ok = await h.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+      }).catch(() => false);
+      if (ok) return h;
+      await h.dispose().catch(() => {});
+    }
+  }
+  return null;
+}
+
+/** Visible handle for `selector` (when the page renders the same control twice, e.g. table + cards). */
+async function visibleHandle(page, selector) {
+  for (const h of await page.$$(selector)) {
+    const ok = await h.evaluate((el) => {
+      const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+    }).catch(() => false);
+    if (ok) return h;
+    await h.dispose();
+  }
+  return null;
+}
+
+/** Button/link/summary/[role=button] whose text (or aria-label) matches re. */
+async function textControl(page, re, { root = 'body', tag = 'button, a, summary, [role=button]' } = {}) {
+  const roots = root.split(',').map((s) => s.trim()).filter(Boolean);
+  let handles = [];
+  for (const r of roots) {
+    const found = await page.$$(r + ' ' + tag).catch(() => []);
+    handles = handles.concat(found);
+  }
+  const matches = [];
+  for (const h of handles) {
+    const t = await h.evaluate((el) => ((el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')).replace(/\s+/g, ' ').trim()).catch(() => '');
+    if (re.test(t)) {
+      const vis = await h.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+      }).catch(() => false);
+      if (vis) matches.push({ h, t });
+    }
+  }
+  if (!matches.length) return null;
+  matches.sort((a, b) => a.t.length - b.t.length);
+  return matches[0].h;
+}
+
+/** Field (input/select/textarea) by its visible label text. */
+async function fieldByLabel(page, re, root = 'body') {
+  const handle = await page.evaluateHandle(({ src, rootSel }) => {
+    const re = new RegExp(src, 'i');
+    const scope = document.querySelector(rootSel) || document;
+    const isField = (el) => el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName);
+    // pass 1: real <label for="…"> elements
+    for (const l of scope.querySelectorAll('label[for]')) {
+      const t = (l.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 60 && re.test(t)) {
+        const el = document.getElementById(l.htmlFor);
+        if (isField(el)) return el;
+      }
+    }
+    // pass 2: labels that wrap their control
+    for (const l of scope.querySelectorAll('label')) {
+      const t = (l.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 60 && re.test(t)) {
+        const el = l.querySelector('input, select, textarea');
+        if (isField(el)) return el;
+      }
+    }
+    // last resort: id/name/placeholder/aria-label containing the first word
+    const word = src.replace(/[^a-z0-9]/gi, '').slice(0, 12);
+    if (!word) return null;
+    for (const el of scope.querySelectorAll('input, select, textarea')) {
+      const hay = [el.id, el.name, el.placeholder, el.getAttribute('aria-label')].join(' ');
+      if (new RegExp(word, 'i').test(hay)) return el;
+    }
+    return null;
+  }, { src: re.source, rootSel: root });
+  const el = handle.asElement();
+  if (!el) { await handle.dispose(); return null; }
+  return el;
+}
+
+/** Set an input/textarea/select value directly and fire the events the page listens for.
+ *  (Keyboard typing is unreliable for en-dash times and date inputs in headless Chrome.) */
+async function setField(page, handle, value) {
+  await handle.evaluate((el, v) => {
+    el.scrollIntoView({ block: 'center' });
+    el.focus();
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(el, String(v));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.blur();
+  }, String(value));
+}
+
+async function setChecked(page, handle, checked) {
+  await handle.evaluate((el, want) => {
+    if (el.checked === want) return;
+    el.click();
+  }, checked);
+}
+
+async function selectByLabel(page, re, value, root = 'body') {
+  const el = await fieldByLabel(page, re, root);
+  if (!el) return false;
+  const ok = await el.evaluate((node, v) => {
+    const opt = [...node.options].find((o) => o.value === v || new RegExp('^' + v + '$', 'i').test(o.textContent.trim()));
+    if (!opt) return false;
+    node.value = opt.value;
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+    node.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }, value);
+  await el.dispose();
+  return ok;
+}
+
+async function isOpenDialog(page) {
+  return page.evaluate(() => {
+    const d = [...document.querySelectorAll('dialog')].find((x) => x.open);
+    if (d) return { kind: 'dialog', id: d.id, text: d.innerText.slice(0, 400) };
+    const m = [...document.querySelectorAll('[role=dialog], [aria-modal=true]')].find((x) => {
+      if (x.tagName === 'DIALOG') return false;
+      const cs = getComputedStyle(x); const r = x.getBoundingClientRect();
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0;
+    });
+    return m ? { kind: 'modal', text: m.innerText.slice(0, 400) } : null;
+  });
+}
+
+async function activeElement(page) {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el) return null;
+    return {
+      tag: el.tagName,
+      id: el.id || null,
+      text: (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80),
+      cls: typeof el.className === 'string' ? el.className : ''
+    };
+  });
+}
+
+async function overflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+/* ============================ public page ============================ */
+function envelope(courses) {
+  return JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), institute: seed.institute, demo: true, courses });
+}
+
+/** Find the element that best represents a course title (smallest match). */
+async function titleRects(page, titles) {
+  return page.evaluate((list) => {
+    const out = [];
+    for (const title of list) {
+      const all = [...document.querySelectorAll('h1,h2,h3,h4,h5,article,li,div,section,a,figure')];
+      const cands = all.filter((el) => (el.textContent || '').replace(/\s+/g, ' ').trim().includes(title));
+      if (!cands.length) { out.push({ title, found: false }); continue; }
+      cands.sort((a, b) => (a.textContent.length - b.textContent.length) || (a.querySelectorAll('*').length - b.querySelectorAll('*').length));
+      const el = cands[0];
+      const r = el.getBoundingClientRect();
+      out.push({ title, found: true, top: Math.round(r.top + window.scrollY), left: Math.round(r.left), tag: el.tagName, cls: String(el.className).slice(0, 80) });
+    }
+    return out;
+  }, titles);
+}
+
+function visualOrder(rects) {
+  return [...rects].sort((a, b) => {
+    if (!a.found) return 1; if (!b.found) return -1;
+    if (Math.abs(a.top - b.top) > 40) return a.top - b.top;
+    return a.left - b.left;
+  }).map((r) => r.title);
+}
+
+async function runPublicChecks() {
+  /* ---------- E1: main-site wiring is limited to the closing call to action ---------- */
+  try {
+    const status = execSync('git status --porcelain', { cwd: ROOT, encoding: 'utf8' });
+    let diffStat = '';
+    try { diffStat = execSync('git diff --stat', { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) {}
+    const lines = status.split(/\r?\n/).filter(Boolean);
+    const EXPECT_MOD = ['assets/css/mobile.css', 'assets/css/style.css', 'assets/js/main.js', 'content.js', 'index.html'];
+    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
+    const untracked = [];
+    const modified = [];
+    const unexpected = [];
+    for (const l of lines) {
+      const p = l.slice(3).trim().replace(/^"|"$/g, '').replace(/\\/g, '/');
+      if (l.startsWith('??')) {
+        untracked.push(p);
+        if (!allowedUntracked(p)) unexpected.push(l);
+      } else {
+        modified.push(p);
+        if (!EXPECT_MOD.includes(p) || !l.startsWith(' M')) unexpected.push(l);
+      }
+    }
+    const missingMod = EXPECT_MOD.filter((f) => !modified.includes(f));
+    const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
+    const index = read('index.html'), content = read('content.js'), mainJs = read('assets/js/main.js');
+    const style = read('assets/css/style.css'), mobile = read('assets/css/mobile.css');
+    const allLive = [index, content, mainJs, style, mobile, read('assets/js/mobile.js'), read('server.js'), read('sitemap.xml'), read('vercel.json'), read('package.json')].join('\n');
+    const liveChecks = {
+      indexHeroLink: /<a[^>]*id="hero-courses"[^>]*href="academy\/courses\.html"/.test(index),
+      indexFootLink: /<a[^>]*id="footer-courses"[^>]*href="academy\/courses\.html"/.test(index),
+      contentCopy: /coursesCta:\s*"See available courses"/.test(content) && /coursesHref:\s*"academy\/courses\.html"/.test(content),
+      mainJsWiring: /data-courses-cta/.test(mainJs) && /coursesHeroEl/.test(mainJs) && /coursesCta__word|\.courses-cta__word/.test(mainJs),
+      styleWiring: /\.hero__courses\b/.test(style) && /\.footer__courses\b/.test(style) && /hero__courses\.is-live/.test(style),
+      mobileWiring: /\.footer__courses\b/.test(mobile),
+      noOldCredit: !/builtby|builtBy|built and designed|BTeMT|builtMark|hero-builtby|footer-builtby/i.test(allLive),
+      noHangout: !/Hangout|hangout/i.test(style) && !/Hangout|hangout/i.test(mobile),
+      academyRefs: ['index.html', 'content.js'].filter((f) => /academy/i.test(read(f))).sort().join(',') === 'content.js,index.html'
+    };
+    const liveOk = Object.values(liveChecks).every(Boolean);
+    const ok = unexpected.length === 0 && missingMod.length === 0 && liveOk;
+    add('E1', 'main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
+      JSON.stringify({ modified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
+      'tracked edits are exactly index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
+    fs.writeFileSync(path.join(EV, 'git-state.json'), JSON.stringify({ status, diffStat, modified, untracked, liveChecks }, null, 2));
+  } catch (e) { add('E1', 'main-site wiring limited to the closing CTA', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- P1/P2/P3: render set, exclusions, summary ---------- */
+  let page = await newPage({ w: 1440, h: 900 });
+  try {
+    const text = await bodyText(page);
+    const rects = await titleRects(page, expectedOrder);
+    const missing = rects.filter((r) => !r.found).map((r) => r.title);
+    const vOrder = visualOrder(rects);
+    const orderOk = vOrder.join('|') === expectedOrder.join('|');
+    add('P1', 'public page renders exactly the 5 published running courses in spec order', missing.length === 0 && orderOk,
+      JSON.stringify({ expected: expectedOrder, visualOrder: vOrder, missing }), ['qa/evidence/academy/public-1440x900.png'],
+      'open /academy/courses.html; cards are featured first, then start date');
+
+    const leaked = hiddenTitles.filter((t) => text.includes(t));
+    add('P2', 'upcoming / draft / ended courses are not on the public page', leaked.length === 0,
+      JSON.stringify({ hidden: hiddenTitles, leaked }), [], 'seed has 1 upcoming, 1 draft, 1 ended; none of their titles may render');
+
+    const summary = await page.evaluate(() => {
+      const ledger = document.getElementById('ledger');
+      if (ledger && ledger.innerText.trim()) return ledger.innerText.replace(/\s+/g, ' ').trim();
+      const els = [...document.querySelectorAll('p, div, span, h2, h3, li')].filter((el) => {
+        const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+        return t.length > 0 && t.length < 180 && /in session/i.test(t) && /\d/.test(t) && cs.display !== 'none';
+      });
+      els.sort((a, b) => (a.textContent.length - b.textContent.length));
+      const el = els[0];
+      if (!el) return null;
+      const box = el.parentElement && el.parentElement.textContent.length < 220 ? el.parentElement : el;
+      return box.textContent.replace(/\s+/g, ' ').trim();
+    });
+    const summaryOk = !!summary && /5/.test(summary) && /(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/i.test(summary);
+    add('P3', 'live summary line states the running count and term window', summaryOk, JSON.stringify({ summary }), [],
+      'summary line derives from data, e.g. "5 courses in session · Nov 2026 – Feb 2027"');
+  } catch (e) { add('P1', 'public render', false, 'exception: ' + e.message, [], ''); }
+  try {
+    /* ---------- P4: filter chips (facet chosen from the running set) ---------- */
+    const chips = await page.evaluate(() => Array.from(document.querySelectorAll('[aria-pressed]')).filter((el) => {
+      const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
+      return cs.display !== 'none' && r.width > 0;
+    }).map((el) => ({ label: (el.textContent || '').replace(/\s+/g, ' ').trim(), pressed: el.getAttribute('aria-pressed') })));
+
+    /* Category chips once at least two categories hold two or more running
+       courses; otherwise the page filters by level so every chip splits the set. */
+    const catCounts = new Map();
+    running.forEach((c) => { const k = String(c.category || '').trim(); if (k) catCounts.set(k, (catCounts.get(k) || 0) + 1); });
+    const facet = [...catCounts.values()].filter((n) => n >= 2).length >= 2 ? 'category' : 'level';
+    const LEVEL_ORDER = ['Beginner', 'Intermediate', 'Advanced', 'All levels'];
+    const facetValues = [...new Set(running.map((c) => String(c[facet] || '').trim()).filter(Boolean))];
+    if (facet === 'level') facetValues.sort((a, b) => (LEVEL_ORDER.indexOf(a) + 1 || 99) - (LEVEL_ORDER.indexOf(b) + 1 || 99));
+    const expectedChips = ['All', ...facetValues];
+    const labels = chips.map((c) => c.label.toLowerCase());
+    const hasAll = labels.some((l) => /^all\b/.test(l));
+    const chipsOk = chips.length === expectedChips.length && hasAll && facetValues.every((v) => labels.includes(v.toLowerCase()));
+    const allPressed = chips.filter((c) => c.pressed === 'true').length === 1;
+    const chipRows = await page.evaluate(() => new Set(Array.from(document.querySelectorAll('#chips .chip')).map((el) => Math.round(el.getBoundingClientRect().top / 8))).size);
+
+    const targetValue = facetValues[0];
+    const targetExpected = running.filter((c) => String(c[facet] || '').trim() === targetValue).map((c) => c.title);
+    const targetOthers = expectedOrder.filter((t) => !targetExpected.includes(t));
+    const chipEl = (await page.evaluateHandle((v) => Array.from(document.querySelectorAll('#chips .chip')).find((el) => el.textContent.trim() === v) || null, targetValue)).asElement();
+    let filterOk = false, filterCount = null, pressedAfter = null, statusText = null;
+    if (chipEl) {
+      await chipEl.click();
+      await delay(300);
+      const text = await bodyText(page);
+      filterCount = expectedOrder.filter((t) => text.includes(t)).length;
+      const still = hiddenTitles.filter((t) => text.includes(t)).length;
+      pressedAfter = await chipEl.evaluate((el) => el.getAttribute('aria-pressed'));
+      statusText = await page.evaluate(() => (document.getElementById('filter-status') || {}).textContent || null);
+      filterOk = filterCount === targetExpected.length && targetExpected.every((t) => text.includes(t)) &&
+        targetOthers.every((t) => !text.includes(t)) && still === 0 && pressedAfter === 'true';
+    }
+    add('P4', 'filter chips: All + each running ' + facet + ', one row, aria-pressed, filtering narrows the set to ' + targetExpected.length + ' of ' + running.length, chipsOk && allPressed && chipRows === 1 && filterOk,
+      JSON.stringify({ chips, expectedChips, facet, chipRows, targetValue, filterCount, pressedAfter, statusText }), [],
+      'with the seed the categories are too thin to split, so chips filter by level: click "' + targetValue + '"; only ' + targetExpected.length + ' cards remain and that chip is aria-pressed=true');
+
+    // back to All
+    const allChipEl = (await page.evaluateHandle(() => Array.from(document.querySelectorAll('#chips .chip')).find((el) => /^all\b/i.test(el.textContent.trim())) || null)).asElement();
+    if (allChipEl) { await allChipEl.click(); await delay(250); }
+    const backText = await bodyText(page);
+    const restored = expectedOrder.filter((t) => backText.includes(t)).length;
+    add('P4b', 'All chip restores the full set', restored === 5, JSON.stringify({ restored }), [],
+      'after filtering, click All; five cards return');
+  } catch (e) { add('P4', 'filter chips', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P5: details expander keyboard ---------- */
+    const kind = await page.evaluate(() => {
+      if (document.querySelector('details')) return 'details';
+      if (document.querySelector('button[aria-expanded]')) return 'button';
+      return null;
+    });
+    let openOk = false, closeOk = false, ariaOk = false;
+    if (kind === 'details') {
+      const h = await page.$('details');
+      const summary = await h.$('summary');
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      await delay(250);
+      openOk = await h.evaluate((el) => el.open);
+      /* native <details> exposes its expanded state without aria-expanded; a
+         scripted expander must carry aria-expanded. Accept either. */
+      const expanded = await h.evaluate((el) => el.getAttribute('aria-expanded') ||
+        (el.querySelector('summary') || { getAttribute: () => null }).getAttribute('aria-expanded'));
+      ariaOk = openOk && (expanded === null || expanded === 'true');
+      await page.keyboard.press('Space');
+      await delay(250);
+      closeOk = await h.evaluate((el) => !el.open);
+      await page.keyboard.press('Enter');
+      await delay(250);
+      await h.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await delay(200);
+      await shot(page, 'public-expanded-1440x900.png');
+      await shot(page, 'public-expanded-1440x900-full.png', true);
+    } else if (kind === 'button') {
+      const b = await page.$('button[aria-expanded]');
+      await b.focus();
+      await page.keyboard.press('Enter');
+      await delay(250);
+      openOk = (await b.evaluate((el) => el.getAttribute('aria-expanded'))) === 'true';
+      ariaOk = openOk;
+      await page.keyboard.press('Space');
+      await delay(250);
+      closeOk = (await b.evaluate((el) => el.getAttribute('aria-expanded'))) === 'false';
+      await page.keyboard.press('Enter');
+      await delay(250);
+      await b.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await delay(200);
+      await shot(page, 'public-expanded-1440x900.png');
+      await shot(page, 'public-expanded-1440x900-full.png', true);
+    }
+    const expandedText = await page.evaluate(() => {
+      const d = document.querySelector('details[open]');
+      const b = document.querySelector('button[aria-expanded=true]');
+      const el = d || b;
+      if (!el) return null;
+      const panel = el.querySelector('ul, ol, [class*=syllabus], [id]') || el.parentElement;
+      return (panel ? panel.innerText : el.innerText).slice(0, 300);
+    });
+    add('P5', 'details expander is keyboard operable and exposes its expanded state', openOk && closeOk && ariaOk,
+      JSON.stringify({ kind, openOk, closeOk, ariaOk, sample: expandedText }), ['qa/evidence/academy/public-expanded-1440x900.png'],
+      'Tab to the first "Details & syllabus", press Enter to open, Space to close');
+  } catch (e) { add('P5', 'details expander', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P6: progress bars ---------- */
+    const bars = await page.evaluate(() => [...document.querySelectorAll('[role=progressbar]')].map((el) => {
+      const card = el.closest('.card');
+      const fill = el.querySelector('.bar__fill');
+      return {
+        now: el.getAttribute('aria-valuenow'), min: el.getAttribute('aria-valuemin'), max: el.getAttribute('aria-valuemax'),
+        label: el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'),
+        spoken: el.getAttribute('aria-valuetext'),
+        visible: card ? ((card.querySelector('.card__session') || {}).textContent || '').trim() : '',
+        fill: fill ? fill.style.width : null
+      };
+    }));
+    /* "Session N of M" is the session now in progress (completed + 1, capped
+       at planned); the fill width, aria-valuenow and the visible label must
+       all report that same N. */
+    const expectedBars = running.map((c) => {
+      const planned = c.sessions.planned;
+      const current = Math.min(planned, Math.max(0, Number(c.sessions.completed) || 0) + 1);
+      return { now: String(current), max: String(planned), fill: Math.round((current / planned) * 100) + '%' };
+    });
+    const barsOk = bars.length === expectedBars.length && bars.every((b) => b.now !== null && b.max !== null && b.min === '0' &&
+      Number(b.now) >= 0 && Number(b.now) <= Number(b.max) &&
+      b.visible === 'Session ' + b.now + ' of ' + b.max && b.spoken === b.visible &&
+      b.fill === Math.round((Number(b.now) / Number(b.max)) * 100) + '%') &&
+      expectedBars.every((e) => bars.some((b) => b.now === e.now && b.max === e.max && b.fill === e.fill));
+    add('P6', 'progress bars: visible "Session N of M", aria-valuenow/valuetext and fill width all report the same session', barsOk,
+      JSON.stringify({ bars, expectedBars }), [], 'each card shows "Session N of M" (N = completed + 1, capped at planned); role=progressbar now/max and .bar__fill width match that N');
+  } catch (e) { add('P6', 'progress bars', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P7: seats text ---------- */
+    const text = await bodyText(page);
+    const seatsOk = /3 seats? left/i.test(text) && /Full\s*[—–-]\s*enquire/i.test(text) && !/waitlist/i.test(text);
+    const negative = /-\s*\d+\s+seats?/i.test(text) || /−\s*\d+\s+seats?/i.test(text);
+    add('P7', 'seats state shows "3 seats left" (15/18) and "Full — enquire" (14/14), never negative or a promised waitlist', seatsOk && !negative,
+      JSON.stringify({ threeLeft: (text.match(/\d+\s+seats?\s+left/gi) || []), full: (text.match(/Full\s*[—–-]\s*\w+/gi) || []), negative, mentionsWaitlist: /waitlist/i.test(text) }),
+      [], 'seed: Applied 15/18, Micro 13/16, Vision 14/14');
+
+    /* ---------- P8: dates human readable ---------- */
+    const iso = text.match(/\b20\d\d-\d\d-\d\d\b/g) || [];
+    const human = /21 Nov 2026/.test(text);
+    add('P8', 'dates render as "21 Nov 2026", not raw ISO', iso.length === 0 && human,
+      JSON.stringify({ isoHits: iso.slice(0, 5), has21Nov2026: human }), [], 'body text only (datetime attributes are fine)');
+  } catch (e) { add('P7', 'seats/dates', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P11/P12: headings + metadata ---------- */
+    const meta = await page.evaluate(() => ({
+      lang: document.documentElement.getAttribute('lang'),
+      description: (document.querySelector('meta[name=description]') || {}).content || '',
+      themeColor: (document.querySelector('meta[name=theme-color]') || {}).content || '',
+      headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter((el) => {
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.closest('[hidden]');
+      }).map((el) => ({ level: Number(el.tagName[1]), text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60) })),
+      title: document.title
+    }));
+    let orderOk = true, jump = null;
+    for (let i = 1; i < meta.headings.length; i++) {
+      if (meta.headings[i].level - meta.headings[i - 1].level > 1) { orderOk = false; jump = [meta.headings[i - 1], meta.headings[i]]; }
+    }
+    const h1s = meta.headings.filter((h) => h.level === 1).length;
+    const metaOk = meta.lang === 'en' && meta.description.trim().length > 20 && /#17191B/i.test(meta.themeColor);
+    add('P11', 'heading order h1 → h2 → h3, exactly one h1', orderOk && h1s === 1,
+      JSON.stringify({ headings: meta.headings.slice(0, 12), jump }), [], 'no level may be skipped');
+    add('P12', 'lang=en, meta description, theme-color #17191B', metaOk,
+      JSON.stringify({ lang: meta.lang, description: meta.description.slice(0, 90), themeColor: meta.themeColor, title: meta.title }), [],
+      'head metadata from SPEC item 7');
+  } catch (e) { add('P11', 'headings/metadata', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P13: footer closing call to action (replaces the studio credit) ---------- */
+    const credit = await page.evaluate(() => {
+      const cta = document.querySelector('footer.colophon a.colophon__courses');
+      if (!cta) return { found: false };
+      const cs = getComputedStyle(cta);
+      const txt = cta.innerText.replace(/\s+/g, ' ').trim();
+      return {
+        found: true, text: txt, href: cta.getAttribute('href'), tag: cta.tagName,
+        font: cs.fontFamily, weight: Number(cs.fontWeight), fontSize: parseFloat(cs.fontSize),
+        color: cs.color, inFooter: !!cta.closest('footer.colophon'),
+        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        targetExists: !!document.querySelector(cta.getAttribute('href') || '#__none__'),
+        legacyCredit: /built and designed|BTeMT/i.test(document.body.innerText) || !!document.querySelector('.builtby__mark, .builtby__mark-part'),
+        interLoaded: document.fonts ? document.fonts.check('700 16px Inter') : null
+      };
+    });
+    const ok = credit.found && credit.tag === 'A' && credit.text === 'See available courses' &&
+      credit.href === '#main' && credit.targetExists && credit.inFooter &&
+      /inter/i.test(credit.font) && credit.weight >= 700 && credit.fontSize >= 17 &&
+      !credit.legacyCredit && credit.interLoaded && credit.horizontalOverflow <= 1;
+    add('P13', 'footer call to action: "See available courses" link (Inter 700, 17px+) where the studio credit used to be; no credit text left on the page', ok,
+      JSON.stringify(credit), ['qa/evidence/academy/public-1440x900.png'], 'the footer holds one link reading "See available courses" pointing at #main; the old "built and designed by BTeMT\'S studio" credit and its markup are gone');
+  } catch (e) { add('P13', 'footer call to action', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P19: one quiet Enquire link per card to the main site's contact ---------- */
+    const readEnquire = (pg) => pg.evaluate(() => [...document.querySelectorAll('#grid .card')].map((card) => {
+      const links = [...card.querySelectorAll('.card__enquire-link')];
+      const visible = links.filter((a) => { const cs = getComputedStyle(a); const r = a.getBoundingClientRect(); return cs.display !== 'none' && r.width > 0; });
+      return {
+        title: ((card.querySelector('.card__title') || {}).textContent || '').trim(),
+        total: links.length, visibleCount: visible.length,
+        href: visible[0] ? visible[0].getAttribute('href') : null,
+        label: visible[0] ? visible[0].getAttribute('aria-label') : null,
+        text: visible[0] ? visible[0].innerText.replace(/\s+/g, ' ').trim() : null,
+        target: visible[0] ? visible[0].target : null
+      };
+    }));
+    const enquire = await readEnquire(page);
+    const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const anchorsExist = /id="contact"/.test(indexHtml) && /id="m-contact"/.test(indexHtml);
+    const phoneP = await newPage({ w: 390, h: 844 });
+    const phoneEnquire = await readEnquire(phoneP);
+    await phoneP.close();
+    const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '../index.html#contact' && /enquire about/i.test(e.label || '') && /^Enquire\b/.test(e.text || '') && !e.target);
+    const phoneOk = phoneEnquire.length === running.length && phoneEnquire.every((e) => e.visibleCount === 1 && e.href === '../index.html#m-contact');
+    add('P19', 'each card has one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && anchorsExist,
+      JSON.stringify({ enquire, phoneEnquire, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href ../index.html#contact) and at 390 (href ../index.html#m-contact); both anchors exist in index.html');
+  } catch (e) { add('P19', 'enquire links', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P9/P10: console + overflow at 3 viewports ---------- */
+    const rows = [];
+    for (const [w, h] of [[390, 844], [768, 1024], [1440, 900]]) {
+      const p = w === 1440 ? page : await newPage({ w, h });
+      const of = await overflow(p);
+      const errs = p.qa.errors.slice(), pe = p.qa.pageerrors.slice(), failed = p.qa.failed.slice();
+      const external = p.qa.requests.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:'));
+      rows.push({ vp: w + 'x' + h, overflow: of, errors: errs, pageerrors: pe, failed, external });
+      if (w === 390) { await shot(p, 'public-390x844.png'); await shot(p, 'public-390x844-full.png', true); }
+      if (w === 768) await shot(p, 'public-768x1024.png');
+      if (w !== 1440) await p.close();
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await delay(150);
+    await shot(page, 'public-1440x900.png');
+    await shot(page, 'public-1440x900-full.png', true);
+    const ok = rows.every((r) => r.overflow <= 1 && !r.errors.length && !r.pageerrors.length && !r.failed.length && !r.external.length);
+    add('P9', 'no console errors, page errors or failed requests on the public page', ok,
+      JSON.stringify(rows), ['qa/evidence/academy/public-1440x900.png'], 'load at 390/768/1440 and inspect console + network');
+    add('P10', 'no horizontal overflow at 390/768/1440', rows.every((r) => r.overflow <= 1),
+      JSON.stringify(rows.map((r) => ({ vp: r.vp, overflow: r.overflow }))), ['qa/evidence/academy/public-390x844.png'],
+      'documentElement.scrollWidth - clientWidth <= 1');
+    fs.writeFileSync(path.join(EV, 'public-viewports.json'), JSON.stringify(rows, null, 2));
+  } catch (e) { add('P9', 'public console/overflow', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P17: reduced motion ---------- */
+    const p = await newPage({ w: 1440, h: 900, reduced: true });
+    const anim = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').map((a) => ({
+      name: a.animationName || 'unknown',
+      duration: a.effect ? a.effect.getTiming().duration : null,
+      iterations: a.effect ? a.effect.getTiming().iterations : null
+    })));
+    const infinite = anim.filter((a) => a.iterations === Infinity || a.iterations === 'Infinity');
+    const of = await overflow(p);
+    add('P17', 'prefers-reduced-motion leaves the page static (no running/infinite animations)', infinite.length === 0 && of <= 1,
+      JSON.stringify({ running: anim.slice(0, 10), infinite }), [], 'emulate reduce, check document.getAnimations()');
+    await p.close();
+  } catch (e) { add('P17', 'reduced motion', false, 'exception: ' + e.message, [], ''); }
+
+  await page.close();
+}
+
+/* -------------------- public page data-driven states ------------------ */
+async function runPublicStates() {
+  try {
+    const route = { mode: 'empty' };
+    const handler = (req) => {
+      if (route.mode === 'abort') return req.abort('failed');
+      if (route.mode === 'empty') {
+        const onlyHidden = seedCourses.filter((c) => !(c.published === true && c.status === 'running'));
+        return req.respond({ status: 200, contentType: 'application/json', body: envelope(onlyHidden) });
+      }
+      if (route.mode === 'over') {
+        const courses = seedCourses.map((c) => c.id === 'crs_applied-robotics-foundations' ? { ...c, enrolled: 20 } : c);
+        return req.respond({ status: 200, contentType: 'application/json', body: envelope(courses) });
+      }
+      if (route.mode === 'edge') {
+        const base = running[0];
+        const mk = (n, over) => ({ ...base, id: 'crs_edge-' + n, title: 'Edge Course ' + n, featured: false, ...over });
+        const courses = [
+          mk(1, { category: '  Robotics  ', level: ' Beginner ', startDate: '2026-02-30', endDate: '2026-06-30' }),
+          mk(2, { category: 'Robotics', level: 'Beginner' }),
+          mk(3, { category: '  Vision  ', level: 'Intermediate' }),
+          mk(4, { category: 'Vision', level: 'Intermediate' }),
+          mk(5, { category: '__proto__', level: 'Advanced' }),
+          mk(6, { category: '__proto__', level: 'Advanced' }),
+          mk(7, { category: 'toString', level: 'Advanced' })
+        ];
+        return req.respond({ status: 200, contentType: 'application/json', body: envelope(courses) });
+      }
+      return req.continue();
+    };
+    const page = await newPage({ route: { handle: handler }, w: 1440, h: 900 });
+    const text = await bodyText(page);
+    const emptyOk = /no courses are running/i.test(text) && expectedOrder.filter((t) => text.includes(t)).length === 0;
+    add('P14', 'empty state when the running set is empty', emptyOk, JSON.stringify({ text: text.replace(/\s+/g, ' ').slice(0, 300) }), [],
+      'intercept data/courses.json with only upcoming/draft/ended courses');
+    await page.close();
+
+    /* error + retry */
+    route.mode = 'abort';
+    const p2 = await newPage({ route: { handle: handler }, w: 1440, h: 900 });
+    const errText = await bodyText(p2);
+    const retry = await textControl(p2, /retry|try again/i, { root: 'body' });
+    const errorOk = /could not|couldn.t|unable|error|failed|something went wrong/i.test(errText) && !!retry;
+    route.mode = 'pass';
+    let recovered = false;
+    if (retry) {
+      await retry.click();
+      recovered = await waitText(p2, /Applied Robotics Foundations/, 8000);
+    }
+    add('P15', 'error state with Retry, and Retry recovers after the request succeeds', errorOk && recovered,
+      JSON.stringify({ errorOk, hasRetry: !!retry, recovered, text: errText.replace(/\s+/g, ' ').slice(0, 220) }), [],
+      'abort data/courses.json, expect an error message + Retry; restore the route and click Retry');
+    await p2.close();
+
+    /* over-capacity enrolment never goes negative */
+    route.mode = 'over';
+    const p3 = await newPage({ route: { handle: handler }, w: 1440, h: 900 });
+    const t3 = await bodyText(p3);
+    const neg = /-\s*\d+\s+seats?/i.test(t3) || /−\s*\d+\s+seats?/i.test(t3);
+    const full = /Full\s*[—–-]\s*enquire/i.test(t3);
+    add('P16', 'enrolled > capacity clamps seats to "Full — enquire", never negative', full && !neg && !/waitlist/i.test(t3),
+      JSON.stringify({ full, neg, seats: t3.match(/[^\n]{0,30}seats?[^\n]{0,30}/gi) }), [],
+      'intercept the seed with Applied enrolled=20, capacity=18');
+    await p3.close();
+
+    /* trimmed / prototype-named categories and an impossible calendar date */
+    route.mode = 'edge';
+    const p4 = await newPage({ route: { handle: handler }, w: 1440, h: 900 });
+    const edgeTitles = ['Edge Course 1', 'Edge Course 2', 'Edge Course 3', 'Edge Course 4', 'Edge Course 5', 'Edge Course 6', 'Edge Course 7'];
+    const edgeChips = await p4.evaluate(() => Array.from(document.querySelectorAll('#chips .chip')).map((el) => el.textContent.trim()));
+    const beforeClick = await bodyText(p4);
+    const dateOk = beforeClick.includes('Edge Course 1') && !/Mar 2026/.test(beforeClick) && !/2026-02-30/.test(beforeClick) && beforeClick.includes('30 Jun 2026');
+    const clickChip = async (label) => {
+      const h = (await p4.evaluateHandle((v) => Array.from(document.querySelectorAll('#chips .chip')).find((el) => el.textContent.trim() === v) || null, label)).asElement();
+      if (!h) return null;
+      await h.click();
+      await delay(280);
+      const t = await bodyText(p4);
+      return edgeTitles.filter((x) => t.includes(x));
+    };
+    const protoShown = await clickChip('__proto__');
+    const visionShown = await clickChip('Vision');
+    const protoOk = !!protoShown && protoShown.length === 2 && protoShown.includes('Edge Course 5') && protoShown.includes('Edge Course 6');
+    const trimmedOk = !!visionShown && visionShown.length === 2 && visionShown.includes('Edge Course 3') && visionShown.includes('Edge Course 4');
+    const chipsEdgeOk = ['All', 'Robotics', 'Vision', '__proto__', 'toString'].every((v) => edgeChips.includes(v)) && edgeChips.length === 5;
+    add('P20', 'robust data: trimmed and prototype-named categories filter correctly; an impossible date (2026-02-30) is not rolled over to 2 Mar 2026', dateOk && chipsEdgeOk && protoOk && trimmedOk,
+      JSON.stringify({ edgeChips, dateOk, protoShown, visionShown }), [],
+      'serve categories "  Robotics  ", "  Vision  ", "__proto__", "toString" and startDate 2026-02-30; chips trim to 4 categories, "__proto__" shows its 2 cards, "Vision" shows both padded and plain, and no March date appears');
+    await p4.close();
+  } catch (e) { add('P14', 'public data states', false, 'exception: ' + e.message, [], ''); }
+}
+
+/* ============================ admin panel ============================ */
+const ADMIN_SEL = {
+  gateInput: ['#passcode', 'input[name=passcode]', 'input[type=password]'],
+  gateSubmit: ['.gate__submit', '#gate button[type=submit]', '#gate-form button[type=submit]']
+};
+
+async function adminStore(page) {
+  return page.evaluate((k) => {
+    const raw = localStorage.getItem(k);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (e) { return { parseError: e.message, raw: raw.slice(0, 200) }; }
+  }, STORE_KEY);
+}
+
+async function adminTitles(page) {
+  return page.evaluate(() => document.body.innerText);
+}
+
+async function tileMap(page) {
+  /* The admin exposes the overview tiles by id (#tile-total, #tile-running,
+     #tile-upcoming, #tile-drafts, #tile-enrolled). */
+  return page.evaluate(() => {
+    const byId = {};
+    for (const id of ['tile-total', 'tile-running', 'tile-upcoming', 'tile-drafts', 'tile-ended', 'tile-enrolled']) {
+      const el = document.getElementById(id);
+      if (el) byId[id.replace('tile-', '')] = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+    return byId;
+  });
+}
+
+async function adminVisible(page) {
+  return page.evaluate(() => {
+    const app = document.getElementById('app');
+    return !!(app && !app.hidden);
+  });
+}
+
+async function enterAdmin(page, code = '1405') {
+  const input = await anyHandle(page, ADMIN_SEL.gateInput);
+  if (!input) return false;
+  await setField(page, input, code);
+  const submit = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin|enter|unlock|sign in/i);
+  if (submit) await submit.click(); else await input.press('Enter');
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6000) {
+    if (await adminVisible(page)) { await delay(300); return true; }
+    await delay(120);
+  }
+  return false;
+}
+
+async function openAdmin(browser, { w = 1440, h = 900, clear = false } = {}) {
+  const page = await newPage({ w, h, url: ADMIN_URL, hookDownloads: true });
+  if (clear) {
+    await page.evaluate((k) => { localStorage.removeItem(k); sessionStorage.clear(); }, STORE_KEY);
+    await page.reload({ waitUntil: 'networkidle0' });
+    await delay(400);
+  }
+  return page;
+}
+
+async function runAdminChecks() {
+  let page = null;
+  try {
+    /* ---------- A1/A2: gate ---------- */
+    page = await openAdmin(browser, { clear: true });
+    const gateText = await bodyText(page);
+    const input = await anyHandle(page, ADMIN_SEL.gateInput);
+    const gateCta = await page.evaluate(() => {
+      const a = document.querySelector('#gate .gate__foot a');
+      return a ? { text: a.innerText.replace(/[\s\u2192]+$/u, '').trim(), href: a.getAttribute('href') } : null;
+    });
+    const demoLabel = /demo|preview/i.test(gateText) && /not real security|no real security|preview only|not secure|demo access code/i.test(gateText);
+    add('A1', 'passcode gate is present and plainly labelled as a demo preview, not real security', !!input && demoLabel,
+      JSON.stringify({ hasInput: !!input, text: gateText.replace(/\s+/g, ' ').slice(0, 320) }), [],
+      'open /academy/admin/index.html with storage cleared');
+
+    if (input) {
+      await setField(page, input, '9999');
+      let submit = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin/i);
+      if (submit) await submit.click(); else await input.press('Enter');
+      await delay(700);
+      const after = await bodyText(page);
+      const stillGated = !(await adminVisible(page)) && /access code|passcode/i.test(after);
+      const errShown = /isn.t right|incorrect|wrong|invalid|try again/i.test(after);
+      add('A1b', 'wrong passcode is rejected with a message and does not enter', stillGated && errShown,
+        JSON.stringify({ stillGated, errShown, text: after.replace(/\s+/g, ' ').slice(0, 240) }), [],
+        'type 9999 and submit; the gate stays with an error');
+      const inp2 = await anyHandle(page, ADMIN_SEL.gateInput);
+      if (inp2) {
+        await setField(page, inp2, '1405');
+        let sub2 = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin/i);
+        if (sub2) await sub2.click(); else await inp2.press('Enter');
+      }
+    }
+    let entered = false;
+    { const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await adminVisible(page)) { entered = true; break; } await delay(120); } }
+    add('A2', 'passcode 1405 enters the admin panel', entered,
+      JSON.stringify({ text: (await bodyText(page)).replace(/\s+/g, ' ').slice(0, 300) }), ['qa/evidence/academy/admin-1440x900.png'],
+      'enter 1405 on the gate');
+    await delay(500);
+    await shot(page, 'admin-1440x900.png');
+    await shot(page, 'admin-1440x900-full.png', true);
+
+    /* the admin gate and footer both replace the old studio credit with the link */
+    const adminCta = await page.evaluate(() => {
+      const a = document.querySelector('#app .foot__courses, .foot .foot__courses');
+      const txt = document.body.innerText.replace(/\s+/g, ' ');
+      return a ? {
+        text: a.innerText.replace(/\s+/g, ' ').trim(), href: a.getAttribute('href'),
+        legacyCredit: /built and designed|BTeMT/i.test(txt) || !!document.querySelector('.credit, .credit-word, .builtby__mark')
+      } : null;
+    });
+    const ctaOk = !!gateCta && gateCta.text === 'See available courses' && gateCta.href === '../courses.html' &&
+      !!adminCta && adminCta.text === 'See available courses' && adminCta.href === '../courses.html' && !adminCta.legacyCredit;
+    add('A1c', 'admin gate and footer replace the studio credit with the "See available courses" link to ../courses.html', ctaOk,
+      JSON.stringify({ gateCta, adminCta }), ['qa/evidence/academy/admin-1440x900.png'],
+      'gate shows the link under the demo hint; the admin footer shows it; no studio credit text or markup remains');
+
+    /* refresh keeps the session */
+    await page.reload({ waitUntil: 'networkidle0' });
+    await delay(600);
+    const sessionKept = await adminVisible(page);
+    add('A2b', 'session survives a refresh (sessionStorage)', sessionKept, JSON.stringify({ sessionKept }), [],
+      'reload after entering; the panel stays open');
+
+    /* ---------- A4: overview tiles + data-state chip ---------- */
+    const tiles = await tileMap(page);
+    const enrolledSum = running.reduce((n, c) => n + c.enrolled, 0);
+    const seatsSum = running.reduce((n, c) => n + c.capacity, 0);
+    const expectedTiles = { total: '8', running: '5', upcoming: '1', drafts: '1', enrolled: enrolledSum + ' / ' + seatsSum };
+    const tileRows = Object.entries(expectedTiles).map(([k, v]) => ({ key: k, expected: v, got: tiles[k] === undefined ? null : tiles[k] }));
+    const tilesOk = tileRows.every((r) => r.got !== null && r.got.replace(/\s+/g, ' ').startsWith(r.expected));
+    add('A4', 'overview tiles match the seed (8 total / 5 running / 1 upcoming / 1 draft / ' + enrolledSum + ' of ' + seatsSum + ' seats)', tilesOk,
+      JSON.stringify({ tiles, tileRows }), [], 'compare the tiles with academy/data/courses.json: published+running = 5; enrolled 15+13+14+8+6=56; seats 18+16+14+12+10=70');
+    const chipBefore = await page.evaluate(() => (document.getElementById('data-chip') || {}).textContent || null);
+    add('A4b', 'data-state chip reads "Sample data" before any edit', /sample data/i.test(chipBefore || ''), JSON.stringify({ chipBefore }), [],
+      'fresh browser storage → chip says Sample data');
+
+    /* ---------- A5: search ---------- */
+    const search = await anyHandle(page, ['#search', 'input[type=search]']);
+    let searchOk = false, searchVisible = null;
+    if (search) {
+      await setField(page, search, 'Kaveh');
+      await delay(400);
+      const t = await adminTitles(page);
+      searchVisible = seedCourses.map((c) => c.title).filter((x) => t.includes(x));
+      searchOk = searchVisible.length === 2 && searchVisible.includes('Robot Vision with OpenCV') && searchVisible.includes('ROS 2 for Mobile Robots');
+      await setField(page, search, '');
+      await delay(300);
+    }
+    add('A5', 'search filters by instructor (Kaveh → 2 courses)', searchOk, JSON.stringify({ found: !!search, searchVisible }), [],
+      'type "Kaveh" into the search box; only the two courses he teaches remain');
+
+    /* ---------- A6: status filter ---------- */
+    let statusOk = false, statusDetail = {};
+    const selEl = await page.$('#status-filter');
+    if (selEl) {
+      statusOk = await selEl.evaluate((s) => {
+        const opt = [...s.options].find((o) => /^draft/i.test(o.textContent.trim()));
+        if (!opt) return false;
+        s.value = opt.value;
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      });
+      await delay(400);
+      const t = await adminTitles(page);
+      statusDetail = { draftShown: t.includes('ROS 2 for Mobile Robots'), othersHidden: !t.includes('Applied Robotics Foundations') && !t.includes('Line-Follower Robots') };
+      statusOk = statusOk && statusDetail.draftShown && statusDetail.othersHidden;
+      await selEl.evaluate((s) => {
+        const opt = [...s.options].find((o) => /^all/i.test(o.textContent.trim())) || s.options[0];
+        s.value = opt.value;
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await delay(300);
+    }
+    add('A6', 'status filter narrows to drafts, All restores', statusOk, JSON.stringify(statusDetail), [],
+      'choose Draft in the status filter; only "ROS 2 for Mobile Robots" is listed');
+
+    /* ---------- A7/A8: create + validation ---------- */
+    const newBtn = (await visibleHandle(page, '#btn-new')) || (await textControl(page, /new course|add course|create course/i, { root: 'body' }));
+    let createOk = false, validationOk = false, focusOk = false, overCapOk = false, createId = null;
+    let invalid = null, formSummary = null, overCap = null;
+    if (newBtn) {
+      await newBtn.click();
+      await delay(500);
+      await shot(page, 'admin-dialog-1440x900.png');
+      const dlg = await isOpenDialog(page);
+
+      // 1) save with everything empty
+      let save = (await visibleHandle(page, '#course-save')) || (await textControl(page, /^save|save course|create course|add course/i, { root: 'dialog[open]' }));
+      if (save) await save.click();
+      await delay(500);
+      const dlgAfter = await isOpenDialog(page);
+      invalid = await page.evaluate(() => {
+        const el = document.querySelector('#course-form [aria-invalid="true"], dialog[open] [aria-invalid="true"]');
+        if (!el) return null;
+        const errId = (el.getAttribute('aria-describedby') || '').split(/\s+/)[0];
+        const errEl = errId ? document.getElementById(errId) : null;
+        return {
+          id: el.id, tag: el.tagName, describedby: el.getAttribute('aria-describedby'),
+          message: errEl ? errEl.innerText.trim() : null, errShown: !!(errEl && !errEl.hidden),
+          active: el === document.activeElement
+        };
+      });
+      formSummary = await page.evaluate(() => { const s = document.getElementById('form-summary'); return s && !s.hidden ? s.innerText.trim() : null; });
+      validationOk = !!dlg && !!dlgAfter && !!invalid && invalid.errShown && !!invalid.message;
+      focusOk = validationOk && !!invalid.active;
+
+      // 2) fill every required field, forcing enrolled > capacity
+      const fillById = async (id, val) => {
+        const f = await anyHandle(page, ['#' + id]);
+        if (!f) { console.log('  (no field ' + id + ')'); return false; }
+        await setField(page, f, val); await f.dispose().catch(() => {}); return true;
+      };
+      const fillers = [
+        ['f-title', 'QA Test Course'], ['f-category', 'Foundations'],
+        ['f-summary', 'A QA-created course used to verify the admin round-trip.'],
+        ['f-description', 'Created by the academy QA harness.'], ['f-instructor', 'QA Harness'],
+        ['f-language', 'English'], ['f-time', '16:00–18:00'], ['f-start', '2027-05-01'], ['f-end', '2027-07-01'],
+        ['f-planned', '10'], ['f-completed', '2'], ['f-capacity', '10'], ['f-enrolled', '20'],
+        ['f-location', 'QA Lab'], ['f-fee', '1,000,000 toman'], ['f-syllabus', 'QA topic one\nQA topic two'],
+        ['f-status', 'running']
+      ];
+      for (const [id, val] of fillers) await fillById(id, val);
+      const sat = await anyHandle(page, ['#f-day-sat']);
+      if (sat) await setChecked(page, sat, true);
+      const pub = await anyHandle(page, ['#f-published']);
+      if (pub) await setChecked(page, pub, true);
+      await delay(200);
+      const cap = null, enr = await anyHandle(page, ['#f-enrolled']);
+      save = (await visibleHandle(page, '#course-save')) || (await textControl(page, /^save|save course|create course|add course/i, { root: 'dialog[open]' }));
+      if (save) await save.click();
+      await delay(550);
+      const stillOpen = await isOpenDialog(page);
+      overCap = await page.evaluate(() => {
+        const err = document.getElementById('f-enrolled-err');
+        const input = document.getElementById('f-enrolled');
+        const text = err && !err.hidden ? err.innerText.trim() : '';
+        return { text, invalid: input ? input.getAttribute('aria-invalid') : null, active: input === document.activeElement };
+      });
+      overCapOk = !!stillOpen && /capacity|enrolled/i.test(overCap.text) && overCap.invalid === 'true';
+
+      if (enr) await setField(page, enr, '5');
+      await delay(200);
+      save = (await visibleHandle(page, '#course-save')) || (await textControl(page, /^save|save course|create course|add course/i, { root: 'dialog[open]' }));
+      if (save) await save.click();
+      await delay(900);
+      const closed = !(await isOpenDialog(page));
+      const t = await adminTitles(page);
+      const store = await adminStore(page);
+      const count = store && Array.isArray(store.courses) ? store.courses.length : -1;
+      const created = store && Array.isArray(store.courses) ? store.courses.find((c) => c.title === 'QA Test Course') : null;
+      createId = created ? created.id : null;
+      const toastText = await page.evaluate(() => (document.getElementById('toasts') || {}).innerText || '');
+      const chipAfter = await page.evaluate(() => (document.getElementById('data-chip') || {}).textContent || null);
+      createOk = closed && !!created && t.includes('QA Test Course') && count === 9;
+      add('A8', 'create a course: save adds it to the list and the store (9 courses)', createOk,
+        JSON.stringify({ closed, count, id: createId, chipAfter, toast: toastText.replace(/\s+/g, ' ').slice(0, 160), updatedAt: created ? created.updatedAt : null,
+          fields: created ? { status: created.status, published: created.published, enrolled: created.enrolled, capacity: created.capacity, startDate: created.startDate, endDate: created.endDate, days: created.schedule && created.schedule.days, time: created.schedule && created.schedule.time, planned: created.sessions && created.sessions.planned, completed: created.sessions && created.sessions.completed } : null,
+          saveOpenAfter: stillOpen ? 'dialog still open at final save' : null }),
+        ['qa/evidence/academy/admin-dialog-1440x900.png'],
+        'New course → save with an empty title (blocked) → fill fields → save → the row appears and localStorage holds 9 courses');
+
+      // reload persistence
+      await page.reload({ waitUntil: 'networkidle0' });
+      await delay(700);
+      const afterReload = await bodyText(page);
+      const store2 = await adminStore(page);
+      const chipReload = await page.evaluate(() => (document.getElementById('data-chip') || {}).textContent || null);
+      add('A8b', 'created course persists after reload; data-state chip says edited', afterReload.includes('QA Test Course') && store2 && store2.courses.length === 9 && /edited/i.test(chipReload || ''),
+        JSON.stringify({ inList: afterReload.includes('QA Test Course'), count: store2 ? store2.courses.length : null, chip: chipReload }), [],
+        'reload the admin page; the new course is still listed and the chip reads "Edited — saved in this browser"');
+    } else {
+      add('A7', 'create course dialog', false, 'no "New course" button found', [], '');
+    }
+    add('A7', 'empty title blocks save, shows an inline error tied by aria-describedby, and moves focus to the invalid field', focusOk,
+      JSON.stringify({ validationOk, focusOk, invalid, formSummary }), [], 'New course → click Create course immediately; the dialog stays, #f-title is aria-invalid, its error text is visible, and focus sits on it');
+    add('A7b', 'enrolled > capacity is rejected with an inline error', overCapOk, JSON.stringify({ overCapOk, overCap }), [],
+      'set capacity 10, enrolled 20 → Save stays blocked, #f-enrolled is aria-invalid with an error mentioning capacity');
+
+    /* ---------- A9: edit persists ---------- */
+    let editOk = false, editDetail = {};
+    if (createOk && createId) {
+      const editBtn = (await visibleHandle(page, 'button[data-action="edit"][data-id="' + createId + '"]')) || (await textControl(page, /^edit/i, { root: 'body' }));
+      if (editBtn) {
+        await editBtn.click();
+        await delay(500);
+        const d = await isOpenDialog(page);
+        const tf = await anyHandle(page, ['#f-title']);
+        editDetail.dialogTitle = await page.evaluate(() => (document.getElementById('course-dialog-title') || {}).textContent || null);
+        editDetail.saveLabel = await page.evaluate(() => (document.getElementById('course-save') || {}).textContent || null);
+        if (d && tf) {
+          await setField(page, tf, 'QA Edited Course');
+          const save = (await visibleHandle(page, '#course-save')) || (await textControl(page, /^save|save changes/i, { root: 'dialog[open]' }));
+          if (save) await save.click();
+          await delay(800);
+          const t = await adminTitles(page);
+          const st = await adminStore(page);
+          const edited = st && Array.isArray(st.courses) ? st.courses.find((c) => c.id === createId) : null;
+          await page.reload({ waitUntil: 'networkidle0' });
+          await delay(700);
+          const t2 = await adminTitles(page);
+          editDetail = { ...editDetail, inList: t.includes('QA Edited Course'), storedTitle: edited ? edited.title : null, afterReload: t2.includes('QA Edited Course'), id: edited ? edited.id : null };
+          editOk = !!edited && edited.title === 'QA Edited Course' && editDetail.inList && editDetail.afterReload;
+        }
+        await tf && tf.dispose && tf.dispose().catch(() => {});
+      }
+    }
+    add('A9', 'edit a course, and the change survives a reload (same id)', editOk, JSON.stringify(editDetail), [],
+      'Edit the QA course → change title → Save changes → reload → the new title is still listed under the same id');
+
+    /* ---------- A10: duplicate ---------- */
+    let dupOk = false, dupCount = null, dupIdsUnique = null, dupId = null;
+    if (editOk) {
+      const beforeIds = (await adminStore(page)).courses.map((c) => c.id);
+      const dupBtn = (await visibleHandle(page, 'button[data-action="duplicate"][data-id="' + createId + '"]')) || (await textControl(page, /duplicate|copy/i, { root: 'body' }));
+      if (dupBtn) {
+        await dupBtn.click();
+        await delay(700);
+        const st = await adminStore(page);
+        if (st && Array.isArray(st.courses)) {
+          dupCount = st.courses.length;
+          const ids = st.courses.map((c) => c.id);
+          dupIdsUnique = new Set(ids).size === ids.length;
+          const added = ids.filter((x) => !beforeIds.includes(x));
+          dupId = added.length === 1 ? added[0] : null;
+          dupOk = dupCount === 10 && dupIdsUnique && !!dupId;
+        }
+      }
+    }
+    add('A10', 'duplicate creates a new course with its own unique id', dupOk,
+      JSON.stringify({ dupCount, dupIdsUnique, dupId, newIdPatternOk: /^crs_[a-z0-9-]+(?:-\d+)?$/.test(dupId || '') }), [],
+      'Duplicate the edited course; the store holds 10 courses, all ids unique, the copy gets a new crs_… id');
+
+    /* ---------- A11: delete with in-page confirmation ---------- */
+    let delOk = false, nativeConfirm = false, confirmText = null, deletedCount = null;
+    if (dupOk && dupId) {
+      const before = page.qa.dialogs.length;
+      const delBtn = (await visibleHandle(page, 'button[data-action="delete"][data-id="' + dupId + '"]')) || (await textControl(page, /^delete|remove/i, { root: 'body' }));
+      if (delBtn) {
+        await delBtn.click();
+        await delay(500);
+        const dlg2 = await isOpenDialog(page);
+        confirmText = dlg2 ? dlg2.text.replace(/\s+/g, ' ').slice(0, 160) : null;
+        nativeConfirm = page.qa.dialogs.length > before;
+        if (dlg2) {
+          const okBtn = (await visibleHandle(page, '#confirm-ok')) || (await textControl(page, /^(delete|remove|yes|confirm)/i, { root: 'dialog[open]' }));
+          if (okBtn) { await okBtn.click(); await delay(750); }
+        }
+        const st = await adminStore(page);
+        deletedCount = st && Array.isArray(st.courses) ? st.courses.length : null;
+        delOk = !!dlg2 && !nativeConfirm && deletedCount === 9 && !!st && !st.courses.some((c) => c.id === dupId);
+      }
+    }
+    add('A11', 'delete asks in an in-page confirmation (no native dialog), then removes the row', delOk,
+      JSON.stringify({ delOk, nativeConfirm, deletedCount, confirmText }), [],
+      'Delete the duplicated row → in-page confirm dialog names the course → confirm → 9 courses remain and the copy is gone');
+
+    /* ---------- A12: export ---------- */
+    let exported = null, exportOk = false, exportDetail = {};
+    try {
+      const expBtn = (await visibleHandle(page, '#btn-export')) || (await textControl(page, /export/i, { root: 'body' }));
+      if (expBtn) {
+        await expBtn.click();
+        await page.waitForFunction(() => (window.__dl || []).some((d) => d.text || (d.url && d.url.startsWith('blob:'))), { timeout: 6000 }).catch(() => {});
+        await delay(400);
+        const dl = await page.evaluate(async () => {
+          const rec = (window.__dl || []).slice().reverse().find((d) => d.text || (d.url && d.url.startsWith('blob:')));
+          if (!rec) return null;
+          if (rec.text) return { name: rec.name, text: rec.text };
+          if (rec.url && rec.url.startsWith('blob:')) {
+            try { const t = await fetch(rec.url).then((r) => r.text()); return { name: rec.name, text: t }; } catch (e) { return { name: rec.name, text: null, error: e.message }; }
+          }
+          return { name: rec.name, text: null, url: rec.url };
+        });
+        if (dl && dl.text) {
+          try { exported = JSON.parse(dl.text); } catch (e) { exported = { parseError: e.message, raw: dl.text.slice(0, 300) }; }
+        }
+        const shapeOk = exported && exported.version === 1 && Array.isArray(exported.courses) && exported.courses.length === 9;
+        const hasEdit = exported && Array.isArray(exported.courses) && exported.courses.some((c) => c.title === 'QA Edited Course');
+        const fieldsOk = exported && Array.isArray(exported.courses) && exported.courses.every((c) => c.id && c.title && c.schedule && Array.isArray(c.syllabus) && typeof c.capacity === 'number');
+        exportOk = shapeOk && hasEdit && fieldsOk;
+        exportDetail = { shapeOk, hasEdit, fieldsOk, name: dl && dl.name, count: exported && exported.courses ? exported.courses.length : null, error: dl && dl.error };
+        if (exported && exported.courses) {
+          fs.writeFileSync(path.join(TMP, 'academy-export.json'), JSON.stringify(exported, null, 2));
+          fs.writeFileSync(path.join(EV, 'export-sample.json'), JSON.stringify(exported, null, 2));
+        }
+        add('A12', 'export downloads a valid courses.json envelope containing the edits', exportOk, JSON.stringify(exportDetail), [],
+          'Export JSON; parse the download: version 1, 9 courses, edited title present, courses.json filename');
+      } else {
+        add('A12', 'export downloads a valid envelope', false, 'no Export control found', [], '');
+      }
+    } catch (e) { add('A12', 'export', false, 'exception: ' + e.message, [], ''); }
+
+    /* ---------- A13: malformed import ---------- */
+    let badImportOk = false, badImportDetail = {};
+    try {
+      const fileInput = await page.$('#import-file, input[type=file]');
+      if (fileInput) {
+        const badPath = path.join(TMP, 'academy-import-bad.json');
+        fs.writeFileSync(badPath, JSON.stringify({ version: 1, courses: [{ id: 'bad', title: 'Only a title' }] }));
+        const before = await adminStore(page);
+        await fileInput.uploadFile(badPath);
+        await delay(900);
+        const report = await page.evaluate(() => {
+          const d = document.getElementById('report-dialog');
+          const c = document.getElementById('confirm-dialog');
+          return { reportOpen: !!(d && d.open), reportText: d && d.open ? d.innerText.replace(/\s+/g, ' ').slice(0, 500) : null, confirmOpen: !!(c && c.open) };
+        });
+        const after = await adminStore(page);
+        const msg = !!report.reportText && /import failed|isn.t valid|invalid|missing|must|problems?/i.test(report.reportText);
+        const unchanged = before && after && before.courses.length === after.courses.length && after.courses.length === 9;
+        badImportOk = report.reportOpen && !report.confirmOpen && msg && unchanged;
+        badImportDetail = { ...report, before: before && before.courses.length, after: after && after.courses.length };
+        if (report.reportOpen) { const close = await visibleHandle(page, '#report-close'); if (close) await close.click(); await delay(350); }
+      } else {
+        add('A13', 'malformed import', false, 'no file input found', [], '');
+      }
+    } catch (e) { add('A13', 'malformed import', false, 'exception: ' + e.message, [], ''); }
+    add('A13', 'malformed import is rejected with an in-page report and leaves the store unchanged', badImportOk,
+      JSON.stringify(badImportDetail), [],
+      'Import a JSON with one incomplete course; an "Import failed" report lists the problems and the 9 courses stay');
+
+    /* ---------- A14: valid import ---------- */
+    let goodImportOk = false, goodDetail = {};
+    try {
+      const goodPath = path.join(TMP, 'academy-export.json');
+      if (fs.existsSync(goodPath)) {
+        const fileInput = await page.$('#import-file, input[type=file]');
+        if (fileInput) {
+          await fileInput.uploadFile(goodPath);
+          await delay(900);
+          const confirmOpen = await page.evaluate(() => { const c = document.getElementById('confirm-dialog'); return !!(c && c.open); });
+          if (confirmOpen) {
+            const okBtn = await visibleHandle(page, '#confirm-ok');
+            if (okBtn) { await okBtn.click(); await delay(900); }
+          }
+          const st = await adminStore(page);
+          const t = await bodyText(page);
+          goodDetail = { confirmOpen, count: st ? st.courses.length : null, hasEdited: t.includes('QA Edited Course') };
+          goodImportOk = st && st.courses.length === 9 && t.includes('QA Edited Course');
+        }
+      }
+    } catch (e) { add('A14', 'valid import', false, 'exception: ' + e.message, [], ''); }
+    add('A14', 'a valid exported file imports cleanly after confirmation', goodImportOk, JSON.stringify(goodDetail), [],
+      'Import the file exported in A12; the confirm dialog names 9 courses; after confirming the store holds 9 courses including the edit');
+
+    /* ---------- A15: reset ---------- */
+    let resetOk = false, resetDetail = {};
+    try {
+      const resetBtn = (await visibleHandle(page, '#btn-reset')) || (await textControl(page, /reset|restore/i, { root: 'body' }));
+      if (resetBtn) {
+        await resetBtn.click();
+        await delay(500);
+        const dlg5 = await isOpenDialog(page);
+        resetDetail.confirmOpen = !!dlg5;
+        resetDetail.confirmText = dlg5 ? dlg5.text.replace(/\s+/g, ' ').slice(0, 140) : null;
+        if (dlg5) {
+          const okBtn = await visibleHandle(page, '#confirm-ok');
+          if (okBtn) { await okBtn.click(); await delay(900); }
+        }
+        const st = await adminStore(page);
+        const t = await bodyText(page);
+        const seedTitles = seedCourses.map((c) => c.title);
+        resetDetail.storeCount = st ? st.courses.length : null;
+        resetOk = !!dlg5 && (!st || (st.courses && st.courses.length === 8)) && seedTitles.every((x) => t.includes(x)) && !t.includes('QA Edited Course');
+      }
+    } catch (e) { add('A15', 'reset', false, 'exception: ' + e.message, [], ''); }
+    add('A15', 'reset restores the 8 seed courses after an in-page confirmation', resetOk, JSON.stringify(resetDetail), [],
+      'Reset to sample data → confirm → 8 seed courses are back, the QA course is gone, localStorage key is cleared');
+
+    /* ---------- A17: Escape closes, focus return, dirty confirm ---------- */
+    let escOk = false, focusReturnOk = false, dirtyOk = false, dirtyDetail = {};
+    try {
+      const trigger = await visibleHandle(page, '#btn-new');
+      if (trigger) {
+        await trigger.click();
+        await delay(450);
+        const opened = await isOpenDialog(page);
+        await page.keyboard.press('Escape');
+        await delay(500);
+        const closed = !(await isOpenDialog(page));
+        const ae = await activeElement(page);
+        const same = !!(ae && ae.id === 'btn-new') || !!(trigger && await trigger.evaluate((el) => el === document.activeElement).catch(() => false));
+        escOk = !!opened && closed;
+        focusReturnOk = escOk && same;
+
+        // dirty Escape → discard confirm → keep editing → Escape → discard
+        await trigger.click();
+        await delay(450);
+        const tf = await anyHandle(page, ['#f-title']);
+        if (tf) await setField(page, tf, 'Unsaved draft title');
+        await delay(150);
+        await page.keyboard.press('Escape');
+        await delay(450);
+        const confirm1 = await page.evaluate(() => { const c = document.getElementById('confirm-dialog'); return c && c.open ? c.innerText.replace(/\s+/g, ' ').slice(0, 120) : null; });
+        const cancelBtn = await visibleHandle(page, '#confirm-cancel');
+        if (cancelBtn) { await cancelBtn.click(); await delay(400); }
+        const stillEditing = await page.evaluate(() => { const d = document.getElementById('course-dialog'); return !!(d && d.open); });
+        await page.keyboard.press('Escape');
+        await delay(450);
+        const confirm2 = await page.evaluate(() => { const c = document.getElementById('confirm-dialog'); return !!(c && c.open); });
+        const okBtn = await visibleHandle(page, '#confirm-ok');
+        if (okBtn) { await okBtn.click(); await delay(600); }
+        const closedAfter = !(await isOpenDialog(page));
+        const ae2 = await activeElement(page);
+        dirtyDetail = { confirm1, stillEditing, confirm2, closedAfter, focusAfter: ae2 };
+        dirtyOk = !!confirm1 && /discard/i.test(confirm1) && stillEditing && confirm2 && closedAfter && ae2 && ae2.id === 'btn-new';
+      }
+    } catch (e) { add('A17', 'dialog keyboard', false, 'exception: ' + e.message, [], ''); }
+    add('A17', 'Escape closes a clean dialog and focus returns to the "New course" trigger', focusReturnOk,
+      JSON.stringify({ escOk, focusReturnOk }), [], 'focus "New course", press Enter, press Escape; the dialog closes and focus is back on #btn-new');
+    add('A17b', 'Escape on a dirty dialog asks before discarding; "Keep editing" keeps it, "Discard" closes and returns focus', dirtyOk,
+      JSON.stringify(dirtyDetail), [], 'New course → type a title → Escape → confirm asks "Discard…" → Cancel keeps the editor → Escape → confirm → the dialog closes and focus is on #btn-new');
+
+    /* ---------- A16: console + overflow at 390 and 1440 ---------- */
+    const adminErr = { errors: page.qa.errors.slice(), pageerrors: page.qa.pageerrors.slice(), failed: page.qa.failed.slice(), external: page.qa.requests.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) };
+    const of1440 = await overflow(page);
+    const phone = await newPage({ w: 390, h: 844, url: ADMIN_URL });
+    const phoneEntered = await enterAdmin(phone, '1405');
+    await delay(400);
+    const of390 = await overflow(phone);
+    await shot(phone, 'admin-390x844.png');
+    await shot(phone, 'admin-390x844-full.png', true);
+    const phoneErr = { errors: phone.qa.errors.slice(), pageerrors: phone.qa.pageerrors.slice(), failed: phone.qa.failed.slice() };
+    const ok = !adminErr.errors.length && !adminErr.pageerrors.length && !adminErr.failed.length && !adminErr.external.length &&
+      !phoneErr.errors.length && !phoneErr.pageerrors.length && !phoneErr.failed.length && of1440 <= 1 && of390 <= 1 && phoneEntered;
+    add('A16', 'admin: no console/network errors and no horizontal overflow at 390 and 1440', ok,
+      JSON.stringify({ adminErr, of1440, of390, phoneEntered, phoneErr }), ['qa/evidence/academy/admin-390x844.png'],
+      'load and use the panel at both widths; scrollWidth overflow must be 0');
+    await phone.close();
+
+    /* ---------- A3: sign out ---------- */
+    const signOut = (await visibleHandle(page, '#btn-signout')) || (await textControl(page, /sign out|log out|lock/i, { root: 'body' }));
+    let signOutOk = false;
+    if (signOut) {
+      await signOut.click();
+      await delay(600);
+      const t = await bodyText(page);
+      const appHidden = !(await adminVisible(page));
+      signOutOk = appHidden && /access code|passcode/i.test(t);
+    }
+    add('A3', 'sign out returns to the passcode gate', signOutOk, JSON.stringify({ found: !!signOut, signOutOk }), [],
+      'click Sign out; the gate is shown again and the app is hidden');
+  } catch (e) {
+    add('A0', 'admin panel run', false, 'exception: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n'), [], '');
+  } finally {
+    if (page) await page.close().catch(() => {});
+  }
+}
+
+/* ---------- A18: the 500-course cap is enforced on save and duplicate ---------- */
+async function runAdminCapacityCheck() {
+  let page = null;
+  try {
+    const big = { version: 1, updatedAt: new Date().toISOString(), institute: 'Novin Robotic Mirzania', demo: false, courses: [] };
+    for (let i = 0; i < 500; i++) {
+      const c = JSON.parse(JSON.stringify(seedCourses[0]));
+      c.id = 'crs_qa-cap-' + String(i + 1).padStart(3, '0');
+      c.title = 'Capacity Course ' + (i + 1);
+      c.featured = false; c.status = 'draft'; c.published = false;
+      big.courses.push(c);
+    }
+    page = await newPage({ w: 1440, h: 900, url: ADMIN_URL });
+    await page.evaluate((k, v) => { localStorage.setItem(k, v); }, STORE_KEY, JSON.stringify(big));
+    await page.reload({ waitUntil: 'networkidle0' });
+    await delay(500);
+    const entered = await enterAdmin(page, '1405');
+    await delay(700);
+    const startCount = await page.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k)).courses.length; } catch (e) { return -1; } }, STORE_KEY);
+    const shown = await bodyText(page);
+    const loaded = entered && startCount === 500 && shown.includes('Showing all 500 courses');
+
+    // 1) Duplicate must refuse with an error toast and leave the store at 500.
+    const dupBtn = await visibleHandle(page, 'button[data-action="duplicate"]');
+    let dupOk = false, dupDetail = {};
+    if (dupBtn) {
+      await dupBtn.click();
+      await delay(700);
+      const store = await adminStore(page);
+      const toastText = await page.evaluate(() => (document.getElementById('toasts') || {}).innerText || '');
+      dupOk = !!store && store.courses.length === 500 && /at most 500/.test(toastText);
+      dupDetail = { count: store ? store.courses.length : null, toast: toastText.replace(/\s+/g, ' ').slice(0, 160) };
+    }
+
+    // 2) Creating a 501st course must stay in the dialog with an inline capacity message.
+    let createOk = false, createDetail = {};
+    const newBtn = await visibleHandle(page, '#btn-new');
+    if (newBtn) {
+      await newBtn.click();
+      await delay(450);
+      const fillers = [
+        ['f-title', 'Capacity Overflow Course'], ['f-category', 'Foundations'],
+        ['f-summary', 'A QA course that must be refused because the store is full.'],
+        ['f-description', 'Created by the academy QA harness.'], ['f-instructor', 'QA Harness'],
+        ['f-language', 'English'], ['f-time', '16:00–18:00'], ['f-start', '2027-05-01'], ['f-end', '2027-07-01'],
+        ['f-planned', '10'], ['f-completed', '2'], ['f-capacity', '10'], ['f-enrolled', '5'],
+        ['f-location', 'QA Lab'], ['f-fee', '1,000,000 toman'], ['f-syllabus', 'QA topic one'], ['f-status', 'draft']
+      ];
+      for (const [id, val] of fillers) {
+        const f = await anyHandle(page, ['#' + id]);
+        if (f) { await setField(page, f, val); await f.dispose().catch(() => {}); }
+      }
+      const sat = await anyHandle(page, ['#f-day-sat']);
+      if (sat) await setChecked(page, sat, true);
+      await delay(200);
+      const save = (await visibleHandle(page, '#course-save')) || await textControl(page, /^save|save course|create course/i, { root: 'dialog[open]' });
+      if (save) await save.click();
+      await delay(700);
+      const dlg = await isOpenDialog(page);
+      const sum = await page.evaluate(() => { const s = document.getElementById('form-summary'); return s && !s.hidden ? { text: s.innerText.trim(), focused: s === document.activeElement } : null; });
+      const store = await adminStore(page);
+      createOk = !!dlg && !!sum && /at most 500/i.test(sum.text) && !!store && store.courses.length === 500 && !store.courses.some((c) => c.title === 'Capacity Overflow Course');
+      createDetail = { dialogOpen: !!dlg, summary: sum, count: store ? store.courses.length : null };
+    }
+
+    add('A18', 'the 500-course cap is enforced on save and duplicate, so the store can never become unreadable on reload', loaded && dupOk && createOk,
+      JSON.stringify({ loaded, startCount, dupOk, dupDetail, createOk, createDetail }), [],
+      'seed localStorage with 500 valid courses, enter the admin: Duplicate shows "at most 500" and the store stays at 500; New course → Save stays in the dialog with the inline cap message and nothing is written');
+  } catch (e) {
+    add('A18', 'course cap', false, 'exception: ' + e.message, [], '');
+  } finally {
+    if (page) {
+      await page.evaluate((k) => { try { localStorage.removeItem(k); } catch (e) {} }, STORE_KEY).catch(() => {});
+      await page.close().catch(() => {});
+    }
+  }
+}
+
+/* ============================== contrast ============================= */
+async function runContrast() {
+  const SPEC = {
+    stage: '#17191B', surface: '#1F2225', hairline: '#2E3338', borderStrong: '#3E464B',
+    ink1: '#F2F5F5', ink2: '#B8C4C6', ink3: '#9BA8AA',
+    accent: '#56C1C9', accentHover: '#7AD3D9', accentActive: '#3FA6AE'
+  };
+  const pairs = [
+    ['ink-1 / stage', SPEC.ink1, SPEC.stage], ['ink-1 / surface', SPEC.ink1, SPEC.surface],
+    ['ink-2 / stage', SPEC.ink2, SPEC.stage], ['ink-2 / surface', SPEC.ink2, SPEC.surface],
+    ['ink-3 / stage', SPEC.ink3, SPEC.stage], ['ink-3 / surface', SPEC.ink3, SPEC.surface],
+    ['accent / stage', SPEC.accent, SPEC.stage], ['accent / surface', SPEC.accent, SPEC.surface],
+    ['focus / stage (UI 3:1)', SPEC.accentHover, SPEC.stage]
+  ];
+  const rows = pairs.map(([name, fg, bg]) => {
+    const r = contrast(hexToRgb(fg), hexToRgb(bg));
+    return { pair: name, fg, bg, ratio: +r.toFixed(2), threshold: /UI/.test(name) ? 3 : 4.5, pass: r >= (/UI/.test(name) ? 3 : 4.5) };
+  });
+  const specOk = rows.every((r) => r.pass);
+  add('C1', 'SPEC token contrast (body text >= 4.5:1, UI >= 3:1)', specOk,
+    JSON.stringify(rows), ['qa/evidence/academy/contrast.json'], 'compute WCAG contrast for the documented token pairs');
+  fs.writeFileSync(path.join(EV, 'contrast.json'), JSON.stringify({ tokens: SPEC, rows }, null, 2));
+
+  /* rendered audit on both pages */
+  const pages = [['public', PUBLIC_URL]];
+  if (fs.existsSync(path.join(ROOT, 'academy', 'admin', 'index.html'))) pages.push(['admin', ADMIN_URL]);
+  for (const [name, url] of pages) {
+    try {
+      const page = await newPage({ w: 1440, h: 900, url });
+      if (name === 'admin') await enterAdmin(page, '1405');
+      await delay(300);
+      const samples = await page.evaluate(() => {
+        const parse = (c) => {
+          const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c || '');
+          return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+        };
+        const bgOf = (el) => {
+          const layers = [];
+          let n = el;
+          while (n && n.nodeType === 1) {
+            const c = parse(getComputedStyle(n).backgroundColor);
+            if (c && c.a > 0) { layers.push(c); if (c.a >= 0.999) break; }
+            n = n.parentElement;
+          }
+          let out = layers.length ? { ...layers[layers.length - 1] } : { r: 255, g: 255, b: 255, a: 1 };
+          if (out.a < 1) out = { r: 255, g: 255, b: 255, a: 1 };
+          for (let i = layers.length - 2; i >= 0; i--) {
+            const t = layers[i];
+            out = { r: t.r * t.a + out.r * (1 - t.a), g: t.g * t.a + out.g * (1 - t.a), b: t.b * t.a + out.b * (1 - t.a), a: 1 };
+          }
+          return out;
+        };
+        const out = [];
+        const seen = new Set();
+        for (const el of document.querySelectorAll('body *')) {
+          if (el.closest('[hidden], [aria-hidden=true]')) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.35) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) continue;
+          if (r.bottom < 0 || r.right < 0) continue; // visually parked off-canvas (skip link, sr-only)
+          const direct = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
+          if (direct.length < 2) continue;
+          const fg = parse(cs.color);
+          if (!fg) continue;
+          const bg = bgOf(el);
+          const comp = { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a) };
+          const key = Math.round(comp.r) + ',' + Math.round(comp.g) + ',' + Math.round(comp.b) + '|' + Math.round(bg.r) + ',' + Math.round(bg.g) + ',' + Math.round(bg.b);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          out.push({
+            text: direct.slice(0, 40), tag: el.tagName, cls: String(el.className).slice(0, 50),
+            fg: comp, bg, fontSize: parseFloat(cs.fontSize), weight: +cs.fontWeight || 400
+          });
+        }
+        return out.slice(0, 500);
+      });
+      const rows2 = samples.map((s) => {
+        const r = contrast(s.fg, s.bg);
+        const large = s.fontSize >= 24 || (s.fontSize >= 18.66 && s.weight >= 700);
+        return { ...s, ratio: +r.toFixed(2), large, pass: r >= (large ? 3 : 4.5) };
+      });
+      const fails = rows2.filter((r) => !r.pass).sort((a, b) => a.ratio - b.ratio);
+      fs.writeFileSync(path.join(EV, 'contrast-' + name + '.json'), JSON.stringify({ samples: rows2.length, fails }, null, 2));
+      add('C2', 'rendered text contrast on the ' + name + ' page (4.5:1 body, 3:1 large)', fails.length === 0 && rows2.length >= 5,
+        JSON.stringify({ samples: rows2.length, fails: fails.slice(0, 8).map((f) => ({ text: f.text, cls: f.cls, size: f.fontSize, ratio: f.ratio, fg: f.fg, bg: f.bg })) }),
+        ['qa/evidence/academy/contrast-' + name + '.json'], 'walk visible text elements, composite colour over the nearest opaque background');
+      await page.close();
+    } catch (e) { add('C2', 'rendered contrast (' + name + ')', false, 'exception: ' + e.message, [], ''); }
+  }
+}
+
+/* ============================== main =============================== */
+async function waitForBuild(maxMs = 180000) {
+  const need = ['academy/courses.html', 'academy/css/academy.css', 'academy/js/courses.js', 'academy/admin/index.html', 'academy/admin/admin.css', 'academy/admin/admin.js'];
+  const only = process.env.ACADEMY_QA_ONLY || '';
+  const wanted = only === 'public' ? need.filter((f) => !f.startsWith('academy/admin/')) : need;
+  const t0 = Date.now();
+  let missing = wanted.filter((f) => !fs.existsSync(path.join(ROOT, f)));
+  while (missing.length && Date.now() - t0 < maxMs) {
+    await delay(5000);
+    missing = wanted.filter((f) => !fs.existsSync(path.join(ROOT, f)));
+    if (missing.length) console.log('waiting for build: ' + missing.join(', '));
+  }
+  return missing;
+}
+
+try {
+  const missing = await waitForBuild(Number(process.env.ACADEMY_QA_WAIT_MS || 180000));
+  if (missing.length) {
+    add('E0', 'academy build files present', false, 'missing: ' + missing.join(', '), [],
+      'run `node qa/academy-qa.mjs` once Pixel/Lin have written the files');
+  } else {
+    server = await serve(ROOT, PORT, { csp: false });
+    console.log('QA server on ' + BASE);
+    browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 180000, args: ['--no-first-run', '--disable-gpu-sandbox'] });
+    console.log('Chrome: ' + await browser.version());
+
+    await runPublicChecks();
+    await runPublicStates();
+    if ((process.env.ACADEMY_QA_ONLY || '') !== 'public') { await runAdminChecks(); await runAdminCapacityCheck(); }
+    await runContrast();
+  }
+} catch (e) {
+  add('E0', 'harness run', false, 'exception: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n'), [], '');
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (server) await new Promise((r) => server.close(r));
+}
+
+/* ============================== report ============================== */
+const pass = results.filter((r) => r.status === 'PASS').length;
+const fail = results.filter((r) => r.status === 'FAIL').length;
+const skip = results.filter((r) => r.status === 'SKIP').length;
+const verdict = fail === 0 && pass > 0 ? 'READY' : 'NOT READY';
+
+const lines = [];
+lines.push('# Academy preview — QA report');
+lines.push('');
+lines.push('- Verdict: **' + verdict + '** — ' + pass + ' pass, ' + fail + ' fail, ' + skip + ' skipped');
+lines.push('- Generated: ' + new Date().toISOString());
+lines.push('- Build: `academy/courses.html` linked from the main site\'s closing "See available courses" CTA; `academy/admin/index.html` local preview');
+lines.push('- Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`');
+lines.push('');
+lines.push('## Checks');
+lines.push('');
+lines.push('| Area | Check | Result | Detail |');
+lines.push('| --- | --- | --- | --- |');
+for (const r of results) {
+  const detail = r.detail.replace(/\|/g, '\\|').replace(/\n/g, ' ').slice(0, 400);
+  lines.push('| ' + r.area + ' | ' + r.criterion.replace(/\|/g, '\\|') + ' | ' + r.status + ' | ' + detail + ' |');
+}
+if (defects.length) {
+  lines.push('');
+  lines.push('## Defects (repro)');
+  lines.push('');
+  defects.forEach((d, i) => {
+    lines.push('### D' + (i + 1) + ' — ' + d.criterion);
+    lines.push('');
+    lines.push('- Area: ' + d.area);
+    lines.push('- Observed: `' + d.detail.replace(/\n/g, ' ').slice(0, 600) + '`');
+    if (d.repro) lines.push('- Repro: ' + d.repro);
+    lines.push('');
+  });
+}
+lines.push('');
+lines.push('## Evidence');
+lines.push('');
+for (const f of fs.readdirSync(EV).sort()) lines.push('- `qa/evidence/academy/' + f + '`');
+lines.push('');
+fs.writeFileSync(REPORT, lines.join('\n'), 'utf8');
+fs.writeFileSync(SUMMARY, JSON.stringify({ verdict, pass, fail, skip, generatedAt: new Date().toISOString(), results, defects }, null, 2), 'utf8');
+
+console.log('\n' + verdict + ' — ' + pass + ' pass, ' + fail + ' fail, ' + skip + ' skipped');
+console.log('report: ' + REPORT);
+if (fail) { console.log('\nFAILURES:'); for (const d of defects) console.log(' - [' + d.area + '] ' + d.criterion + ' :: ' + d.detail.slice(0, 300)); }
+process.exitCode = fail ? 1 : 0;

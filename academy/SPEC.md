@@ -1,0 +1,204 @@
+# Academy — Courses page + Admin panel
+
+Status: **live in production (v1.6.119) — public page linked from the main site's closing call
+to action.** The main site's former studio credit is replaced by a **"See available courses"**
+link to `academy/courses.html` (copy in `content.js` `footer.coursesCta` / `footer.coursesHref`;
+rendered in the desktop logo stage and the phone footer). No other main-site change: navigation,
+sitemap and 404 page are untouched. The admin panel is a local-first preview at
+`/academy/admin/index.html` (demo gate, browser-only data, `noindex`), reachable only by its
+direct address.
+
+## What is being built
+
+| Piece | Route (local `node server.js`) | Route (Vercel) | Owner |
+| --- | --- | --- | --- |
+| Public "Currently running courses" page | `/academy/courses.html` | `/academy/courses` | Pixel |
+| Admin panel (manage courses) | `/academy/admin/index.html` | `/academy/admin` | Lin |
+| Seed data (single source until a backend exists) | `/academy/data/courses.json` | same | shared |
+| Design + data contract | `academy/SPEC.md` | — | shared |
+| README (how to open, how to edit) | `academy/README.md` | — | MausBot |
+
+Out of scope for this build: backend/API, real authentication, database, deploying over the
+production homepage. Existing-site changes are limited to the closing "See available courses"
+call to action that replaced the studio credit.
+
+## Data contract — `academy/data/courses.json`
+
+```jsonc
+{
+  "version": 1,
+  "updatedAt": "2026-12-17T09:00:00.000Z",
+  "institute": "Novin Robotic Mirzania",
+  "demo": true,                  // sample content until real courses are entered
+  "courses": [
+    {
+      "id": "crs_applied-robotics-foundations",   // unique, stable, ^crs_[a-z0-9-]+$
+      "title": "Applied Robotics Foundations",
+      "category": "Foundations",                  // free text, short
+      "level": "Beginner",                        // Beginner | Intermediate | Advanced | All levels
+      "summary": "One or two lines shown on the card (<= 240 chars).",
+      "description": "Longer paragraph shown when a card is expanded.",
+      "instructor": "Dr. N. Farhadi",
+      "schedule": {
+        "days": ["Sat", "Mon"],                   // non-empty, Sat..Fri
+        "time": "16:00–18:00",                    // en dash, 24h, Tehran time
+        "timezone": "Asia/Tehran"
+      },
+      "startDate": "2026-11-21",                  // YYYY-MM-DD
+      "endDate": "2027-01-27",                    // YYYY-MM-DD, >= startDate
+      "sessions": { "planned": 12, "completed": 4 },
+      "capacity": 18,                             // >= 1
+      "enrolled": 15,                             // 0..capacity
+      "format": "onsite",                         // onsite | online | hybrid
+      "location": "Mirzania Lab, Tehran",
+      "language": "English",
+      "fee": "12,000,000 toman",                  // free text, may be "" for free courses
+      "syllabus": ["Topic one", "Topic two"],     // 0..12 items
+      "status": "running",                        // draft | upcoming | running | ended
+      "published": true,                          // only published+running appears publicly
+      "featured": true,                           // optional emphasis on the public page
+      "updatedAt": "2026-12-16T14:20:00.000Z"
+    }
+  ]
+}
+```
+
+Public visibility rule: a course is shown on `courses.html` **only if `published === true` and
+`status === "running"`**. Everything else (upcoming, ended, draft) stays off the public page.
+
+### Rules
+- No frameworks, no build step, no new npm dependencies, no external network requests (fonts
+  are the repo's own in `assets/fonts/`). Vanilla HTML + CSS + ES2019 JS.
+- Render all content with DOM APIs / `textContent`. Never inject user-entered strings with
+  `innerHTML`. Escape anything that must become markup.
+- The admin panel persists to `localStorage` under key `nrm.academy.courses.v1`; if storage is
+  unavailable it keeps working in memory and says so. Export downloads a `courses.json` in the
+  exact shape above (same `version`/`courses` envelope) that can replace the seed file later.
+- Dates are displayed as people read them (`21 Nov 2026`), never as raw ISO. Times are Tehran
+  time (`Asia/Tehran`).
+- Sample data in `academy/data/courses.json` is placeholder content marked `"demo": true`
+  (fictional instructors and schedules) — real courses are entered in the admin panel later.
+
+## Design language (must match the live site)
+
+Tokens come from `assets/css/style.css` / `content.js`:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| stage | `#17191B` | page background |
+| surface | `#1F2225` | cards, inputs |
+| hairline | `#2E3338` | dividers, card borders |
+| border-strong | `#3E464B` | input borders, hover borders |
+| ink-1 | `#F2F5F5` | headings, primary text |
+| ink-2 | `#B8C4C6` | body copy |
+| ink-3 | `#9BA8AA` | captions, meta (still >= 4.5:1 on stage) |
+| accent | `#56C1C9` | links, focus-relevant highlights, active states |
+| accent-hover | `#7AD3D9` | hover |
+| accent-active | `#3FA6AE` | pressed |
+| focus | `#7AD3D9` | 2px visible focus outline, offset 2px |
+
+- Type: **Cormorant Garamond** everywhere (variable woff2 `assets/fonts/cormorant-garamond-var-latin.woff2`),
+  weights 400–700, `font-size-adjust: 0.40` like the main site, body leading ~1.5. Generous display
+  sizes for headings (clamp), small caps-free kickers with letter-spacing. The closing **"See
+  available courses"** link replaces the studio credit everywhere it used to sit: on the public
+  page footer it is a plain **Inter 700** line (`assets/fonts/inter-var.woff2`, preloaded),
+  `clamp(1.0625rem, .85rem + .7vw, 1.5rem)`, tracking `-0.01em`, linking back to `#main`; on the
+  admin gate and footer it is a quiet link to `../courses.html`. On the main site the same label
+  links to `academy/courses.html` from the logo stage on desktop (revealed as the scroll sequence
+  docks, Inter 700, `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, hidden until live) and from the footer
+  on phones (`1.0625rem`). No studio credit or Hangout type remains.
+- Mood: dark stage, restrained teal glow, cinematic calm, lots of space, hairline borders, no
+  loud gradients, no rounded-pill clutter (8–12px radius max), no drop-shadow stacks. The main
+  site is a scroll-driven showpiece; these pages are quieter siblings: editorial, legible, calm.
+- Subtle motion only (fade/rise on load or hover, <= 250ms), all disabled under
+  `prefers-reduced-motion: reduce`. No canvas / parallax required.
+- Brand assets: `assets/logo/logo-wordmark.svg`, `assets/logo/logo-mark.svg`, `assets/favicon.svg`.
+- Shared stylesheet for the public page: `academy/css/academy.css`; admin has its own
+  `academy/admin/admin.css` (it may re-declare the tokens; do not import site `style.css` — it is
+  written for the one-pager and would leak layout rules).
+
+## Public page — `academy/courses.html` (Pixel)
+
+Must deliver:
+1. Header with the wordmark (links quietly to `../index.html`), kicker "Novin Robotic Mirzania —
+   Institute for Applied Robotics", page heading e.g. "Courses in session" and one line of
+   orientation copy ("What is running right now at the institute…").
+2. Live summary line driven by the data: number of running courses and the current term window
+   (e.g. "5 courses in session · Dec 2026 – Feb 2027").
+3. Card grid (1 column phone, 2 tablet, 3 desktop max or 2 wide editorial cards) rendered from
+   `data/courses.json`, filtered to `published && status === "running"`, `featured` first then by
+   start date. Each card: category + level, title, summary, instructor, schedule (days + time,
+   Tehran time), date range, session progress ("Session N of M" with an accessible progress bar),
+   seats state ("3 seats left" / "Full — enquire" when enrolled >= capacity; never show a
+   negative number; no waitlist is promised), format/location, and an expandable "Details &
+   syllabus" (`<details>` or a button with `aria-expanded`) holding the description and syllabus
+   list. Optional fee line. One quiet "Enquire →" link per card to the main site contact section:
+   `../index.html#contact` on desktop (>= 1024px), `../index.html#m-contact` on phones.
+   **Progress semantics:** "Session N of M" is the session now in progress,
+   `N = min(planned, completed + 1)`; the visible label, bar fill width, `aria-valuenow` and
+   `aria-valuetext` all use that same N. Dates that do not exist on the calendar (e.g. 2026-02-30)
+   render as the raw string, never rolled over by `Date`.
+4. Filter chips (`All` + facet values) with `aria-pressed` that filter the cards, and an empty
+   state if a filter has no matches. **Facet rule:** use category chips when at least two
+   categories each hold two or more running courses; otherwise use level chips in the order
+   `Beginner`, `Intermediate`, `Advanced`, `All levels`. Category values are trimmed and compared
+   as plain strings (Map, never object keys — `__proto__` is a valid category). The status line
+   reads "Showing N of M — <facet> · times Tehran (UTC+3:30)" while filtered.
+5. Whole-page empty state ("No courses are running at the moment — check back soon") when the
+   running set is empty; a clear error state with a Retry button if the JSON cannot be loaded.
+6. Footer: closing **"See available courses"** link as described above (replaces the former
+   studio credit); no "Not linked from the main site yet" note is needed on the page itself.
+7. Works without JS errors, no horizontal overflow at 390 / 768 / 1440, keyboard-operable
+   filters/details, visible focus, heading order h1 -> h2 -> h3, `lang="en"`, meta description,
+   theme-color `#17191B`. Linked from the main site, so indexable (no `robots noindex`).
+
+## Admin panel — `academy/admin/index.html` (Lin)
+
+Single-page local-first admin. Must deliver:
+1. Passcode gate (demo only, clearly labelled): access code `1405`, stored in
+   `sessionStorage` so a refresh keeps the session. Screen states plainly that this is a preview
+   gate, not real security. Sign out button.
+2. Top bar: mark + "Course admin", link "View public page" (`../courses.html`, opens in same tab),
+   data-state chip ("Sample data" when untouched seed, "Edited — saved in this browser" otherwise).
+3. Overview tiles computed live: total courses, running (published), upcoming, drafts, and total
+   enrolled / seats across running courses.
+4. Toolbar: search (title, instructor, category), status filter (All / Running / Upcoming / Draft /
+   Ended), "New course" primary button, Export JSON, Import JSON, Reset to sample data.
+5. Course list: table on desktop (Title + category, Status + published chip, Schedule, Dates,
+   Enrollment "13 / 16" with bar, actions) and stacked cards on narrow screens. A running,
+   published course collapses to one "Running · published" badge; every other combination keeps a
+   second chip only when it adds information. Dates sit on two lines (start, then end), never
+   splitting a year. Row actions: Edit, Duplicate, Delete (with confirmation dialog). Status
+   changes only happen through Edit (keeps validation in one place). The 500-course cap is
+   enforced on save and duplicate so the stored envelope can never become unreadable on reload.
+   Import accepts up to 8 MB; Export falls back to compact JSON above that size. Skip link targets
+   the course list (`#course-list`).
+6. Create/Edit dialog (native `<dialog>` or a focus-trapped modal): every field in the contract —
+   title, category, level (select), summary (max 240 with counter), description, instructor,
+   schedule days (checkboxes Sat..Fri), schedule time, startDate, endDate (date inputs),
+   sessions planned/completed, capacity, enrolled, format (select), location, language, fee,
+   syllabus (one topic per line), status (select), published (toggle), featured (toggle). Inline
+   validation messages tied to inputs with `aria-describedby`/`aria-invalid`; focus moves to the
+   first invalid field; Cancel/Esc closes, with an unsaved-changes confirm when dirty; focus
+   returns to the triggering button. New courses get `id` from a unique slug (`crs_<slug>`, `-2`
+   suffix on collision) and `updatedAt` set on each save.
+7. Persistence: `localStorage` key `nrm.academy.courses.v1` storing the full envelope; graceful
+   in-memory fallback with a notice. Saved changes survive reload. Export downloads
+   `courses.json` (the envelope). Import reads a chosen JSON file, validates shape and every
+   course (reports what is wrong instead of half-importing), then replaces the store after
+   confirmation. Reset restores the seed from `../data/courses.json` after confirmation.
+8. Toasts (polite `aria-live`) for saved / duplicated / deleted / imported / reset / export. All
+   destructive actions confirm in-page (never `window.confirm`). Render everything with DOM APIs;
+   user strings never via `innerHTML`.
+9. Responsive 390 → 1440 with no horizontal page overflow; all controls labelled; focus visible;
+   modal keyboard-operable; contrast >= 4.5:1 for body text; reduced-motion respected.
+
+## Acceptance checklist (Rigel / Ada use this)
+
+- [ ] Existing site untouched: `git diff --stat` touches only new files under `academy/` (plus `qa/` test files and docs).
+- [ ] `node server.js` → `/academy/courses.html` renders exactly the published running courses from seed (5 of 8 in the sample), none of draft/upcoming/ended.
+- [ ] Filter chips (category when the running set supports it, otherwise level), Enquire links, details expander, progress bars and empty/error/retry states work.
+- [ ] `/academy/admin/index.html`: wrong code rejected, `1405` enters; create → edit → duplicate → delete round-trips; validation errors are announced and block saving; state survives reload; export contains the edited set; import rejects malformed files and accepts a valid export; reset restores seed.
+- [ ] No console errors or failed requests on either page at 390 and 1440; no horizontal overflow; keyboard-only path works for every control; focus returns after dialogs close.
+- [ ] Contrast audit passes for text/controls; reduced-motion leaves pages static.
+- [ ] Screenshots captured for Lens at 1440x900 and 390x844 for both pages.

@@ -16,16 +16,6 @@
   src: url("../fonts/inter-var.woff2") format("woff2");
 }
 
-/* Hangout (Quarantype, display, one weight) — only the studio name in the
-   closing credit uses it. Latin subset, 5 KB, so it never delays the page. */
-@font-face {
-  font-family: "Hangout";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/hangout-latin.woff2") format("woff2");
-}
-
 /* The site is set in one voice: Cormorant Garamond, everywhere. Because its
    x-height is far smaller than Inter's, every size below is optically corrected
    (see font-size-adjust on body) rather than swapped one-for-one. Variable
@@ -832,11 +822,11 @@ a:hover { color: var(--ink-1); }
 
 .footer__photocredit:empty { display: none; }
 
-/* ---------- builder credit: one plain bold line ----------
-   The closing signature is set as type and nothing else: no echo stack, no
-   glow, no pointer trail. A bold grotesque is the one non-Cormorant voice on
-   the page, so the line reads as a maker's mark rather than another heading. */
-.footer__builtby {
+/* ---------- closing call to action: one plain bold line ----------
+   Replaces the former studio credit. A bold grotesque is the one non-Cormorant
+   voice on the page, so the line reads as a clear closing link to the academy
+   courses page rather than another heading. Phone edition: the footer line. */
+.footer__courses {
   position: relative;
   display: block;
   width: max-content;
@@ -846,45 +836,44 @@ a:hover { color: var(--ink-1); }
   font-weight: 700;
   font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.5rem);
   line-height: 1.2;
+  /* >= 24px touch target on the phone footer (where this line is the only CTA) */
+  padding-block: 3px;
   letter-spacing: -0.01em;
   text-align: center;
   color: var(--ink-2);
+  text-decoration: none;
+  text-underline-offset: 0.14em;
   -webkit-user-select: none;
   user-select: none;
 }
-.footer__builtby > span { display: block; white-space: nowrap; }
-.builtby__word { color: inherit; }
-
-/* Only the studio name is set in Hangout and brand cyan; the sentence around it
-   keeps the line's bold Inter. Hangout is a unicase-ish display face, so it is
-   nudged in size and tracking to sit level with the surrounding caps. */
-.builtby__mark {
-  font-family: "Hangout", "Inter", sans-serif;
-  font-weight: 400;
-  color: #38b6ff;
-  /* The owner wants the word read as one word, not as spaced letters: it keeps
-     its own scale and the tight fit it had from v1.6.91 to v1.6.105. Hangout's
-     ribbon capitals overhang their advance, so neighbouring glyphs touch at
-     this size by design. */
-  font-size: 0.78em;
-  letter-spacing: 0.01em;
-  vertical-align: 0;
-  margin-left: 0.05em;
-  margin-right: 0.05em;
+.footer__courses:hover,
+.footer__courses:focus-visible {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
 }
-/* the "MT" inside the studio name, set in white on the cyan word */
-.builtby__mark-part { color: #fff; }
+.footer__courses:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.courses-cta__word {
+  display: block;
+  white-space: nowrap;
+  color: inherit;
+}
 
-/* ---------- the closing credit in the logo stage ----------
+/* ---------- the closing call to action in the logo stage ----------
    The mark docks at the bottom of the last logo frame, leaving a tall empty
-   band above it. The credit settles into the middle of that band as the dock
-   finishes, so the sequence ends on a signature instead of on blank stage.
-   Its position follows --dock-r (the JS-measured docked mark radius), so the
-   band stays centred on every viewport rather than at a fixed percentage. */
-.hero__builtby {
+   band above it. The link settles just above the docked mark as the dock
+   finishes, so the sequence ends on a way into the courses instead of on
+   blank stage. Its position follows --dock-r (the JS-measured docked mark
+   radius), so the lockup stays centred on every viewport. Hidden and out of
+   the tab order until the scroll phase reveals it (.is-live, set by main.js). */
+.hero__courses {
   position: absolute;
   left: 50%;
-  /* just above the docked mark, so the credit and the emblem read as one
+  /* just above the docked mark, so the link and the emblem read as one
      lockup (mark top is 100% - 2r - 20px), on the mark's own axis. */
   top: calc(100% - 2 * var(--dock-r, 150px) - 20px - clamp(18px, 3.2vh, 46px));
   z-index: 3;
@@ -899,27 +888,44 @@ a:hover { color: var(--ink-1); }
   letter-spacing: -0.03em;
   text-align: center;
   color: #fff;
+  text-decoration: none;
+  text-underline-offset: 0.08em;
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   transform: translate(-50%, -100%);
+  cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
 }
-.hero__builtby .builtby__word {
-  display: block;
-  white-space: nowrap;
-  color: #fff;
+.hero__courses.is-live {
+  visibility: visible;
+  pointer-events: auto;
+}
+.hero__courses:hover,
+.hero__courses:focus-visible {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 0.05em;
+}
+.hero__courses:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 8px;
+  border-radius: 6px;
 }
 
-/* one credit per edition: the logo-stage line on desktop, the footer line on
-   the phone edition (which hides the whole logo stage) */
+/* one call to action per edition: the logo-stage line on desktop, the footer
+   line on the phone edition (which hides the whole logo stage) */
 @media (min-width: 1024px) {
-  .footer__builtby { display: none; }
+  .footer__courses { display: none; }
 }
-.reduced-motion .hero__builtby {
+.reduced-motion .hero__courses {
   position: static;
   transform: none;
   margin: var(--space-5) auto 0;
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
   font-size: clamp(1.5rem, 2.6vw, 2.25rem);
 }
 

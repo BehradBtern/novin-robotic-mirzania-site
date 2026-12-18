@@ -86,44 +86,16 @@
     setText("footer-credit", C.footer.creditNote);
     setText("footer-photocredit", C.footer.photoCredit || "");
 
-    /* one credit per edition: the logo-stage line on desktop, the footer line
-       on the phone edition. Both read the same label. */
-    var builtLabel = String(C.footer.builtBy || "");
-    var builtMark = String(C.footer.builtMark || "");
-    var builtWhite = String(C.footer.builtMarkWhite || "");
-
-    /* the logo-stage credit is plain type: one line, no echo stack and no
-       pointer trail. Both editions read the same label; the studio name inside
-       it is wrapped so it alone can take its own face and colour. */
-    Array.prototype.forEach.call(doc.querySelectorAll("[data-builtby]"), function (builtBy) {
-      Array.prototype.forEach.call(
-        builtBy.querySelectorAll(".builtby__word"),
-        function (n) {
-          var at = builtMark ? builtLabel.indexOf(builtMark) : -1;
-          if (at < 0) { n.textContent = builtLabel; return; }
-          n.textContent = "";
-          if (at > 0) n.appendChild(doc.createTextNode(builtLabel.slice(0, at)));
-          var mark = doc.createElement("span");
-          mark.className = "builtby__mark";
-          /* part of the studio name is set in white inside the cyan word */
-          var whiteAt = builtWhite ? builtMark.indexOf(builtWhite) : -1;
-          if (whiteAt < 0) {
-            mark.textContent = builtMark;
-          } else {
-            if (whiteAt > 0) mark.appendChild(doc.createTextNode(builtMark.slice(0, whiteAt)));
-            var part = doc.createElement("span");
-            part.className = "builtby__mark-part";
-            part.textContent = builtWhite;
-            mark.appendChild(part);
-            var tail = builtMark.slice(whiteAt + builtWhite.length);
-            if (tail) mark.appendChild(doc.createTextNode(tail));
-          }
-          n.appendChild(mark);
-          var rest = builtLabel.slice(at + builtMark.length);
-          if (rest) n.appendChild(doc.createTextNode(rest));
-        }
-      );
-      if (!builtLabel) builtBy.hidden = true;
+    /* one closing call to action per edition: the logo-stage line on desktop,
+       the footer line on the phone edition. Both read the same label and href
+       from content.js. */
+    var ctaLabel = String(C.footer.coursesCta || "");
+    var ctaHref = String(C.footer.coursesHref || "");
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-courses-cta]"), function (cta) {
+      var word = cta.querySelector(".courses-cta__word");
+      if (word) word.textContent = ctaLabel;
+      if (ctaHref) cta.setAttribute("href", ctaHref);
+      if (!ctaLabel) cta.hidden = true;
     });
 
     var contact = C.footer.contact || {};
@@ -290,7 +262,7 @@
   var plCleared = false;
   var hpGallery = doc.getElementById("gallery");
   var galleryLast = null, galleryLive = null;
-  var builtHeroLast = null;
+  var coursesHeroLast = null, coursesHeroLive = false;
   /* the one display line on the desktop page that scrolls in and out: the
      gallery heading. Its two lines sit in the same grid cell so the scroll can
      carry one into the other instead of fading a line into an empty slot. */
@@ -352,7 +324,7 @@
   var markEl = doc.getElementById("hero-mark");
   var mtxWrap = doc.getElementById("hero-matrix");
   var mtxCanvas = doc.getElementById("matrix-canvas");
-  var builtHeroEl = doc.getElementById("hero-builtby");
+  var coursesHeroEl = doc.getElementById("hero-courses");
   var footerEl = doc.getElementById("footer");
   var stickyEl = doc.querySelector(".hero__sticky");
 
@@ -802,17 +774,23 @@
     wordmarkEl.style.opacity = (1 - fade).toFixed(3);
     markboxEl.style.opacity = fade.toFixed(3);
 
-    /* the credit resolves just above the docked mark as the mark lands.
-       Only opacity and a 10px lift are written, and only when the quantised
-       value changes, so the reveal adds no scroll work of its own. */
-    if (builtHeroEl) {
+    /* the closing call to action resolves just above the docked mark as the
+       mark lands, then links to the courses page. Only opacity, a 10px lift
+       and a class toggle are written, and only when the quantised value
+       changes, so the reveal adds no scroll work of its own. */
+    if (coursesHeroEl) {
       var bb = seg(p, 0.940, 0.980);
       var bbTxt = bb.toFixed(3);
-      if (builtHeroLast !== bbTxt) {
-        builtHeroLast = bbTxt;
-        builtHeroEl.style.opacity = bbTxt;
-        builtHeroEl.style.transform =
+      if (coursesHeroLast !== bbTxt) {
+        coursesHeroLast = bbTxt;
+        coursesHeroEl.style.opacity = bbTxt;
+        coursesHeroEl.style.transform =
           "translate(-50%, calc(-100% + " + ((1 - bb) * 10).toFixed(1) + "px))";
+        var heroLive = bb > 0.1;
+        if (heroLive !== coursesHeroLive) {
+          coursesHeroLive = heroLive;
+          coursesHeroEl.classList.toggle("is-live", heroLive);
+        }
       }
     }
   }
@@ -1227,12 +1205,13 @@
       frameTransform: frameEl.style.transform,
       wordmarkOpacity: wordmarkEl ? parseFloat(wordmarkEl.style.opacity || "1") : null,
       markboxOpacity: markboxEl ? parseFloat(markboxEl.style.opacity || "1") : null,
-      builtby: builtHeroEl ? (function () {
-        var br = builtHeroEl.getBoundingClientRect();
+      coursesCta: coursesHeroEl ? (function () {
+        var cr = coursesHeroEl.getBoundingClientRect();
         return {
-          x: br.x, y: br.y, w: br.width, h: br.height,
-          opacity: parseFloat(builtHeroEl.style.opacity || "0"),
-          text: (builtHeroEl.querySelector(".builtby__word") || {}).textContent || ""
+          x: cr.x, y: cr.y, w: cr.width, h: cr.height,
+          opacity: parseFloat(coursesHeroEl.style.opacity || "0"),
+          text: (coursesHeroEl.querySelector(".courses-cta__word") || {}).textContent || "",
+          href: coursesHeroEl.getAttribute("href") || ""
         };
       })() : null
     };

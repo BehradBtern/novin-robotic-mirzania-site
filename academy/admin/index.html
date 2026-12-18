@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course admin — Novin Robotic Mirzania</title>
+  <meta name="description" content="Local preview of the academy course admin panel. Changes stay in this browser; not connected to a backend.">
+  <meta name="theme-color" content="#17191B">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+
+  <!-- Toasts: one polite live region for the whole page. Toasts are only
+       posted while no modal dialog is open (a modal makes the page inert). -->
+  <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ===================================================================
+       PASSCODE GATE (demo only — not real security)
+       =================================================================== -->
+  <main id="gate" class="gate" hidden>
+    <div class="gate__glow" aria-hidden="true"></div>
+    <div class="gate__inner">
+      <div class="gate__card">
+        <div class="gate__brand">
+          <img class="gate__mark" src="../../assets/logo/logo-mark.svg" alt="" width="52" height="52">
+          <p class="kicker">Novin Robotic Mirzania — Academy</p>
+        </div>
+        <h1 class="gate__title">Course admin</h1>
+        <p class="gate__lede">
+          A preview gate for the standalone admin panel. It only keeps the page out of
+          casual view — it is <strong>not real security</strong>. Real sign-in arrives
+          with the backend.
+        </p>
+
+        <form id="gate-form" class="gate__form" novalidate>
+          <div class="field">
+            <label for="passcode">Access code</label>
+            <input
+              id="passcode"
+              name="passcode"
+              type="password"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="8"
+              spellcheck="false"
+              aria-describedby="passcode-error passcode-hint">
+            <p class="field__error" id="passcode-error" role="alert" hidden></p>
+          </div>
+          <button type="submit" class="btn btn--primary gate__submit">Enter admin</button>
+        </form>
+
+        <div class="gate__hint" id="passcode-hint">
+          <p class="gate__hint-title">Demo preview</p>
+          <p>This admin is a local preview, not connected to a backend. The demo access code is <strong>1405</strong>,
+            and the session lasts until this tab is closed.</p>
+        </div>
+      </div>
+      <p class="gate__foot">
+        <a href="../courses.html">See available courses <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+  </main>
+
+  <!-- ===================================================================
+       ADMIN APP
+       =================================================================== -->
+  <div id="app" class="app" hidden>
+    <a class="skip-link" href="#course-list">Skip to course list</a>
+
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="brand">
+          <img class="brand__mark" src="../../assets/logo/logo-mark.svg" alt="" width="30" height="30">
+          <span class="brand__name">Course admin</span>
+          <span class="brand__org">Novin Robotic Mirzania</span>
+        </div>
+        <span id="data-chip" class="chip chip--sample" title="This preview keeps changes in this browser only; nothing is sent to the site.">Sample data</span>
+        <a class="topbar__view" href="../courses.html">View public page <span aria-hidden="true">→</span></a>
+        <button type="button" id="btn-signout" class="btn btn--ghost btn--sm">Sign out</button>
+      </div>
+    </header>
+
+    <main id="main" class="page" tabindex="-1">
+      <div class="page__head">
+        <p class="kicker">Academy — local preview</p>
+        <h1 class="page__title">Courses</h1>
+        <p class="lede">
+          Manage the public “Courses in session” page. Changes stay in this browser;
+          nothing here is wired into the live site yet.
+        </p>
+      </div>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <section class="overview" aria-labelledby="overview-title">
+        <h2 id="overview-title" class="sr-only">Overview</h2>
+        <ul class="overview__grid" id="overview">
+          <li class="tile" data-tile="total">
+            <span class="tile__label">Total courses</span>
+            <span class="tile__value" id="tile-total">–</span>
+            <span class="tile__sub" id="tile-total-sub">in this browser</span>
+          </li>
+          <li class="tile" data-tile="running">
+            <span class="tile__label">Running · published</span>
+            <span class="tile__value" id="tile-running">–</span>
+            <span class="tile__sub">shown on the public page</span>
+          </li>
+          <li class="tile" data-tile="upcoming">
+            <span class="tile__label">Upcoming</span>
+            <span class="tile__value" id="tile-upcoming">–</span>
+            <span class="tile__sub">not yet started</span>
+          </li>
+          <li class="tile" data-tile="drafts">
+            <span class="tile__label">Drafts</span>
+            <span class="tile__value" id="tile-drafts">–</span>
+            <span class="tile__sub">still being prepared</span>
+          </li>
+          <li class="tile tile--wide" data-tile="enrolled">
+            <span class="tile__label">Enrolled / seats</span>
+            <span class="tile__value" id="tile-enrolled">–</span>
+            <span class="tile__sub" id="tile-enrolled-sub">across public running courses</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="list" id="course-list" aria-labelledby="list-title" tabindex="-1">
+        <h2 id="list-title" class="sr-only">Course list</h2>
+
+        <div class="toolbar">
+          <div class="toolbar__field toolbar__field--search">
+            <label for="search">Search</label>
+            <input id="search" type="search" placeholder="Title, instructor or category" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="toolbar__field toolbar__field--status">
+            <label for="status-filter">Status</label>
+            <select id="status-filter">
+              <option value="all">All statuses</option>
+              <option value="running">Running</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="draft">Draft</option>
+              <option value="ended">Ended</option>
+            </select>
+          </div>
+          <div class="toolbar__actions">
+            <button type="button" id="btn-new" class="btn btn--primary">New course</button>
+            <button type="button" id="btn-export" class="btn">Export JSON</button>
+            <button type="button" id="btn-import" class="btn">Import JSON</button>
+            <button type="button" id="btn-reset" class="btn btn--quiet">Reset to sample data</button>
+            <input type="file" id="import-file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+
+        <p id="list-summary" class="list__summary" aria-live="polite"></p>
+
+        <div id="data-error" class="data-error" hidden>
+          <h3 class="data-error__title">The courses couldn’t be loaded</h3>
+          <p id="data-error-text" class="data-error__text"></p>
+          <button type="button" id="btn-retry" class="btn btn--primary">Retry</button>
+        </div>
+
+        <div id="course-table-wrap" class="table-wrap">
+          <table class="ctable" id="course-table">
+            <caption class="sr-only">Courses saved in this browser</caption>
+            <colgroup>
+              <col>
+              <col class="col-status">
+              <col class="col-schedule">
+              <col class="col-dates">
+              <col class="col-enrolled">
+              <col class="col-actions">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Course</th>
+                <th scope="col">Status</th>
+                <th scope="col">Schedule</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Enrollment</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="course-tbody"></tbody>
+          </table>
+        </div>
+
+        <ul id="course-cards" class="cards" aria-label="Courses saved in this browser"></ul>
+
+        <div id="empty-state" class="empty" hidden>
+          <h3 class="empty__title" id="empty-title">No courses match</h3>
+          <p class="empty__text" id="empty-text"></p>
+          <div class="empty__actions">
+            <button type="button" id="btn-clear-filters" class="btn">Clear search &amp; status filter</button>
+            <button type="button" id="btn-empty-new" class="btn btn--primary" hidden>New course</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <a class="foot__courses" href="../courses.html">See available courses</a>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ===================================================================
+       CREATE / EDIT COURSE DIALOG
+       =================================================================== -->
+  <dialog id="course-dialog" class="dialog dialog--form" aria-labelledby="course-dialog-title">
+    <form id="course-form" class="cform" novalidate>
+      <header class="cform__head">
+        <div class="cform__heading">
+          <p class="kicker" id="course-dialog-kicker">New entry</p>
+          <h2 id="course-dialog-title" class="dialog__title">New course</h2>
+          <p class="cform__meta" id="course-dialog-meta">Saved in this browser only.</p>
+        </div>
+        <button type="button" class="iconbtn" id="course-close" aria-label="Close without saving">
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <div class="cform__body" id="course-form-body">
+        <p id="form-summary" class="form-summary" role="alert" tabindex="-1" hidden></p>
+
+        <!-- Basics -->
+        <fieldset class="group">
+          <legend class="group__legend">Basics</legend>
+          <div class="grid">
+            <div class="field span-12" data-field="title">
+              <label for="f-title">Title <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-title" name="title" type="text" maxlength="120" autocomplete="off" required aria-required="true" aria-describedby="f-title-err">
+              <p class="field__error" id="f-title-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="category">
+              <label for="f-category">Category <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-category" name="category" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Foundations" required aria-required="true" aria-describedby="f-category-err">
+              <p class="field__error" id="f-category-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="level">
+              <label for="f-level">Level <span class="req" aria-hidden="true">*</span></label>
+              <select id="f-level" name="level" required aria-required="true" aria-describedby="f-level-err">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+                <option value="All levels">All levels</option>
+              </select>
+              <p class="field__error" id="f-level-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="instructor">
+              <label for="f-instructor">Instructor <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-instructor" name="instructor" type="text" maxlength="80" autocomplete="off" required aria-required="true" aria-describedby="f-instructor-err">
+              <p class="field__error" id="f-instructor-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="language">
+              <label for="f-language">Language <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-language" name="language" type="text" maxlength="40" autocomplete="off" list="language-options" placeholder="English" required aria-required="true" aria-describedby="f-language-err">
+              <datalist id="language-options">
+                <option value="English"></option>
+                <option value="Persian"></option>
+              </datalist>
+              <p class="field__error" id="f-language-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Public copy -->
+        <fieldset class="group">
+          <legend class="group__legend">Public copy</legend>
+          <div class="grid">
+            <div class="field span-12" data-field="summary">
+              <div class="field__labelrow">
+                <label for="f-summary">Summary <span class="req" aria-hidden="true">*</span></label>
+                <span class="counter" id="f-summary-count">0 / 240</span>
+              </div>
+              <textarea id="f-summary" name="summary" rows="2" maxlength="240" required aria-required="true" aria-describedby="f-summary-err f-summary-count"></textarea>
+              <p class="field__error" id="f-summary-err" hidden></p>
+            </div>
+            <div class="field span-12" data-field="description">
+              <label for="f-description">Description <span class="req" aria-hidden="true">*</span></label>
+              <textarea id="f-description" name="description" rows="4" maxlength="2000" required aria-required="true" aria-describedby="f-description-err"></textarea>
+              <p class="field__error" id="f-description-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Schedule & dates -->
+        <fieldset class="group">
+          <legend class="group__legend">Schedule &amp; dates</legend>
+          <div class="grid">
+            <div class="field span-12" data-field="schedule.days" id="f-days-field">
+              <span class="field__label" id="f-days-label">Class days <span class="req" aria-hidden="true">*</span></span>
+              <div class="days" role="group" aria-labelledby="f-days-label" aria-describedby="f-days-err">
+                <label class="daycheck"><input type="checkbox" id="f-day-sat" name="days" value="Sat" aria-describedby="f-days-err"><span>Sat</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-sun" name="days" value="Sun" aria-describedby="f-days-err"><span>Sun</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-mon" name="days" value="Mon" aria-describedby="f-days-err"><span>Mon</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-tue" name="days" value="Tue" aria-describedby="f-days-err"><span>Tue</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-wed" name="days" value="Wed" aria-describedby="f-days-err"><span>Wed</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-thu" name="days" value="Thu" aria-describedby="f-days-err"><span>Thu</span></label>
+                <label class="daycheck"><input type="checkbox" id="f-day-fri" name="days" value="Fri" aria-describedby="f-days-err"><span>Fri</span></label>
+              </div>
+              <p class="field__error" id="f-days-err" hidden></p>
+            </div>
+            <div class="field span-4" data-field="schedule.time">
+              <label for="f-time">Time <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-time" name="time" type="text" maxlength="20" autocomplete="off" placeholder="16:00–18:00" required aria-required="true" aria-describedby="f-time-hint f-time-err">
+              <p class="field__hint" id="f-time-hint">24-hour, Tehran time.</p>
+              <p class="field__error" id="f-time-err" hidden></p>
+            </div>
+            <div class="field span-4" data-field="startDate">
+              <label for="f-start">Start date <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-start" name="startDate" type="date" required aria-required="true" aria-describedby="f-start-err">
+              <p class="field__error" id="f-start-err" hidden></p>
+            </div>
+            <div class="field span-4" data-field="endDate">
+              <label for="f-end">End date <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-end" name="endDate" type="date" required aria-required="true" aria-describedby="f-end-err">
+              <p class="field__error" id="f-end-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Sessions & enrolment -->
+        <fieldset class="group">
+          <legend class="group__legend">Sessions &amp; enrolment</legend>
+          <div class="grid">
+            <div class="field span-6" data-field="sessions.planned">
+              <label for="f-planned">Sessions planned <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-planned" name="sessionsPlanned" type="number" inputmode="numeric" min="1" step="1" required aria-required="true" aria-describedby="f-planned-err">
+              <p class="field__error" id="f-planned-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="sessions.completed">
+              <label for="f-completed">Sessions completed <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-completed" name="sessionsCompleted" type="number" inputmode="numeric" min="0" step="1" required aria-required="true" aria-describedby="f-completed-err">
+              <p class="field__error" id="f-completed-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="capacity">
+              <label for="f-capacity">Capacity <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-capacity" name="capacity" type="number" inputmode="numeric" min="1" step="1" required aria-required="true" aria-describedby="f-capacity-err">
+              <p class="field__error" id="f-capacity-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="enrolled">
+              <label for="f-enrolled">Enrolled <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-enrolled" name="enrolled" type="number" inputmode="numeric" min="0" step="1" required aria-required="true" aria-describedby="f-enrolled-err">
+              <p class="field__error" id="f-enrolled-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Format & fee -->
+        <fieldset class="group">
+          <legend class="group__legend">Format &amp; fee</legend>
+          <div class="grid">
+            <div class="field span-4" data-field="format">
+              <label for="f-format">Format <span class="req" aria-hidden="true">*</span></label>
+              <select id="f-format" name="format" required aria-required="true" aria-describedby="f-format-err">
+                <option value="onsite">Onsite</option>
+                <option value="online">Online</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+              <p class="field__error" id="f-format-err" hidden></p>
+            </div>
+            <div class="field span-8" data-field="location">
+              <label for="f-location">Location <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-location" name="location" type="text" maxlength="100" autocomplete="off" placeholder="Mirzania Lab, Tehran" required aria-required="true" aria-describedby="f-location-err">
+              <p class="field__error" id="f-location-err" hidden></p>
+            </div>
+            <div class="field span-6" data-field="fee">
+              <label for="f-fee">Fee</label>
+              <input id="f-fee" name="fee" type="text" maxlength="60" autocomplete="off" placeholder="Leave empty for a free course" aria-describedby="f-fee-err">
+              <p class="field__error" id="f-fee-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Syllabus -->
+        <fieldset class="group">
+          <legend class="group__legend">Syllabus</legend>
+          <div class="grid">
+            <div class="field span-12" data-field="syllabus">
+              <label for="f-syllabus">Topics</label>
+              <textarea id="f-syllabus" name="syllabus" rows="5" aria-describedby="f-syllabus-hint f-syllabus-err" spellcheck="true"></textarea>
+              <p class="field__hint" id="f-syllabus-hint">One topic per line, up to 12. Leave empty if the syllabus isn’t ready.</p>
+              <p class="field__error" id="f-syllabus-err" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Status & visibility -->
+        <fieldset class="group">
+          <legend class="group__legend">Status &amp; visibility</legend>
+          <div class="grid">
+            <div class="field span-4" data-field="status">
+              <label for="f-status">Status <span class="req" aria-hidden="true">*</span></label>
+              <select id="f-status" name="status" required aria-required="true" aria-describedby="f-status-err">
+                <option value="draft">Draft</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="running">Running</option>
+                <option value="ended">Ended</option>
+              </select>
+              <p class="field__error" id="f-status-err" hidden></p>
+            </div>
+            <div class="field span-4" data-field="published">
+              <label class="switch">
+                <input id="f-published" name="published" type="checkbox" role="switch" aria-describedby="f-published-hint">
+                <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+                <span class="switch__text">Published</span>
+              </label>
+              <p class="field__hint" id="f-published-hint">Shown on the public page only when status is Running.</p>
+            </div>
+            <div class="field span-4" data-field="featured">
+              <label class="switch">
+                <input id="f-featured" name="featured" type="checkbox" role="switch" aria-describedby="f-featured-hint">
+                <span class="switch__track" aria-hidden="true"><span class="switch__knob"></span></span>
+                <span class="switch__text">Featured</span>
+              </label>
+              <p class="field__hint" id="f-featured-hint">Featured courses are listed first on the public page.</p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <footer class="cform__foot">
+        <p class="cform__foot-note"><span class="req" aria-hidden="true">*</span> Required fields</p>
+        <div class="cform__foot-actions">
+          <button type="button" class="btn" id="course-cancel">Cancel</button>
+          <button type="submit" class="btn btn--primary" id="course-save">Create course</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===================================================================
+       CONFIRM DIALOG (discard, delete, import, reset) — never window.confirm
+       =================================================================== -->
+  <dialog id="confirm-dialog" class="dialog dialog--confirm" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <div class="dialog__inner">
+      <h2 id="confirm-title" class="dialog__title"></h2>
+      <div id="confirm-body" class="dialog__body"></div>
+      <div class="dialog__footer">
+        <button type="button" id="confirm-cancel" class="btn">Cancel</button>
+        <button type="button" id="confirm-ok" class="btn btn--primary">Confirm</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================================================================
+       IMPORT REPORT DIALOG (validation problems, nothing was changed)
+       =================================================================== -->
+  <dialog id="report-dialog" class="dialog dialog--report" aria-labelledby="report-title" aria-describedby="report-intro">
+    <div class="dialog__inner">
+      <p class="kicker">Import</p>
+      <h2 id="report-title" class="dialog__title">Import failed</h2>
+      <p id="report-intro" class="report__intro"></p>
+      <ul id="report-list" class="report__list"></ul>
+      <div class="dialog__footer">
+        <button type="button" id="report-close" class="btn btn--primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+</body>
+</html>

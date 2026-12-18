@@ -129,9 +129,10 @@ window.SITE_CONTENT = {
     },
     legal: "© 2026 Novin Robotic Mirzania. All rights reserved.",
     creditNote: "Founded and led by Hadis Mirzania, Tehran.",
-    builtBy: "built and designed by BTeMT'S studio",
-    builtMark: "BTeMT'S",
-    builtMarkWhite: "MT",
+    /* closing call to action (replaces the former studio credit): the logo
+       stage line on desktop and the footer line on phones both read these. */
+    coursesCta: "See available courses",
+    coursesHref: "academy/courses.html",
     photoCredit: "Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress."
   }
 };
