@@ -143,7 +143,16 @@
        Static phone layout. Hidden above 1024px, where the scroll choreography
        above stays exactly as it was. All copy is filled from content.js. -->
   <main class="m-page" id="m-page">
-    <section class="m-hero">
+    <section class="m-hero" id="m-hero" aria-labelledby="m-title">
+      <!-- an in-flow masthead: quick contact from the first screen, then it
+           scrolls away with the hero (the page carries no chrome over content) -->
+      <div class="m-hero__top">
+        <span class="m-hero__brand">
+          <img class="m-hero__brandmark" src="assets/logo/logo-mark.svg" alt="" aria-hidden="true" width="24" height="24" decoding="async">
+          <span class="m-hero__brandname" id="m-brandname"></span>
+        </span>
+        <a class="m-hero__contact" href="#m-contact">Contact</a>
+      </div>
       <div class="m-hero__halo" aria-hidden="true"></div>
       <img class="m-hero__mark" src="assets/logo/logo-mark.svg" alt="" aria-hidden="true" width="1195" height="1187" decoding="async" fetchpriority="high">
       <p class="m-hero__kicker" id="m-kicker"></p>
@@ -177,8 +186,12 @@
     <section class="m-section m-gallery" id="m-gallery" aria-labelledby="m-gallery-title" tabindex="-1">
       <p class="m-kicker">Gallery</p>
       <h2 class="m-title" id="m-gallery-title">Moments with the team</h2>
-      <p class="m-lede">Tap a frame to open it.</p>
-      <div class="m-shots" id="m-shots"></div>
+      <p class="m-lede">Swipe through the frames. Tap one to open it.</p>
+      <div class="m-shots" id="m-shots" role="group" aria-label="Photographs, swipe to browse"></div>
+      <div class="m-galnav" aria-hidden="true">
+        <span class="m-galnav__count" id="m-shot-count">01 / 08</span>
+        <span class="m-galnav__track"><span class="m-galnav__thumb" id="m-shot-thumb"></span></span>
+      </div>
     </section>
 
     <section class="m-section m-contact" id="m-contact" aria-labelledby="m-contact-title">
@@ -191,8 +204,13 @@
 
   <div class="m-lightbox" id="m-lightbox" hidden tabindex="-1" role="dialog" aria-modal="true" aria-label="Photograph">
     <button class="m-lightbox__close" type="button" aria-label="Close photograph">&times;</button>
-    <img alt="">
-    <p class="m-lightbox__cap"></p>
+    <figure class="m-lightbox__sheet" id="m-lightbox-sheet">
+      <img alt="">
+      <figcaption class="m-lightbox__foot">
+        <span class="m-lightbox__cap"></span>
+        <span class="m-lightbox__count" id="m-lightbox-count" aria-hidden="true"></span>
+      </figcaption>
+    </figure>
   </div>
 
   <!-- ================================== FOOTER =================================== -->
