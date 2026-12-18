@@ -88,12 +88,16 @@
 
     /* one closing call to action per edition: the logo-stage line on desktop,
        the footer line on the phone edition. Both read the same label and href
-       from content.js. */
+       from content.js; the desktop stage line also carries its small season
+       label above the words. */
     var ctaLabel = String(C.footer.coursesCta || "");
+    var ctaKicker = String(C.footer.coursesLabel || "");
     var ctaHref = String(C.footer.coursesHref || "");
     Array.prototype.forEach.call(doc.querySelectorAll("[data-courses-cta]"), function (cta) {
       var word = cta.querySelector(".courses-cta__word");
       if (word) word.textContent = ctaLabel;
+      var kicker = cta.querySelector(".courses-cta__label");
+      if (kicker && ctaKicker) kicker.textContent = ctaKicker;
       if (ctaHref) cta.setAttribute("href", ctaHref);
       if (!ctaLabel) cta.hidden = true;
     });

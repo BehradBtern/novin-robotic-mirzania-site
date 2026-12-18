@@ -80,23 +80,56 @@ html { -webkit-text-size-adjust: 100%; }
   padding-left: 2px;
 }
 
-.gallery__kicker {
-  margin: 0 0 var(--space-3);
-  font-family: var(--font-sans);
-  font-size: 11px;
+/* ---------- one small-label voice (desktop) ----------
+   Every eyebrow on the home page uses the phone edition's .m-kicker recipe:
+   11-12px, 600, 0.14em, uppercase, teal. Section kickers add their number and
+   a hairline rule below; the footer columns and the closing CTA keep just the
+   voice. The academy .kicker in academy.css mirrors these five declarations. */
+.gallery__kicker,
+.hero__side-kicker,
+.hp-kicker,
+.courses-cta__label {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 0.3vw + 7.4px, 12px);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
+}
+/* numbered section labels sit above a hairline rule; the number stays quiet
+   in ink-3 so the teal words carry the section name */
+.gallery__kicker,
+.hero__side-kicker,
+.hp-kicker {
+  display: block;
+  width: 100%;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.gallery__kicker::before,
+.hero__side-kicker::before,
+.hp-kicker::before {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+}
+.hero__side--left .hero__side-kicker::before { content: "01\2009\2014\2009"; }
+.hero__side--right .hero__side-kicker::before { content: "02\2009\2014\2009"; }
+.hp-kicker::before { content: "03\2009\2014\2009"; }
+.gallery__kicker::before { content: "04\2009\2014\2009"; }
+
+.gallery__kicker {
+  margin: 0 0 10px;
 }
 
 .gallery__title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(28px, 3.1vw, 46px);
+  font-size: clamp(2rem, 3.5vw, 3.375rem);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.006em;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
   color: var(--ink-1);
   text-wrap: balance;
   max-width: 22ch;
@@ -508,15 +541,9 @@ a:hover { color: var(--ink-1); }
 .hero__matrix-canvas { display: block; width: 100%; height: 100%; }
 
 
-.hero__side-kicker {
-  font-family: var(--font-mono);
-  font-size: clamp(0.6875rem, 0.65rem + 0.18vw, 0.8125rem);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
+/* voice + number + hairline rule: see "one small-label voice" above */
 .hero__side-title {
-  margin-top: var(--space-3);
+  margin-top: 10px;
   color: var(--ink-1);
   font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
   font-weight: 600;
@@ -544,29 +571,39 @@ a:hover { color: var(--ink-1); }
   letter-spacing: 0.008em;
 }
 
-/* founder column: 24-26px titles over a 16-17px prose measure; the title still
-   leads, but at a comfortable paragraph width rather than a narrow ribbon.
-   The second term is a height guard: the block is centred in a 100vh stage, so
-   a short window (1280x560, 1024x600) would otherwise push the kicker off the
-   top edge. Above ~680px tall the width term always wins and nothing changes. */
-.hero__side--left .hero__side-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; }
-.hero__side--left .hero__side-title { font-size: clamp(1.75rem, 1.4rem + 0.55vw, 2rem); font-weight: 500; line-height: 1.18; text-wrap: balance; }
-.hero__side--left .hero__side-body { font-size: min(clamp(16px, 0.9vw + 4px, 17px), clamp(13.5px, 2.5vh, 17px)); line-height: 1.55; max-width: 62ch; }
-
-/* the right column mirrors the founder column exactly: same 300-430px width,
-   same 24-26px / 16-17px scale, so the pair reads as one section. */
-.hero__side--right .hero__side-kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; }
-.hero__side--right .hero__side-title { font-size: clamp(1.75rem, 1.4rem + 0.55vw, 2rem); font-weight: 500; line-height: 1.18; text-wrap: balance; }
-.hero__side--right .hero__side-body { font-size: min(clamp(16px, 0.9vw + 4px, 17px), clamp(13.5px, 2.5vh, 17px)); line-height: 1.55; max-width: 62ch; }
+/* founder column: 30-32px titles over an 18px prose measure with relaxed
+   leading. The width term keeps the 1024 column from wrapping into a ribbon
+   (16px there, swelling to 18px as the column reaches its 430px cap); the
+   height term steps the prose back down in short windows so the block, which
+   is centred in a 100vh stage, never pushes its kicker off the top edge. */
+.hero__side--left .hero__side-title,
+.hero__side--right .hero__side-title {
+  font-size: clamp(1.75rem, 1.2rem + 0.9vw, 2rem);
+  font-weight: 500;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.hero__side--left .hero__side-body,
+.hero__side--right .hero__side-body {
+  font-size: min(clamp(16px, 0.85vw + 7px, 18px), clamp(13.5px, 2.5vh, 18px));
+  line-height: 1.6;
+  max-width: 62ch;
+}
 
 /* the short-window guard: the blocks are centred in a 100vh stage, so a
    short window steps the display size and leading back down instead of
-   pushing the kicker off the top edge */
+   pushing the kicker off the top edge (the 1024x600 / 1280x720 laptop case
+   stays exactly as compact as before) */
 @media (max-height: 720px) {
+  .hero__side-kicker { padding-bottom: 4px; }
   .hero__side--left .hero__side-title,
   .hero__side--right .hero__side-title { font-size: 1.5rem; line-height: 1.16; }
   .hero__side--left .hero__side-body,
-  .hero__side--right .hero__side-body { line-height: 1.44; margin-top: var(--space-3); }
+  .hero__side--right .hero__side-body {
+    font-size: min(clamp(15px, 0.85vw + 7px, 18px), clamp(13.5px, 2.5vh, 18px));
+    line-height: 1.44;
+    margin-top: var(--space-3);
+  }
 }
 
 /* =========================================================================
@@ -592,15 +629,17 @@ a:hover { color: var(--ink-1); }
 .hp-rank {
   text-shadow: 0 0 2px rgba(8, 11, 12, 0.98), 0 0 6px rgba(8, 11, 12, 0.92), 0 1px 3px rgba(8, 11, 12, 0.8);
 }
+/* The places overlay is screened for teal pixels: its label stays in quiet
+   ink-2 with a neutral hairline, and only the ranks below carry the accent. */
 .hp-kicker {
   opacity: 0;
-  margin: 0 0 1.78vh;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  /* a tighter hairline clearance than the other section labels: the fan's
+     pixel scan reserves the band just under it, hard against the mark's edge;
+     5px + the 1px rule is the exact growth the margin below gives back, so
+     the five rows keep their centred vertical rhythm */
+  padding-bottom: 5px;
+  margin: 0 0 calc(1.78vh - 6px);
 }
 .hp-kicker,
 .hp-row { opacity: 0; }
@@ -625,9 +664,6 @@ a:hover { color: var(--ink-1); }
   background: rgba(255, 255, 255, 0.02);
 }
 .hp-flag img { display: block; max-width: 11.2vh; max-height: 6.4vh; }
-.hp-rank.hp-rank--1 { color: #e8c568; }
-.hp-rank.hp-rank--2 { color: #d6dbe2; }
-.hp-rank.hp-rank--3 { color: #d68d55; }
 .hp-photos {
   position: absolute;
   inset: 0;
@@ -682,14 +718,17 @@ a:hover { color: var(--ink-1); }
   pointer-events: none;
 }
 .hp-photo svg { width: 3.6vh; height: 3.6vh; color: var(--ink-3); opacity: 0.4; }
+/* every rank is the same teal italic: the podium place is the word itself */
 .hp-rank {
-  margin-left: 3.1vh;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  margin-left: 2.3vh;
+  font-family: var(--font-serif);
+  font-size: 2.2vh;
+  font-style: italic;
   font-weight: 600;
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: var(--accent);
 }
 .hp-name {
   white-space: nowrap;
@@ -700,16 +739,20 @@ a:hover { color: var(--ink-1); }
   font-weight: 600;
   line-height: 1.2;
 }
+/* the years are set as large light serif figures that share the country
+   name's baseline; tabular lining digits keep the column steady */
 .hp-year {
   flex: none;
-  width: 6.4vh;
-  margin-right: 3.1vh;
+  width: 8.4vh;
+  margin-right: 2.3vh;
   text-align: right;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-serif);
+  font-size: 3.5vh;
+  font-weight: 300;
+  line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0.08em;
-  color: var(--ink-2);
+  letter-spacing: 0.02em;
+  color: var(--ink-1);
 }
 
 /* =========================================================================
@@ -792,16 +835,27 @@ a:hover { color: var(--ink-1); }
   margin-top: var(--space-4);
   max-width: 36ch;
   font-size: 18px;
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
+/* the phone edition's quiet footer label; 1024+ adopts the shared voice */
 .footer__label {
   font-family: var(--font-mono);
   font-size: clamp(0.6875rem, 0.65rem + 0.18vw, 0.8125rem);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
+  display: block;
+}
+@media (min-width: 1024px) {
+  .footer__label {
+    font-size: clamp(11px, 0.3vw + 7.4px, 12px);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
 }
 
 .footer__list { margin-top: var(--space-4); display: grid; row-gap: var(--space-2); }
@@ -869,7 +923,10 @@ a:hover { color: var(--ink-1); }
    finishes, so the sequence ends on a way into the courses instead of on
    blank stage. Its position follows --dock-r (the JS-measured docked mark
    radius), so the lockup stays centred on every viewport. Hidden and out of
-   the tab order until the scroll phase reveals it (.is-live, set by main.js). */
+   the tab order until the scroll phase reveals it (.is-live, set by main.js).
+   It is a two-line lockup: the small teal season label above, then the
+   invitation itself in italic Cormorant, 44-76px, with a teal rule that
+   draws in from the left on hover/focus (no arrow, no static underline). */
 .hero__courses {
   position: absolute;
   left: 50%;
@@ -878,18 +935,20 @@ a:hover { color: var(--ink-1); }
   top: calc(100% - 2 * var(--dock-r, 150px) - 20px - clamp(18px, 3.2vh, 46px));
   z-index: 3;
   margin: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: max-content;
   max-width: 92vw;
   font-family: var(--font-serif);
-  font-size: clamp(2.75rem, 1.1rem + 5vw, 6.9rem);
+  font-style: italic;
+  font-size: clamp(2.75rem, 1.25rem + 2.7vw, 4.75rem);
   font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  line-height: 1.06;
+  letter-spacing: -0.012em;
   text-align: center;
   color: #fff;
   text-decoration: none;
-  text-underline-offset: 0.08em;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -898,15 +957,38 @@ a:hover { color: var(--ink-1); }
   -webkit-user-select: none;
   user-select: none;
 }
+.courses-cta__label {
+  display: block;
+  margin-bottom: clamp(10px, 1.4vh, 15px);
+  font-style: normal;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.courses-cta__label:empty { display: none; }
+.hero__courses .courses-cta__word {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.04em;
+}
+.hero__courses .courses-cta__word::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(2px, 0.05em, 3.5px);
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+.hero__courses:hover .courses-cta__word::after,
+.hero__courses:focus-visible .courses-cta__word::after { transform: scaleX(1); }
 .hero__courses.is-live {
   visibility: visible;
   pointer-events: auto;
-}
-.hero__courses:hover,
-.hero__courses:focus-visible {
-  color: var(--accent-hover);
-  text-decoration: underline;
-  text-decoration-thickness: 0.05em;
 }
 .hero__courses:focus-visible {
   outline: 2px solid var(--focus);
@@ -915,9 +997,12 @@ a:hover { color: var(--ink-1); }
 }
 
 /* one call to action per edition: the logo-stage line on desktop, the footer
-   line on the phone edition (which hides the whole logo stage) */
+   line on the phone edition (which hides the whole logo stage). The phone
+   footer keeps its own 15px link and address sizes. */
 @media (min-width: 1024px) {
   .footer__courses { display: none; }
+  .footer__list a,
+  .footer__address { font-size: 1rem; }
 }
 .reduced-motion .hero__courses {
   position: static;
@@ -928,6 +1013,7 @@ a:hover { color: var(--ink-1); }
   pointer-events: auto;
   font-size: clamp(1.5rem, 2.6vw, 2.25rem);
 }
+.reduced-motion .hero__courses .courses-cta__word::after { transition: none; }
 
 .footer__legal {
   margin-top: clamp(var(--space-7), 6vh, var(--space-8));
@@ -961,10 +1047,11 @@ a:hover { color: var(--ink-1); }
 @media (min-width: 1024px) and (max-width: 1200px) {
   /* Tablet landscape: the collage keeps its proportions but the row type steps
      down ~9% so the longest country name clears it. Verified gap >= 14px at
-     1024, 1080 and 1120 wide. */
+     1024, 1080 and 1120 wide. The year column keeps the same total footprint
+     (7.05vh + 2vh = the old 5.9vh + 3.1vh) so the clearance is preserved. */
   .hp-name { font-size: 3.45vh; }
-  .hp-year { font-size: 1.75vh; width: 5.9vh; }
-  .hp-rank { font-size: 2.1vh; }
+  .hp-year { font-size: 2.95vh; width: 7.05vh; margin-right: 2vh; }
+  .hp-rank { font-size: 2.05vh; margin-left: 2.2vh; }
   .hp-flag { width: 13.3vh; height: 7.7vh; }
   .hp-flag img { max-width: 10.2vh; max-height: 5.85vh; }
 }
@@ -1004,7 +1091,7 @@ a:hover { color: var(--ink-1); }
   .hp-flag { width: 44px; height: 30px; }
   .hp-flag img { max-width: 34px; max-height: 20px; }
   .hp-name { font-size: 0.95rem; }
-  .hp-kicker { margin-bottom: 6px; font-size: 0.6rem; }
+  .hp-kicker { margin-bottom: 6px; font-size: 0.6rem; padding-bottom: 0; border-bottom: 0; }
 }
 
 /* =========================================================================

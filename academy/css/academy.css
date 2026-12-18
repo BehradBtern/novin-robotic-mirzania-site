@@ -210,12 +210,14 @@ a:hover { color: var(--ink-1); }
   padding-top: clamp(38px, 6.5vh, 76px);
 }
 
+/* the same small-label voice as the home page and the phone edition's
+   .m-kicker: 12px, 600, 0.14em, uppercase, teal */
 .kicker {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--accent);
   max-width: 90ch;
 }
 
