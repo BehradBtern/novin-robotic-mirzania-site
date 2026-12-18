@@ -76,7 +76,7 @@
       ],
       "status": "running",
       "published": true,
-      "featured": true,
+      "featured": false,
       "updatedAt": "2026-12-14T10:05:00.000Z"
     },
     {

@@ -445,7 +445,10 @@ a:hover { color: var(--ink-1); }
 
 .card__row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
+  /* the label track is never narrower than the longest label ("Instructor"
+     at 11px tracked caps is ~84px), so a caption can never run into its value
+     on narrow phones */
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
   gap: 10px;
   align-items: baseline;
 }
@@ -731,8 +734,9 @@ a:hover { color: var(--ink-1); }
   color: var(--ink-3);
 }
 
-/* Closing call to action (replaces the studio credit): Cormorant Garamond 600
-   at 19-28px, the page's own voice, as a link back to the list. */
+/* Closing next step: the main site's contact section (desktop footer #contact,
+   phone #m-contact), matching each card's Enquire link. Cormorant Garamond 600
+   at 19-28px, the page's own voice. */
 .colophon__courses {
   font-family: var(--font-serif);
   font-weight: 600;
@@ -744,6 +748,12 @@ a:hover { color: var(--ink-1); }
   text-decoration: none;
   text-underline-offset: 0.16em;
 }
+.colophon__courses.to-desktop { display: none; }
+@media (min-width: 1024px) {
+  .colophon__courses.to-desktop { display: inline; }
+  .colophon__courses.to-mobile { display: none; }
+}
+.colophon__courses-arrow { margin-left: 0.3em; }
 .colophon__courses:hover,
 .colophon__courses:focus-visible {
   color: var(--ink-1);
@@ -770,8 +780,6 @@ a:hover { color: var(--ink-1); }
   .intro h1 { max-width: 14ch; }
 
   .toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
-
-  .card__row { grid-template-columns: 74px minmax(0, 1fr); }
 
   .colophon__inner { flex-direction: column; }
 }

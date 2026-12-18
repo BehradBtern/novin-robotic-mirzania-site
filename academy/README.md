@@ -1,10 +1,12 @@
 # Academy — courses page + course admin
 
-**Status: live in production (v1.6.121) — public page linked from the main site.** The main site's
+**Status: live in production (v1.6.122) — public page linked from the main site.** The main site's
 former studio credit is now a closing **"See available courses"** link to `academy/courses.html`
-(desktop logo stage and phone footer, copy in `content.js`). Everything else on the one-page site
-is untouched. The admin panel stays a local-first preview at `/academy/admin/` (demo gate, data
-kept in the browser only, `noindex`); it is reachable only by its direct address.
+(desktop logo stage and phone footer, copy in `content.js`). On the courses page itself the footer
+closes with **"Enquire about a course →"** to the main site contact section instead of linking back
+to the page you are on. Everything else on the one-page site is untouched. The admin panel stays a
+local-first preview at `/academy/admin/` (demo gate, data kept in the browser only, `noindex`); it
+is reachable only by its direct address.
 
 Two pages live here:
 
@@ -14,7 +16,7 @@ Two pages live here:
 | Course admin panel | `academy/admin/index.html` | Local-first editor for the same course list: create, edit, duplicate, delete, export, import, reset |
 | Seed / sample data | `academy/data/courses.json` | 8 sample courses, marked `"demo": true` |
 | Design + data contract | `academy/SPEC.md` | Tokens, fields, visibility rules, acceptance checklist |
-| Acceptance QA | `qa/academy-qa.mjs` | 49 automated checks in headless Chrome |
+| Acceptance QA | `qa/academy-qa.mjs` | 50 automated checks in headless Chrome |
 
 ## Open it locally
 
@@ -37,7 +39,9 @@ the old studio credit); the admin panel is reachable only by its direct address.
 
 - Only courses with `"published": true` **and** `"status": "running"`. Drafts, upcoming and ended
   courses never appear. With the sample data that is 5 of 8 courses.
-- `featured` courses first, then by start date.
+- `featured` courses first, then by start date. Only the lead card is featured (card 01 in the
+  sample data) and it spans two columns on desktop / a full row on tablet, so the five cards fill
+  their rows without holes; the "In focus" label lives on that card alone.
 - Each card: category, level, title, summary, instructor, schedule (days + Tehran time), term dates,
   "Session N of M" with an accessible progress bar, seats state (`3 seats left` / `Full — enquire`,
   never negative), format and location, optional fee, an expandable **Details & syllabus**
@@ -54,9 +58,11 @@ the old studio credit); the admin panel is reachable only by its direct address.
 - Whole-page empty state when nothing is running; an error state with a working **Retry** button if
   the JSON cannot be loaded.
 - Same design language as the main site: dark stage `#17191B`, Cormorant Garamond, teal accent
-  `#56C1C9`, hairline borders. Where the old studio credit used to sit, the footer closes with a
-  plain **See available courses** link (Cormorant Garamond 600, 19–28px, linking back to `#main`).
-  Works at 390 / 768 / 1440 with no horizontal overflow and no console errors.
+  `#56C1C9`, hairline borders. Where the old studio credit used to sit, the footer closes with
+  **Enquire about a course →** (Cormorant Garamond 600, 19–28px) to the main site's contact
+  section — `/index.html#contact` on desktop, `/index.html#m-contact` on phones. Works at
+  390 / 768 / 1440 with no horizontal overflow and no console errors. Card captions never collide
+  with their values on phones (the label track is at least as wide as "Instructor").
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
 ## What the admin panel does
@@ -116,7 +122,7 @@ Takes about a minute (starts its own server on port 8140, drives headless Chrome
 - `qa/academy-qa-summary.json` — the same results as JSON
 - `qa/evidence/academy/` — screenshots at 1440, 768 and 390, dialog shot, contrast + export samples
 
-Last run on 2026-12-18: **READY — 49 pass, 0 fail, 0 skipped.**
+Last run on 2026-12-18: **READY — 50 pass, 0 fail, 0 skipped.**
 
 ## What is deliberately not done yet
 

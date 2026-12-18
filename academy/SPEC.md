@@ -1,6 +1,6 @@
 # Academy — Courses page + Admin panel
 
-Status: **live in production (v1.6.121) — public page linked from the main site's closing call
+Status: **live in production (v1.6.122) — public page linked from the main site's closing call
 to action.** The main site's former studio credit is replaced by a **"See available courses"**
 link to `academy/courses.html` (copy in `content.js` `footer.coursesCta` / `footer.coursesHref`;
 rendered in the desktop logo stage and the phone footer). No other main-site change: navigation,
@@ -102,13 +102,16 @@ Tokens come from `assets/css/style.css` / `content.js`:
 - Type: **Cormorant Garamond** everywhere (variable woff2 `assets/fonts/cormorant-garamond-var-latin.woff2`),
   weights 400–700, `font-size-adjust: 0.40` like the main site, body leading ~1.5. Generous display
   sizes for headings (clamp), small caps-free kickers with letter-spacing. The closing **"See
-  available courses"** link replaces the studio credit everywhere it used to sit: on the public
-  page footer it is a plain **Cormorant Garamond 600** line, `clamp(1.1875rem, .95rem + .8vw, 1.75rem)`,
-  tracking `0`, linking back to `#main`; on the admin gate and footer it is a quiet link to
-  `/academy/courses.html`. On the main site the same label links (in Cormorant Garamond 600, the
-  page's only face) to `academy/courses.html` from the logo stage on desktop (revealed as the
-  scroll sequence docks, `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, tracking `-0.01em`, hidden until
-  live) and from the footer on phones (`1.1875rem`). No studio credit or Hangout type remains.
+  available courses"** link replaces the studio credit everywhere it used to sit: on the main site
+  the same label links (in Cormorant Garamond 600, the page's only face) to `academy/courses.html`
+  from the logo stage on desktop (revealed as the scroll sequence docks,
+  `clamp(2.75rem, 1.1rem + 5vw, 6.9rem)`, tracking `-0.01em`, hidden until live) and from the
+  footer on phones (`1.1875rem`); on the admin gate and footer it is a quiet link to
+  `/academy/courses.html`. On the public courses page itself that label would point at the page
+  you are reading, so its footer instead closes with **"Enquire about a course →"** in the same
+  Cormorant Garamond 600, `clamp(1.1875rem, .95rem + .8vw, 1.75rem)`, tracking `0`, linking to the
+  main site contact section (`/index.html#contact` on desktop, `/index.html#m-contact` on phones)
+  — the same next step as each card's Enquire link. No studio credit or Hangout type remains.
 - Mood: dark stage, restrained teal glow, cinematic calm, lots of space, hairline borders, no
   loud gradients, no rounded-pill clutter (8–12px radius max), no drop-shadow stacks. The main
   site is a scroll-driven showpiece; these pages are quieter siblings: editorial, legible, calm.
@@ -129,7 +132,9 @@ Must deliver:
    (e.g. "5 courses in session · Dec 2026 – Feb 2027").
 3. Card grid (1 column phone, 2 tablet, 3 desktop max or 2 wide editorial cards) rendered from
    `/academy/data/courses.json`, filtered to `published && status === "running"`, `featured` first then by
-   start date. Each card: category + level, title, summary, instructor, schedule (days + time,
+   start date. Only the lead card is featured (in the sample data only card 01): it takes two
+   columns on desktop and a full row on tablet so the five cards fill their rows without holes.
+   Each card: category + level, title, summary, instructor, schedule (days + time,
    Tehran time), date range, session progress ("Session N of M" with an accessible progress bar),
    seats state ("3 seats left" / "Full — enquire" when enrolled >= capacity; never show a
    negative number; no waitlist is promised), format/location, and an expandable "Details &
@@ -148,8 +153,9 @@ Must deliver:
    reads "Showing N of M — <facet> · times Tehran (UTC+3:30)" while filtered.
 5. Whole-page empty state ("No courses are running at the moment — check back soon") when the
    running set is empty; a clear error state with a Retry button if the JSON cannot be loaded.
-6. Footer: closing **"See available courses"** link as described above (replaces the former
-   studio credit); no "Not linked from the main site yet" note is needed on the page itself.
+6. Footer: closing **"Enquire about a course →"** link as described above (replaces the former
+   studio credit and never links back to this page); no "Not linked from the main site yet" note
+   is needed on the page itself.
 7. Works without JS errors, no horizontal overflow at 390 / 768 / 1440, keyboard-operable
    filters/details, visible focus, heading order h1 -> h2 -> h3, `lang="en"`, meta description,
    theme-color `#17191B`. Linked from the main site, so indexable (no `robots noindex`).

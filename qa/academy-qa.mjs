@@ -610,29 +610,85 @@ async function runPublicChecks() {
   } catch (e) { add('P11', 'headings/metadata', false, 'exception: ' + e.message, [], ''); }
 
   try {
-    /* ---------- P13: footer closing call to action (replaces the studio credit) ---------- */
+    /* ---------- P13: footer closing link (replaces the studio credit) ---------- */
     const credit = await page.evaluate(() => {
-      const cta = document.querySelector('footer.colophon a.colophon__courses');
+      const all = [...document.querySelectorAll('footer.colophon a.colophon__courses')];
+      const visible = all.filter((a) => { const cs = getComputedStyle(a); const r = a.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0; });
+      const cta = visible[0] || all[0];
       if (!cta) return { found: false };
       const cs = getComputedStyle(cta);
       const txt = cta.innerText.replace(/\s+/g, ' ').trim();
       return {
-        found: true, text: txt, href: cta.getAttribute('href'), tag: cta.tagName,
+        found: true, links: all.length, visibleCount: visible.length, text: txt,
+        href: cta.getAttribute('href'), tag: cta.tagName,
         font: cs.fontFamily, weight: Number(cs.fontWeight), fontSize: parseFloat(cs.fontSize),
         color: cs.color, inFooter: !!cta.closest('footer.colophon'),
         horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        targetExists: !!document.querySelector(cta.getAttribute('href') || '#__none__'),
+        selfLink: (cta.getAttribute('href') || '').startsWith('#'),
         legacyCredit: /built and designed|BTeMT/i.test(document.body.innerText) || !!document.querySelector('.builtby__mark, .builtby__mark-part'),
         cormorantLoaded: document.fonts ? document.fonts.check('600 16px "Cormorant Garamond"') : null
       };
     });
-    const ok = credit.found && credit.tag === 'A' && credit.text === 'See available courses' &&
-      credit.href === '#main' && credit.targetExists && credit.inFooter &&
+    const homeHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const homeContact = /id="contact"/.test(homeHtml) && /id="m-contact"/.test(homeHtml);
+    const ok = credit.found && credit.tag === 'A' && credit.links === 2 && credit.visibleCount === 1 &&
+      credit.text === 'Enquire about a course →' && credit.href === '/index.html#contact' &&
+      homeContact && !credit.selfLink && credit.inFooter &&
       /cormorant/i.test(credit.font) && credit.weight >= 600 && credit.fontSize >= 19 &&
       !credit.legacyCredit && credit.cormorantLoaded && credit.horizontalOverflow <= 1;
-    add('P13', 'footer call to action: "See available courses" link (Cormorant Garamond 600, 19px+) where the studio credit used to be; no credit text left on the page', ok,
-      JSON.stringify(credit), ['qa/evidence/academy/public-1440x900.png'], 'the footer holds one link reading "See available courses" pointing at #main; the old "built and designed by BTeMT\'S studio" credit and its markup are gone');
-  } catch (e) { add('P13', 'footer call to action', false, 'exception: ' + e.message, [], ''); }
+    add('P13', 'footer closing link: "Enquire about a course →" to the main site contact (desktop /index.html#contact, phone /index.html#m-contact), Cormorant Garamond 600 19px+; no studio credit left', ok,
+      JSON.stringify(credit), ['qa/evidence/academy/public-1440x900.png'], 'the footer ends with one visible link reading "Enquire about a course →" pointing at /index.html#contact on desktop (and /index.html#m-contact on phones), never back at #main; the old "built and designed by BTeMT\'S studio" credit and its markup are gone');
+  } catch (e) { add('P13', 'footer closing link', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P13b: one featured card fills the grid; captions never collide ---------- */
+    const readLayout = async (pg) => {
+      await delay(500);
+      return pg.evaluate(() => {
+        const grid = document.getElementById('grid');
+        const gcs = getComputedStyle(grid);
+        const tracks = gcs.gridTemplateColumns.split(' ').filter(Boolean);
+        const gap = parseFloat(gcs.columnGap) || 0;
+        const colW = parseFloat(tracks[0]) || 0;
+        const cards = [...grid.querySelectorAll('.card')];
+        /* rows = clusters of card tops (24px tolerance for sub-pixel layout) */
+        const rowTops = [];
+        cards.map((c) => c.getBoundingClientRect().top + window.scrollY).sort((a, b) => a - b)
+          .forEach((t) => { if (!rowTops.length || t - rowTops[rowTops.length - 1] > 24) rowTops.push(t); });
+        const tops = rowTops;
+        const featured = cards.filter((c) => c.classList.contains('card--featured'))
+          .map((c) => ((c.querySelector('.card__title') || {}).textContent || '').trim());
+        const filled = cards.reduce((n, c) => n + Math.max(1, Math.round((c.getBoundingClientRect().width + gap) / (colW + gap))), 0);
+        const collisions = [];
+        cards.forEach((card) => {
+          const title = ((card.querySelector('.card__title') || {}).textContent || '').trim();
+          card.querySelectorAll('.card__row').forEach((row) => {
+            const dt = row.querySelector('dt'), dd = row.querySelector('dd');
+            if (!dt || !dd) return;
+            const a = dt.getBoundingClientRect(), b = dd.getBoundingClientRect();
+            if (a.right > b.left + 0.5 || dt.scrollWidth > dt.clientWidth + 1) {
+              collisions.push({ title, label: dt.textContent.trim(), dtRight: Math.round(a.right), ddLeft: Math.round(b.left), dtScroll: dt.scrollWidth, dtClient: dt.clientWidth });
+            }
+          });
+        });
+        return { cols: tracks.length, rows: tops.length, cards: cards.length, filled, featured, collisions };
+      });
+    };
+    const lay1440 = await readLayout(page);
+    const p768 = await newPage({ w: 768, h: 1024 });
+    const lay768 = await readLayout(p768);
+    await p768.close();
+    const p390 = await newPage({ w: 390, h: 844 });
+    const lay390 = await readLayout(p390);
+    await p390.close();
+    const complete = (l) => l.cols > 0 && l.cards === running.length && l.filled === l.cols * l.rows;
+    const oneFeatured = [lay1440, lay768, lay390].every((l) => l.featured.length === 1 && l.featured[0] === expectedOrder[0]);
+    const ok = complete(lay1440) && complete(lay768) && complete(lay390) && oneFeatured &&
+      [lay1440, lay768, lay390].every((l) => l.collisions.length === 0);
+    add('P13b', 'only the lead course is featured, every grid row is completely filled, and card captions never touch their values', ok,
+      JSON.stringify({ lay1440, lay768, lay390 }), ['qa/evidence/academy/public-1440x900.png', 'qa/evidence/academy/public-390x844-full.png'],
+      'at 1440/768/390 every card row fills all its columns (5 cards, only the lead spans 2 on desktop), one card carries "In focus", and no dt crosses into its dd');
+  } catch (e) { add('P13b', 'grid fill + caption collision', false, 'exception: ' + e.message, [], ''); }
 
   try {
     /* ---------- P19: one quiet Enquire link per card to the main site's contact ---------- */
@@ -653,11 +709,21 @@ async function runPublicChecks() {
     const anchorsExist = /id="contact"/.test(indexHtml) && /id="m-contact"/.test(indexHtml);
     const phoneP = await newPage({ w: 390, h: 844 });
     const phoneEnquire = await readEnquire(phoneP);
+    const phoneFoot = await phoneP.evaluate(() => {
+      const all = [...document.querySelectorAll('footer.colophon a.colophon__courses')];
+      const visible = all.filter((a) => { const cs = getComputedStyle(a); const r = a.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0; });
+      return {
+        links: all.length, visibleCount: visible.length,
+        href: visible[0] ? visible[0].getAttribute('href') : null,
+        text: visible[0] ? visible[0].innerText.replace(/\s+/g, ' ').trim() : null
+      };
+    });
     await phoneP.close();
     const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#contact' && /enquire about/i.test(e.label || '') && /^Enquire\b/.test(e.text || '') && !e.target);
     const phoneOk = phoneEnquire.length === running.length && phoneEnquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#m-contact');
-    add('P19', 'each card has one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && anchorsExist,
-      JSON.stringify({ enquire, phoneEnquire, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact); both anchors exist in index.html');
+    const phoneFootOk = phoneFoot.links === 2 && phoneFoot.visibleCount === 1 && phoneFoot.href === '/index.html#m-contact' && phoneFoot.text === 'Enquire about a course →';
+    add('P19', 'each card and the footer end with one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && phoneFootOk && anchorsExist,
+      JSON.stringify({ enquire, phoneEnquire, phoneFoot, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact), and the phone footer CTA points at /index.html#m-contact; both anchors exist in index.html');
   } catch (e) { add('P19', 'enquire links', false, 'exception: ' + e.message, [], ''); }
 
   try {
