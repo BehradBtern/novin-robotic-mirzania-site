@@ -1,7 +1,7 @@
 # Academy preview — QA report
 
 - Verdict: **READY** — 49 pass, 0 fail, 0 skipped
-- Generated: 2026-12-18T10:11:21.635Z
+- Generated: 2026-12-18T10:31:10.279Z
 - Build: `academy/courses.html` linked from the main site's closing "See available courses" CTA; `academy/admin/index.html` local preview
 - Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`
 
@@ -21,7 +21,7 @@
 | P8 | dates render as "21 Nov 2026", not raw ISO | PASS | {"isoHits":[],"has21Nov2026":true} |
 | P11 | heading order h1 → h2 → h3, exactly one h1 | PASS | {"headings":[{"level":1,"text":"Courses in session"},{"level":2,"text":"Running courses"},{"level":3,"text":"Applied Robotics Foundations"},{"level":3,"text":"Microcontrollers & Embedded C"},{"level":3,"text":"Autonomous Drones: Flight & Control"},{"level":3,"text":"Robot Vision with OpenCV"},{"level":3,"text":"3D Design & Printing for Robotics"}],"jump":null} |
 | P12 | lang=en, meta description, theme-color #17191B | PASS | {"lang":"en","description":"The courses running right now at Novin Robotic Mirzania, the institute for applied robotic","themeColor":"#17191B","title":"Courses in session — Novin Robotic Mirzania"} |
-| P13 | footer call to action: "See available courses" link (Inter 700, 17px+) where the studio credit used to be; no credit text left on the page | PASS | {"found":true,"text":"See available courses","href":"#main","tag":"A","font":"Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif","weight":700,"fontSize":23.68,"color":"rgb(184, 196, 198)","inFooter":true,"horizontalOverflow":0,"targetExists":true,"legacyCredit":false,"interLoaded":true} |
+| P13 | footer call to action: "See available courses" link (Cormorant Garamond 600, 19px+) where the studio credit used to be; no credit text left on the page | PASS | {"found":true,"text":"See available courses","href":"#main","tag":"A","font":"\"Cormorant Garamond\", \"Iowan Old Style\", \"Palatino Linotype\", Palatino, Georgia, \"Times New Roman\", serif","weight":600,"fontSize":26.72,"color":"rgb(184, 196, 198)","inFooter":true,"horizontalOverflow":0,"targetExists":true,"legacyCredit":false,"cormorantLoaded":true} |
 | P19 | each card has one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact) | PASS | {"enquire":[{"title":"Applied Robotics Foundations","total":2,"visibleCount":1,"href":"/index.html#contact","label":"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania","text":"Enquire →","target":""},{"title":"Microcontrollers & Embedded C","total":2,"visibleCount":1,"href":"/index.html#contact","label":"Enquire about Microcontrollers & Embedded C — contact Novin Robotic  |
 | P9 | no console errors, page errors or failed requests on the public page | PASS | [{"vp":"390x844","overflow":0,"errors":[],"pageerrors":[],"failed":[],"external":[]},{"vp":"768x1024","overflow":0,"errors":[],"pageerrors":[],"failed":[],"external":[]},{"vp":"1440x900","overflow":0,"errors":[],"pageerrors":[],"failed":[],"external":[]}] |
 | P10 | no horizontal overflow at 390/768/1440 | PASS | [{"vp":"390x844","overflow":0},{"vp":"768x1024","overflow":0},{"vp":"1440x900","overflow":0}] |
@@ -39,7 +39,7 @@
 | A4b | data-state chip reads "Sample data" before any edit | PASS | {"chipBefore":"Sample data"} |
 | A5 | search filters by instructor (Kaveh → 2 courses) | PASS | {"found":true,"searchVisible":["Robot Vision with OpenCV","ROS 2 for Mobile Robots"]} |
 | A6 | status filter narrows to drafts, All restores | PASS | {"draftShown":true,"othersHidden":true} |
-| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T10:10:54.311Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
+| A8 | create a course: save adds it to the list and the store (9 courses) | PASS | {"closed":true,"count":9,"id":"crs_qa-test-course","chipAfter":"Edited — saved in this browser","toast":"Created “QA Test Course” — saved in this browser.","updatedAt":"2026-12-18T10:30:39.821Z","fields":{"status":"running","published":true,"enrolled":5,"capacity":10,"startDate":"2027-05-01","endDate":"2027-07-01","days":["Sat"],"time":"16:00–18:00","planned":10,"completed":2},"saveOpenAfter":"dia |
 | A8b | created course persists after reload; data-state chip says edited | PASS | {"inList":true,"count":9,"chip":"Edited — saved in this browser"} |
 | A7 | empty title blocks save, shows an inline error tied by aria-describedby, and moves focus to the invalid field | PASS | {"validationOk":true,"focusOk":true,"invalid":{"id":"f-title","tag":"INPUT","describedby":"f-title-err","message":"Title is required.","errShown":true,"active":true},"formSummary":"Please fix 10 problems before saving: Title, Category, Summary, Description, Instructor, Class days, Time, Start date, End date, Location."} |
 | A7b | enrolled > capacity is rejected with an inline error | PASS | {"overCapOk":true,"overCap":{"text":"Enrolled must be between 0 and capacity.","invalid":"true","active":true}} |
