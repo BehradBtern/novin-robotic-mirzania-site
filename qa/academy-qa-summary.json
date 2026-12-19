@@ -1,15 +1,15 @@
 {
   "verdict": "READY",
-  "pass": 50,
+  "pass": 56,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-18T17:23:07.190Z",
+  "generatedAt": "2026-12-19T05:24:00.261Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See available courses\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -199,47 +199,51 @@
     },
     {
       "area": "A1",
-      "criterion": "passcode gate is present and plainly labelled as a demo preview, not real security",
+      "criterion": "unauthenticated navigation to the admin is redirected to the server-backed sign-in page (no client passcode gate or demo code)",
       "status": "PASS",
-      "detail": "{\"hasInput\":true,\"text\":\"NOVIN ROBOTIC MIRZANIA — ACADEMY Course admin A preview gate for the standalone admin panel. It only keeps the page out of casual view — it is not real security. Real sign-in arrives with the backend. Access code Enter admin DEMO PREVIEW This admin is a local preview, not connected to a backend. The demo access code is\"}",
-      "evidence": [],
-      "repro": "open /academy/admin/index.html with storage cleared"
+      "detail": "{\"url\":\"http://localhost:8140/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"hasUser\":true,\"hasPass\":true,\"labelsOk\":true,\"noClientGate\":true,\"appHidden\":true,\"text\":\"NOVIN ROBOTIC MIRZANIA — ACADEMY Course admin Sign in to manage academy courses. The panel is protected on the server, and edits stay in this browser until you export them. Username Password Sign in SESSION Signed in for up to 8 hours in this browser. Use Sign out in the panel when you finish. See available courses →\"}",
+      "evidence": [
+        "qa/evidence/academy/admin-login-1440x900.png"
+      ],
+      "repro": "open /academy/admin/index.html without a session; the server answers 302 to /academy/admin/login?next=… and only the sign-in form is shown"
     },
     {
       "area": "A1b",
-      "criterion": "wrong passcode is rejected with a message and does not enter",
+      "criterion": "wrong password and unknown username get the same generic error, set no session cookie and never reveal the panel",
       "status": "PASS",
-      "detail": "{\"stillGated\":true,\"errShown\":true,\"text\":\"NOVIN ROBOTIC MIRZANIA — ACADEMY Course admin A preview gate for the standalone admin panel. It only keeps the page out of casual view — it is not real security. Real sign-in arrives with the backend. Access code That code isn’t right. Chec\"}",
-      "evidence": [],
-      "repro": "type 9999 and submit; the gate stays with an error"
+      "detail": "{\"err1\":\"Incorrect username or password.\",\"err2\":\"Incorrect username or password.\",\"stillLogin1\":true,\"appHidden1\":true,\"stillLogin2\":true,\"noSessionCookie\":true}",
+      "evidence": [
+        "qa/evidence/academy/admin-login-error-1440x900.png"
+      ],
+      "repro": "submit a wrong password, then an unknown username; both stay on /academy/admin/login with \"Incorrect username or password.\" and no session cookie"
     },
     {
       "area": "A2",
-      "criterion": "passcode 1405 enters the admin panel",
+      "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"text\":\"Skip to course list Course admin Novin Robotic Mirzania Sample data View public page → Sign out ACADEMY — LOCAL PREVIEW Courses Manage the public “Courses in session” page. Changes stay in this browser; nothing here is wired into the live site yet. Overview TOTAL COURSES 8 in this browser RUNNING · \"}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797661399.219308},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:23:19.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:23:19.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
-      "repro": "enter 1405 on the gate"
+      "repro": "sign in with the configured QA credentials; /api/auth/session and /api/admin/status answer 200, document.cookie cannot read the session and no unlock flag is stored"
     },
     {
       "area": "A1c",
-      "criterion": "admin gate and footer replace the studio credit with the \"See available courses\" link to /academy/courses.html",
+      "criterion": "sign-in page and admin footer replace the studio credit with the \"See available courses\" link to /academy/courses.html",
       "status": "PASS",
-      "detail": "{\"gateCta\":{\"text\":\"See available courses\",\"href\":\"/academy/courses.html\"},\"adminCta\":{\"text\":\"See available courses\",\"href\":\"/academy/courses.html\",\"legacyCredit\":false}}",
+      "detail": "{\"loginCta\":{\"text\":\"See available courses\",\"href\":\"/academy/courses.html\"},\"adminCta\":{\"text\":\"See available courses\",\"href\":\"/academy/courses.html\",\"legacyCredit\":false}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
-      "repro": "gate shows the link under the demo hint; the admin footer shows it; no studio credit text or markup remains"
+      "repro": "the sign-in page shows the link under the session note; the admin footer shows it; no studio credit text or markup remains"
     },
     {
       "area": "A2b",
-      "criterion": "session survives a refresh (sessionStorage)",
+      "criterion": "the signed session survives a reload and new tabs (shared HttpOnly cookie); a browser context without it still lands on sign-in",
       "status": "PASS",
-      "detail": "{\"sessionKept\":true}",
+      "detail": "{\"sessionKept\":true,\"sessionStatus\":200,\"secondTab\":true,\"isolatedRedirect\":true}",
       "evidence": [],
-      "repro": "reload after entering; the panel stays open"
+      "repro": "reload the panel and open a second tab in the same browser → still signed in; open a separate browser context → redirected to /academy/admin/login"
     },
     {
       "area": "A4",
@@ -277,7 +281,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-18T17:22:39.544Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-19T05:23:28.748Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -381,9 +385,9 @@
     },
     {
       "area": "A16",
-      "criterion": "admin: no console/network errors and no horizontal overflow at 390 and 1440",
+      "criterion": "admin: no console/network errors (beyond the two deliberate 401s from the wrong-credential test) and no horizontal overflow at 390 and 1440",
       "status": "PASS",
-      "detail": "{\"adminErr\":{\"errors\":[],\"pageerrors\":[],\"failed\":[],\"external\":[]},\"of1440\":0,\"of390\":0,\"phoneEntered\":true,\"phoneErr\":{\"errors\":[],\"pageerrors\":[],\"failed\":[]}}",
+      "detail": "{\"adminErr\":{\"errors\":[],\"expectedAuth401s\":2,\"expectedOnly401\":true,\"pageerrors\":[],\"failed\":[],\"external\":[]},\"of1440\":0,\"of390\":0,\"phoneEntered\":true,\"phoneOnAdmin\":true,\"phoneErr\":{\"errors\":[],\"pageerrors\":[],\"failed\":[]}}",
       "evidence": [
         "qa/evidence/academy/admin-390x844.png"
       ],
@@ -391,11 +395,59 @@
     },
     {
       "area": "A3",
-      "criterion": "sign out returns to the passcode gate",
+      "criterion": "Sign out clears the session cookie, returns to sign-in and the admin refuses the next visit",
       "status": "PASS",
-      "detail": "{\"found\":true,\"signOutOk\":true}",
+      "detail": "{\"found\":true,\"backAtLogin\":true,\"appGone\":true,\"cookieGone\":true,\"sessionAfter\":401,\"lockedAgain\":true,\"text\":\"NOVIN ROBOTIC MIRZANIA — ACADEMY Course admin Sign in to manage academy courses. The panel is protected on the server, and edits stay in this browser until you \"}",
       "evidence": [],
-      "repro": "click Sign out; the gate is shown again and the app is hidden"
+      "repro": "click Sign out; the browser lands on /academy/admin/login without the cookie, /api/auth/session answers 401, and revisiting /academy/admin/index.html redirects to sign-in again"
+    },
+    {
+      "area": "A19",
+      "criterion": "server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), while login assets and the public academy page stay reachable",
+      "status": "PASS",
+      "detail": "{\"docRedirect\":true,\"jsBlocked\":true,\"cssBlocked\":true,\"bareBlocked\":true,\"apiBlocked\":true,\"variantsBlocked\":true,\"variantRows\":[{\"v\":\"/academy//admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2F%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/../admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy%5cadmin%5cindex.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%5Cadmin%5Cindex.html\",\"leaked\":false},{\"v\":\"/ACADEMY/ADMIN/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2FACADEMY%2FADMIN%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/%61dmin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/%2e%2e/admin/admin.js\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Fadmin.js\",\"leaked\":false}],\"loginAssetsOk\":true,\"publicOk\":true,\"headersOk\":true}",
+      "evidence": [],
+      "repro": "request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200"
+    },
+    {
+      "area": "A20",
+      "criterion": "login endpoint hardening: generic 401s with no cookie, cross-site Origin rejected (403) on login and logout, JSON-only POST (415/405), bounded body (400/413), no-store + nosniff headers, nothing leaked",
+      "status": "PASS",
+      "detail": "{\"generic\":true,\"wrongPass\":{\"status\":401,\"text\":\"{\\\"error\\\":\\\"invalid_credentials\\\",\\\"message\\\":\\\"Incorrect username or password.\\\"}\"},\"csrfOk\":true,\"cross\":403,\"crossLogout\":403,\"methodOk\":true,\"statuses\":{\"plain\":415,\"get\":405,\"malformed\":400,\"oversized\":413},\"noStore\":true,\"noLeak\":true}",
+      "evidence": [],
+      "repro": "post wrong credentials, a cross-origin login, text/plain, GET, malformed JSON and a 5 KB body; expect 401 (same body both ways, no Set-Cookie), 403, 415, 405, 400 and 413"
+    },
+    {
+      "area": "A21",
+      "criterion": "failed sign-ins are rate-limited: five wrong passwords lock that IP + account for 15 minutes (429 + Retry-After) even for the right password, other accounts still answer 401, and clearing the limiter restores sign-in",
+      "status": "PASS",
+      "detail": "{\"wrong\":[401,401,401,401,429],\"lockedStatus\":429,\"retryAfter\":900,\"otherUser\":401,\"afterReset\":200}",
+      "evidence": [],
+      "repro": "fail sign-in five times for the QA admin, then submit the correct password → 429 with Retry-After; a different username still gets 401; after the test reset the correct password signs in"
+    },
+    {
+      "area": "A22",
+      "criterion": "session integrity: a valid signed cookie opens admin pages and /api/admin/status; tampered, expired, wrongly-signed or wrong-subject tokens are refused (401/302); logout emits a cleared HttpOnly SameSite=Strict cookie",
+      "status": "PASS",
+      "detail": "{\"authedOk\":true,\"tampered\":{\"session\":401,\"doc\":302,\"api\":401},\"expired\":{\"session\":401,\"doc\":302},\"wrongSecret\":401,\"wrongSubject\":401,\"logoutOk\":true,\"logoutCookie\":\"nrm_admin_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT\"}",
+      "evidence": [],
+      "repro": "sign in over HTTP and reuse the cookie; alter the signature, sign with another secret or subject, or use an already-expired token → refused; POST /api/auth/logout → Set-Cookie with Max-Age=0"
+    },
+    {
+      "area": "A23",
+      "criterion": "Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths, and passes signed-in requests with noindex headers",
+      "status": "PASS",
+      "detail": "{\"matcherAll\":true,\"pub\":\"1\",\"doc\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\"},\"asset\":401,\"api\":401,\"loginPage\":\"1\",\"loginJs\":\"1\",\"encoded\":{\"asset\":401,\"doc\":302},\"authDoc\":{\"next\":\"1\",\"robots\":\"noindex, nofollow\"},\"authApi\":\"1\",\"authLogin\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/\"},\"bad\":302}",
+      "evidence": [],
+      "repro": "invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/"
+    },
+    {
+      "area": "A24",
+      "criterion": "no client-side unlock code, demo-passcode copy or embedded secret remains; shipped code uses PBKDF2-SHA256 + timing-safe compare, HMAC-SHA256 HttpOnly/SameSite=Strict cookies (Secure on HTTPS), no-store and Retry-After",
+      "status": "PASS",
+      "detail": "{\"missingFiles\":[],\"noClientUnlock\":true,\"noDemoClaim\":true,\"noAdminGateCss\":true,\"adminJsNoSessionStorage\":true,\"noSecretsEmbedded\":true,\"primitives\":true}",
+      "evidence": [],
+      "repro": "scan the shipped admin bundle, middleware, lib and api files: no 1405/passcode/unlock flag/sessionStorage auth, credentials are not embedded, and the server primitives are present"
     },
     {
       "area": "A18",
@@ -429,7 +481,7 @@
       "area": "C2",
       "criterion": "rendered text contrast on the admin page (4.5:1 body, 3:1 large)",
       "status": "PASS",
-      "detail": "{\"samples\":21,\"fails\":[]}",
+      "detail": "{\"samples\":17,\"fails\":[]}",
       "evidence": [
         "qa/evidence/academy/contrast-admin.json"
       ],
