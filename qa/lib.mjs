@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { randomBytes } from 'crypto';
 import { handleAdminRequest } from '../lib/admin-server.mjs';
-import { hashPassword, isAdminArea } from '../lib/admin-auth.mjs';
+import { hashPassword, isAdminArea, isPrivateStaticPath } from '../lib/admin-auth.mjs';
 
 export const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
@@ -61,7 +61,13 @@ export async function serve(dir, port, { csp = true } = {}) {
     try {
       const url = new URL(req.url, 'http://localhost');
       if (await handleAdminRequest(req, res, url)) return;
-      let p = decodeURIComponent(url.pathname);
+      let p;
+      try { p = decodeURIComponent(url.pathname); } catch (e) { p = url.pathname; }
+      if (isPrivateStaticPath(p)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end('Not found');
+        return;
+      }
       if (p === '/') p = '/index.html';
       /* clean URLs, as on Vercel: /academy/admin → index.html, /academy/admin/login → login.html */
       const candidates = [p];

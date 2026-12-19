@@ -197,6 +197,10 @@ Must deliver:
   → `429` + `Retry-After`. In-memory per warm serverless instance (not distributed/durable).
 - **Stateless sessions**: logout clears the browser cookie; a copied token stays valid until
   `exp`. Adjust TTL to trade usability against that window.
+- **Repo-only files return 404**: middleware blocks `/lib/*`, `/qa/*`, `/tools/*`, dotfiles
+  (`.env.local`, `.admin-credentials.local.txt`, …), `server.js`, config, QA and agent files;
+  the local and QA servers block the same paths before static file lookup. `.vercelignore`
+  additionally keeps repo-only files out of the deployment.
 - **Caching/headers**: admin and API responses are `no-store`; admin tree is `private, no-store` +
   `X-Robots-Tag: noindex, nofollow`; hosting adds `nosniff`, `X-Frame-Options: DENY`,
   `Referrer-Policy`, `Permissions-Policy`.

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleAdminRequest } from './lib/admin-server.mjs';
-import { isAdminArea } from './lib/admin-auth.mjs';
+import { isAdminArea, isPrivateStaticPath } from './lib/admin-auth.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT ? Number(process.env.PORT) : 8080;
@@ -99,6 +99,10 @@ const server = http.createServer(async (req, res) => {
 
     /* API routes and the server-side admin gate run before static files. */
     if (await handleAdminRequest(req, res, url)) return;
+
+    let staticPath = url.pathname;
+    try { staticPath = decodeURIComponent(staticPath); } catch (e) { /* keep raw */ }
+    if (isPrivateStaticPath(staticPath)) { sendBranded404(res); return; }
 
     const resolved = resolveFile(url.pathname);
     if (!resolved) {

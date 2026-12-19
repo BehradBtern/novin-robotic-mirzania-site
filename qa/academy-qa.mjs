@@ -1739,10 +1739,19 @@ async function runAuthSecurityChecks() {
     const publicOk = publicPage.status === 200 && /Courses in session/i.test(publicPage.text);
     const noStore = (r) => /no-store/.test(r.headers.get('cache-control') || '');
     const headersOk = noStore(doc) && noStore(js) && noStore(sess) && noStore(statusApi);
-    const ok = docRedirect && jsBlocked && cssBlocked && bareBlocked && apiBlocked && variantsBlocked && loginAssetsOk && publicOk && headersOk;
-    add('A19', 'server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), while login assets and the public academy page stay reachable', ok,
-      JSON.stringify({ docRedirect, jsBlocked, cssBlocked, bareBlocked, apiBlocked, variantsBlocked, variantRows, loginAssetsOk, publicOk, headersOk }), [],
-      'request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200');
+    /* repo-only server sources, env files and agent config must never be served as static files */
+    const privatePaths = ['/lib/admin-auth.mjs', '/lib/admin-api.mjs', '/lib/admin-server.mjs', '/qa/academy-qa.mjs', '/qa/probes/live-auth-probe.mjs', '/.env.local', '/.admin-credentials.local.txt', '/.gitignore', '/server.js', '/middleware.js', '/package.json', '/vercel.json', '/academy/SPEC.md', '/.agents/skills/apple-design/SKILL.md', '/skills-lock.json', '/%2eenv.local', '/lib/../lib/admin-auth.mjs', '/api/auth/login.js'];
+    const privateRows = [];
+    for (const p of privatePaths) {
+      const r = await httpReq(p);
+      const leaked = /ADMIN_|pbkdf2_sha256|STORAGE_KEY|handleAdminRequest|createSessionToken/.test(r.text) || r.status === 200;
+      privateRows.push({ p, status: r.status, leaked });
+    }
+    const privateBlocked = privateRows.every((r) => r.status === 404 && !r.leaked);
+    const ok = docRedirect && jsBlocked && cssBlocked && bareBlocked && apiBlocked && variantsBlocked && loginAssetsOk && publicOk && headersOk && privateBlocked;
+    add('A19', 'server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), repo sources/env stay unserved, while login assets and the public academy page stay reachable', ok,
+      JSON.stringify({ docRedirect, jsBlocked, cssBlocked, bareBlocked, apiBlocked, variantsBlocked, variantRows, loginAssetsOk, publicOk, headersOk, privateBlocked, privateRows }), [],
+      'request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200; /lib/*, env files and QA files return 404');
   } catch (e) { add('A19', 'server-side gate', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- A20: login endpoint hardening ---------- */
@@ -1846,11 +1855,17 @@ async function runAuthSecurityChecks() {
     const authApi = await call('/api/admin/status', { headers: auth });
     const authLogin = await call('/academy/admin/login', { headers: Object.assign({ Accept: 'text/html' }, auth) });
     const bad = await call('/academy/admin/index.html', { headers: { Accept: 'text/html', Cookie: SESSION_COOKIE + '=' + tamperLast(token) } });
+    const privateHits = {};
+    for (const p of ['/lib/admin-auth.mjs', '/lib/admin-api.mjs', '/lib/admin-server.mjs', '/lib/%61dmin-auth.mjs', '/lib/../lib/admin-auth.mjs', '/.env.local', '/.admin-credentials.local.txt', '/qa/academy-qa.mjs', '/.agents/skills/apple-design/SKILL.md', '/skills-lock.json', '/academy/SPEC.md', '/server.js', '/middleware.js', '/package.json', '/vercel.json']) {
+      const r = await call(p);
+      privateHits[p] = r.status;
+    }
+    const privateBlocked = Object.values(privateHits).every((s) => s === 404);
     const matcherAll = Array.isArray(mod.config.matcher) && mod.config.matcher.includes('/(.*)');
-    const ok = matcherAll && isNext(pub) && doc.status === 302 && /\/academy\/admin\/login\?next=/.test(doc.location || '') && asset.status === 401 && api.status === 401 && isNext(loginPage) && isNext(loginJs) && encoded.status === 401 && encodedDoc.status === 302 && isNext(authDoc) && /noindex/.test(authDoc.robots || '') && isNext(authApi) && authLogin.status === 302 && authLogin.location === PROD + '/academy/admin/' && bad.status === 302;
-    add('A23', 'Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths, and passes signed-in requests with noindex headers', ok,
-      JSON.stringify({ matcherAll, pub: pub.next, doc: { status: doc.status, location: doc.location }, asset: asset.status, api: api.status, loginPage: loginPage.next, loginJs: loginJs.next, encoded: { asset: encoded.status, doc: encodedDoc.status }, authDoc: { next: authDoc.next, robots: authDoc.robots }, authApi: authApi.next, authLogin: { status: authLogin.status, location: authLogin.location }, bad: bad.status }), [],
-      'invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/');
+    const ok = matcherAll && isNext(pub) && doc.status === 302 && /\/academy\/admin\/login\?next=/.test(doc.location || '') && asset.status === 401 && api.status === 401 && isNext(loginPage) && isNext(loginJs) && encoded.status === 401 && encodedDoc.status === 302 && isNext(authDoc) && /noindex/.test(authDoc.robots || '') && isNext(authApi) && authLogin.status === 302 && authLogin.location === PROD + '/academy/admin/' && bad.status === 302 && privateBlocked;
+    add('A23', 'Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths and repo-only sources/env (404), and passes signed-in requests with noindex headers', ok,
+      JSON.stringify({ matcherAll, pub: pub.next, doc: { status: doc.status, location: doc.location }, asset: asset.status, api: api.status, loginPage: loginPage.next, loginJs: loginJs.next, encoded: { asset: encoded.status, doc: encodedDoc.status }, authDoc: { next: authDoc.next, robots: authDoc.robots }, authApi: authApi.next, authLogin: { status: authLogin.status, location: authLogin.location }, bad: bad.status, privateBlocked, privateHits }), [],
+      'invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/; /lib/*, env files, QA and agent config → 404');
   } catch (e) { add('A23', 'Vercel Routing Middleware parity', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- A24: shipped-source hygiene ---------- */
@@ -1928,7 +1943,7 @@ lines.push('# Academy preview — QA report');
 lines.push('');
 lines.push('- Verdict: **' + verdict + '** — ' + pass + ' pass, ' + fail + ' fail, ' + skip + ' skipped');
 lines.push('- Generated: ' + new Date().toISOString());
-lines.push('- Build: `academy/courses.html` linked from the main site\'s closing "See available courses" CTA; `academy/admin/index.html` local preview');
+lines.push('- Build: `academy/courses.html` linked from the main site\'s closing "See available courses" CTA; `academy/admin/index.html` server-authenticated admin (signed HttpOnly session)');
 lines.push('- Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`');
 lines.push('');
 lines.push('## Checks');

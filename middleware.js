@@ -17,6 +17,7 @@ import {
   isAdminArea,
   isLoginAssetPath,
   isLoginDocumentPath,
+  isPrivateRepoPath,
   loginRedirectPath
 } from './lib/admin-auth.mjs';
 
@@ -53,6 +54,17 @@ function decodedPathname(url) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const pathname = decodedPathname(url);
+  /* Never serve repo-only server sources, env files, QA tooling or agent config. */
+  if (isPrivateRepoPath(pathname)) {
+    return new Response('Not Found\n', {
+      status: 404,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
+  }
   const adminApi = isAdminApi(pathname);
   const adminArea = isAdminArea(pathname);
   const loginAsset = isLoginAssetPath(pathname);

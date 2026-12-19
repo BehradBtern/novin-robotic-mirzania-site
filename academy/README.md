@@ -122,6 +122,11 @@ no plaintext credential or secret is in git.
   (`Max-Age=0`), then returns to `/academy/admin/login`.
 - **Path hardening** — paths are percent-decoded and canonicalised (backslashes, `//`, `.`/`..`
   segments, case) before access checks, so encoded or dot-segment variants cannot bypass the gate.
+- **Repo-only files stay private** — server sources (`lib/`, `middleware.js`, `server.js`,
+  `package.json`, `vercel.json`), dotfiles such as `.env.local` and
+  `.admin-credentials.local.txt`, QA/tooling and agent config are never served as static assets.
+  Vercel Routing Middleware answers `404` for them, and the local and QA servers block them before
+  file lookup; `.vercelignore` also keeps repo-only files out of the deployment.
 - **Rate limiting** — failed sign-ins are counted for 15 minutes: 5 failures lock that client IP +
   username and 30 failures lock the IP, returning `429` with `Retry-After` even for a correct
   password until the window clears. QA resets this in-process limiter between tests via
