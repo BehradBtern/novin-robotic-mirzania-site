@@ -3,6 +3,9 @@ tools/
 *.cdr
 server.js
 README.md
+academy/SPEC.md
+.agents/
+skills-lock.json
 .env.local
 .env.*.local
 .admin-credentials.local.txt
