@@ -3,7 +3,7 @@
   "pass": 56,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-19T05:24:00.261Z",
+  "generatedAt": "2026-12-19T05:33:01.050Z",
   "results": [
     {
       "area": "E1",
@@ -221,7 +221,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797661399.219308},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:23:19.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:23:19.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797661941.742832},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:32:21.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-19T06:32:21.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -281,7 +281,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-19T05:23:28.748Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-19T05:32:31.007Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -403,11 +403,11 @@
     },
     {
       "area": "A19",
-      "criterion": "server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), while login assets and the public academy page stay reachable",
+      "criterion": "server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), repo sources/env stay unserved, while login assets and the public academy page stay reachable",
       "status": "PASS",
-      "detail": "{\"docRedirect\":true,\"jsBlocked\":true,\"cssBlocked\":true,\"bareBlocked\":true,\"apiBlocked\":true,\"variantsBlocked\":true,\"variantRows\":[{\"v\":\"/academy//admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2F%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/../admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy%5cadmin%5cindex.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%5Cadmin%5Cindex.html\",\"leaked\":false},{\"v\":\"/ACADEMY/ADMIN/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2FACADEMY%2FADMIN%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/%61dmin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/%2e%2e/admin/admin.js\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Fadmin.js\",\"leaked\":false}],\"loginAssetsOk\":true,\"publicOk\":true,\"headersOk\":true}",
+      "detail": "{\"docRedirect\":true,\"jsBlocked\":true,\"cssBlocked\":true,\"bareBlocked\":true,\"apiBlocked\":true,\"variantsBlocked\":true,\"variantRows\":[{\"v\":\"/academy//admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2F%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/../admin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy%5cadmin%5cindex.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%5Cadmin%5Cindex.html\",\"leaked\":false},{\"v\":\"/ACADEMY/ADMIN/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2FACADEMY%2FADMIN%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/%61dmin/index.html\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\",\"leaked\":false},{\"v\":\"/academy/admin/%2e%2e/admin/admin.js\",\"status\":302,\"location\":\"/academy/admin/login?next=%2Facademy%2Fadmin%2Fadmin.js\",\"leaked\":false}],\"loginAssetsOk\":true,\"publicOk\":true,\"headersOk\":true,\"privateBlocked\":true,\"privateRows\":[{\"p\":\"/lib/admin-auth.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/lib/admin-api.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/lib/admin-server.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/qa/academy-qa.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/qa/probes/live-auth-probe.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/.env.local\",\"status\":404,\"leaked\":false},{\"p\":\"/.admin-credentials.local.txt\",\"status\":404,\"leaked\":false},{\"p\":\"/.gitignore\",\"status\":404,\"leaked\":false},{\"p\":\"/server.js\",\"status\":404,\"leaked\":false},{\"p\":\"/middleware.js\",\"status\":404,\"leaked\":false},{\"p\":\"/package.json\",\"status\":404,\"leaked\":false},{\"p\":\"/vercel.json\",\"status\":404,\"leaked\":false},{\"p\":\"/academy/SPEC.md\",\"status\":404,\"leaked\":false},{\"p\":\"/.agents/skills/apple-design/SKILL.md\",\"status\":404,\"leaked\":false},{\"p\":\"/skills-lock.json\",\"status\":404,\"leaked\":false},{\"p\":\"/%2eenv.local\",\"status\":404,\"leaked\":false},{\"p\":\"/lib/../lib/admin-auth.mjs\",\"status\":404,\"leaked\":false},{\"p\":\"/a",
       "evidence": [],
-      "repro": "request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200"
+      "repro": "request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200; /lib/*, env files and QA files return 404"
     },
     {
       "area": "A20",
@@ -435,11 +435,11 @@
     },
     {
       "area": "A23",
-      "criterion": "Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths, and passes signed-in requests with noindex headers",
+      "criterion": "Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths and repo-only sources/env (404), and passes signed-in requests with noindex headers",
       "status": "PASS",
-      "detail": "{\"matcherAll\":true,\"pub\":\"1\",\"doc\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\"},\"asset\":401,\"api\":401,\"loginPage\":\"1\",\"loginJs\":\"1\",\"encoded\":{\"asset\":401,\"doc\":302},\"authDoc\":{\"next\":\"1\",\"robots\":\"noindex, nofollow\"},\"authApi\":\"1\",\"authLogin\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/\"},\"bad\":302}",
+      "detail": "{\"matcherAll\":true,\"pub\":\"1\",\"doc\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html\"},\"asset\":401,\"api\":401,\"loginPage\":\"1\",\"loginJs\":\"1\",\"encoded\":{\"asset\":401,\"doc\":302},\"authDoc\":{\"next\":\"1\",\"robots\":\"noindex, nofollow\"},\"authApi\":\"1\",\"authLogin\":{\"status\":302,\"location\":\"https://novin-robotic-mirzania-site.vercel.app/academy/admin/\"},\"bad\":302,\"privateBlocked\":true,\"privateHits\":{\"/lib/admin-auth.mjs\":404,\"/lib/admin-api.mjs\":404,\"/lib/admin-server.mjs\":404,\"/lib/%61dmin-auth.mjs\":404,\"/lib/../lib/admin-auth.mjs\":404,\"/.env.local\":404,\"/.admin-credentials.local.txt\":404,\"/qa/academy-qa.mjs\":404,\"/.agents/skills/apple-design/SKILL.md\":404,\"/skills-lock.json\":404,\"/academy/SPEC.md\":404,\"/server.js\":404,\"/middleware.js\":404,\"/package.json\":404,\"/vercel.json\":404}}",
       "evidence": [],
-      "repro": "invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/"
+      "repro": "invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/; /lib/*, env files, QA and agent config → 404"
     },
     {
       "area": "A24",
