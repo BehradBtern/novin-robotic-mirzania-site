@@ -6,7 +6,13 @@ tools/.tmp/
 Thumbs.db
 
 .env.local
+.env.*.local
+.admin-credentials.local.txt
 
 # generated QA output and ad-hoc probes stay on disk, out of the repository
 /qa/evidence/
 /qa/probes/
+
+# local Vercel build output (project.json + README.txt are tracked)
+/.vercel/output/
+/.vercel/node/

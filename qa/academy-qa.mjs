@@ -16,7 +16,9 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import puppeteer from 'puppeteer-core';
-import { serve, ROOT, CHROME, TMP, mkdirp } from './lib.mjs';
+import { serve, ROOT, CHROME, TMP, mkdirp, ensureAdminTestEnv } from './lib.mjs';
+import { resetRateLimits } from '../lib/admin-api.mjs';
+import { createSessionToken } from '../lib/admin-auth.mjs';
 
 const PORT = Number(process.env.ACADEMY_QA_PORT || 8140);
 const BASE = 'http://localhost:' + PORT;
@@ -63,6 +65,7 @@ function contrast(a, b) {
 
 /* ============================== server =============================== */
 let server = null, browser = null;
+let adminCreds = null; // ephemeral QA sign-in, generated in memory by qa/lib.mjs
 const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
 const seedCourses = seed.courses;
 const running = seedCourses.filter((c) => c.published === true && c.status === 'running');
@@ -864,9 +867,11 @@ async function runPublicStates() {
 
 /* ============================ admin panel ============================ */
 const ADMIN_SEL = {
-  gateInput: ['#passcode', 'input[name=passcode]', 'input[type=password]'],
-  gateSubmit: ['.gate__submit', '#gate button[type=submit]', '#gate-form button[type=submit]']
+  user: ['#username', 'input[name=username]', 'input[autocomplete=username]'],
+  pass: ['#password', 'input[name=password]', 'input[autocomplete=current-password]'],
+  submit: ['#login-submit', '#gate-form button[type=submit]', '.gate__submit']
 };
+const SESSION_COOKIE = 'nrm_admin_session';
 
 async function adminStore(page) {
   return page.evaluate((k) => {
@@ -900,15 +905,27 @@ async function adminVisible(page) {
   });
 }
 
-async function enterAdmin(page, code = '1405') {
-  const input = await anyHandle(page, ADMIN_SEL.gateInput);
-  if (!input) return false;
-  await setField(page, input, code);
-  const submit = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin|enter|unlock|sign in/i);
-  if (submit) await submit.click(); else await input.press('Enter');
+function atLogin(page) {
+  const p = new URL(page.url()).pathname;
+  return p === '/academy/admin/login' || p === '/academy/admin/login.html';
+}
+
+async function enterAdmin(page, username = adminCreds.username, password = adminCreds.password) {
+  if (await adminVisible(page).catch(() => false)) return true;
+  if (!atLogin(page)) {
+    await page.goto(BASE + '/academy/admin/login', { waitUntil: 'networkidle0', timeout: 30000 }).catch(() => {});
+    await delay(200);
+  }
+  const userInput = await anyHandle(page, ADMIN_SEL.user);
+  const passInput = await anyHandle(page, ADMIN_SEL.pass);
+  if (!userInput || !passInput) return false;
+  await setField(page, userInput, username);
+  await setField(page, passInput, password);
+  const submit = await anyHandle(page, ADMIN_SEL.submit) || await textControl(page, /^sign in$/i);
+  if (submit) await submit.click(); else await passInput.press('Enter');
   const t0 = Date.now();
-  while (Date.now() - t0 < 6000) {
-    if (await adminVisible(page)) { await delay(300); return true; }
+  while (Date.now() - t0 < 8000) {
+    if (!atLogin(page) && await adminVisible(page).catch(() => false)) { await delay(350); return true; }
     await delay(120);
   }
   return false;
@@ -917,9 +934,7 @@ async function enterAdmin(page, code = '1405') {
 async function openAdmin(browser, { w = 1440, h = 900, clear = false } = {}) {
   const page = await newPage({ w, h, url: ADMIN_URL, hookDownloads: true });
   if (clear) {
-    await page.evaluate((k) => { localStorage.removeItem(k); sessionStorage.clear(); }, STORE_KEY);
-    await page.reload({ waitUntil: 'networkidle0' });
-    await delay(400);
+    await page.evaluate((k) => { localStorage.removeItem(k); sessionStorage.clear(); }, STORE_KEY).catch(() => {});
   }
   return page;
 }
@@ -927,67 +942,149 @@ async function openAdmin(browser, { w = 1440, h = 900, clear = false } = {}) {
 async function runAdminChecks() {
   let page = null;
   try {
-    /* ---------- A1/A2: gate ---------- */
+    resetRateLimits();
+    let expectedAuthConsoleErrors = 0;
+
+    /* ---------- A1: the admin document is only served to a signed-in session ---------- */
     page = await openAdmin(browser, { clear: true });
-    const gateText = await bodyText(page);
-    const input = await anyHandle(page, ADMIN_SEL.gateInput);
-    const gateCta = await page.evaluate(() => {
+    const firstUrl = new URL(page.url());
+    const gateText = (await bodyText(page)).replace(/\s+/g, ' ');
+    const loginUser = await anyHandle(page, ADMIN_SEL.user);
+    const loginPass = await anyHandle(page, ADMIN_SEL.pass);
+    const labelsOk = await page.evaluate(() => {
+      const u = document.getElementById('username'), p = document.getElementById('password');
+      const hasLabel = (el) => !!el && [...document.querySelectorAll('label')].some((l) => l.htmlFor === el.id && l.textContent.trim().length > 2);
+      return hasLabel(u) && hasLabel(p);
+    });
+    const loginCta = await page.evaluate(() => {
       const a = document.querySelector('#gate .gate__foot a');
       return a ? { text: a.innerText.replace(/[\s\u2192]+$/u, '').trim(), href: a.getAttribute('href') } : null;
     });
-    const demoLabel = /demo|preview/i.test(gateText) && /not real security|no real security|preview only|not secure|demo access code/i.test(gateText);
-    add('A1', 'passcode gate is present and plainly labelled as a demo preview, not real security', !!input && demoLabel,
-      JSON.stringify({ hasInput: !!input, text: gateText.replace(/\s+/g, ' ').slice(0, 320) }), [],
-      'open /academy/admin/index.html with storage cleared');
+    const noClientGate = !/access code|passcode|1405|demo preview|not real security|demo access code/i.test(gateText);
+    const firstNext = firstUrl.searchParams.get('next');
+    const redirectOk = firstUrl.pathname === '/academy/admin/login' &&
+      (firstNext === '/academy/admin/index.html' || firstNext === '/academy/admin/');
+    const appHidden = !(await adminVisible(page));
+    const a1Ok = redirectOk && !!loginUser && !!loginPass && labelsOk && noClientGate && appHidden && gateText.trim().length > 40;
+    await shot(page, 'admin-login-1440x900.png');
+    add('A1', 'unauthenticated navigation to the admin is redirected to the server-backed sign-in page (no client passcode gate or demo code)', a1Ok,
+      JSON.stringify({ url: page.url(), hasUser: !!loginUser, hasPass: !!loginPass, labelsOk, noClientGate, appHidden, text: gateText.slice(0, 320) }),
+      ['qa/evidence/academy/admin-login-1440x900.png'],
+      'open /academy/admin/index.html without a session; the server answers 302 to /academy/admin/login?next=… and only the sign-in form is shown');
 
-    if (input) {
-      await setField(page, input, '9999');
-      let submit = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin/i);
-      if (submit) await submit.click(); else await input.press('Enter');
-      await delay(700);
-      const after = await bodyText(page);
-      const stillGated = !(await adminVisible(page)) && /access code|passcode/i.test(after);
-      const errShown = /isn.t right|incorrect|wrong|invalid|try again/i.test(after);
-      add('A1b', 'wrong passcode is rejected with a message and does not enter', stillGated && errShown,
-        JSON.stringify({ stillGated, errShown, text: after.replace(/\s+/g, ' ').slice(0, 240) }), [],
-        'type 9999 and submit; the gate stays with an error');
-      const inp2 = await anyHandle(page, ADMIN_SEL.gateInput);
-      if (inp2) {
-        await setField(page, inp2, '1405');
-        let sub2 = await anyHandle(page, ADMIN_SEL.gateSubmit) || await textControl(page, /enter admin/i);
-        if (sub2) await sub2.click(); else await inp2.press('Enter');
+    /* ---------- A1b: wrong credentials ---------- */
+    let a1bOk = false, a1bDetail = {};
+    if (loginUser && loginPass) {
+      await setField(page, loginUser, adminCreds.username);
+      await setField(page, loginPass, 'definitely-wrong-password');
+      const submit = await anyHandle(page, ADMIN_SEL.submit) || await textControl(page, /^sign in$/i);
+      if (submit) await submit.click(); else await loginPass.press('Enter');
+      await waitText(page, /incorrect username or password|too many sign-in attempts/i, 6000);
+      await delay(300);
+      const err1 = await page.evaluate(() => { const e = document.getElementById('login-error'); return e && !e.hidden ? e.textContent.trim() : ''; });
+      const stillLogin1 = atLogin(page);
+      const appHidden1 = !(await adminVisible(page));
+      await shot(page, 'admin-login-error-1440x900.png');
+
+      const u2 = await anyHandle(page, ADMIN_SEL.user);
+      const p2 = await anyHandle(page, ADMIN_SEL.pass);
+      let err2 = '';
+      if (u2 && p2) {
+        await setField(page, u2, 'nobody-' + Date.now());
+        await setField(page, p2, adminCreds.password + '-wrong');
+        const submit2 = await anyHandle(page, ADMIN_SEL.submit) || await textControl(page, /^sign in$/i);
+        if (submit2) await submit2.click(); else await p2.press('Enter');
+        await waitText(page, /incorrect username or password|too many sign-in attempts/i, 6000);
+        await delay(300);
+        err2 = await page.evaluate(() => { const e = document.getElementById('login-error'); return e && !e.hidden ? e.textContent.trim() : ''; });
       }
+      const stillLogin2 = atLogin(page);
+      const noSessionCookie = !(await page.cookies()).some((c) => c.name === SESSION_COOKIE);
+      const sameGeneric = /^incorrect username or password\.?$/i.test(err1) && /^incorrect username or password\.?$/i.test(err2);
+      a1bOk = stillLogin1 && appHidden1 && stillLogin2 && noSessionCookie && sameGeneric;
+      a1bDetail = { err1, err2, stillLogin1, appHidden1, stillLogin2, noSessionCookie };
+      /* Chromium logs each intentional 401 fetch from the wrong-credential test;
+         remember how many are expected so A16 only fails on new console errors. */
+      expectedAuthConsoleErrors = page.qa.errors.length;
     }
-    let entered = false;
-    { const t0 = Date.now(); while (Date.now() - t0 < 6000) { if (await adminVisible(page)) { entered = true; break; } await delay(120); } }
-    add('A2', 'passcode 1405 enters the admin panel', entered,
-      JSON.stringify({ text: (await bodyText(page)).replace(/\s+/g, ' ').slice(0, 300) }), ['qa/evidence/academy/admin-1440x900.png'],
-      'enter 1405 on the gate');
+    add('A1b', 'wrong password and unknown username get the same generic error, set no session cookie and never reveal the panel', a1bOk,
+      JSON.stringify(a1bDetail), ['qa/evidence/academy/admin-login-error-1440x900.png'],
+      'submit a wrong password, then an unknown username; both stay on /academy/admin/login with "Incorrect username or password." and no session cookie');
+
+    /* ---------- A2: valid credentials ---------- */
+    const entered = await enterAdmin(page, adminCreds.username, adminCreds.password);
+    let cookie = null, clientHidden = null, apiDetail = null;
+    if (entered) {
+      cookie = (await page.cookies()).find((c) => c.name === SESSION_COOKIE) || null;
+      clientHidden = await page.evaluate(() => ({
+        docCookie: document.cookie,
+        lsKeys: Object.keys(localStorage),
+        lsValues: Object.values(localStorage),
+        ssKeys: Object.keys(sessionStorage),
+        ssValues: Object.values(sessionStorage)
+      }));
+      apiDetail = await page.evaluate(async () => {
+        const s = await fetch('/api/auth/session', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const sj = await s.json().catch(() => null);
+        const a = await fetch('/api/admin/status', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const aj = await a.json().catch(() => null);
+        return { sStatus: s.status, sj, aStatus: a.status, aj };
+      });
+    }
+    const cookieOk = !!cookie && cookie.httpOnly === true && cookie.sameSite === 'Strict' && cookie.path === '/' &&
+      cookie.secure === false && cookie.session === false && cookie.expires * 1000 > Date.now() + 60000;
+    const clientClean = !!clientHidden && !/nrm_admin_session/.test(clientHidden.docCookie) &&
+      !/unlocked|admin_session|password|token/i.test(clientHidden.ssKeys.concat(clientHidden.ssValues, clientHidden.lsKeys).join(' '));
+    const apiOk = !!apiDetail && apiDetail.sStatus === 200 && !!apiDetail.sj && apiDetail.sj.authenticated === true &&
+      apiDetail.sj.user === adminCreds.username && apiDetail.aStatus === 200 && !!apiDetail.aj && apiDetail.aj.ok === true && apiDetail.aj.scope === 'academy-admin';
+    const a2Ok = entered && cookieOk && clientClean && apiOk;
+    add('A2', 'valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status', a2Ok,
+      JSON.stringify({ entered, cookie: cookie ? { httpOnly: cookie.httpOnly, sameSite: cookie.sameSite, secure: cookie.secure, path: cookie.path, session: cookie.session, expires: cookie.expires } : null, clientClean, apiDetail }),
+      ['qa/evidence/academy/admin-1440x900.png'],
+      'sign in with the configured QA credentials; /api/auth/session and /api/admin/status answer 200, document.cookie cannot read the session and no unlock flag is stored');
     await delay(500);
     await shot(page, 'admin-1440x900.png');
     await shot(page, 'admin-1440x900-full.png', true);
 
-    /* the admin gate and footer both replace the old studio credit with the link */
+    /* the sign-in footer and the admin footer both replace the old studio credit with the link */
     const adminCta = await page.evaluate(() => {
       const a = document.querySelector('#app .foot__courses, .foot .foot__courses');
       const txt = document.body.innerText.replace(/\s+/g, ' ');
       return a ? {
-        text: a.innerText.replace(/\s+/g, ' ').trim(), href: a.getAttribute('href'),
+        text: a.innerText.replace(/[\s\u2192]+$/u, '').trim(), href: a.getAttribute('href'),
         legacyCredit: /built and designed|BTeMT/i.test(txt) || !!document.querySelector('.credit, .credit-word, .builtby__mark')
       } : null;
     });
-    const ctaOk = !!gateCta && gateCta.text === 'See available courses' && gateCta.href === '/academy/courses.html' &&
+    const ctaOk = !!loginCta && loginCta.text === 'See available courses' && loginCta.href === '/academy/courses.html' &&
       !!adminCta && adminCta.text === 'See available courses' && adminCta.href === '/academy/courses.html' && !adminCta.legacyCredit;
-    add('A1c', 'admin gate and footer replace the studio credit with the "See available courses" link to /academy/courses.html', ctaOk,
-      JSON.stringify({ gateCta, adminCta }), ['qa/evidence/academy/admin-1440x900.png'],
-      'gate shows the link under the demo hint; the admin footer shows it; no studio credit text or markup remains');
+    add('A1c', 'sign-in page and admin footer replace the studio credit with the "See available courses" link to /academy/courses.html', ctaOk,
+      JSON.stringify({ loginCta, adminCta }), ['qa/evidence/academy/admin-1440x900.png'],
+      'the sign-in page shows the link under the session note; the admin footer shows it; no studio credit text or markup remains');
 
-    /* refresh keeps the session */
-    await page.reload({ waitUntil: 'networkidle0' });
-    await delay(600);
-    const sessionKept = await adminVisible(page);
-    add('A2b', 'session survives a refresh (sessionStorage)', sessionKept, JSON.stringify({ sessionKept }), [],
-      'reload after entering; the panel stays open');
+    /* refresh and a new tab keep the session; a fresh browser context gets the login page */
+    let sessionKept = false, secondTab = false, isolatedRedirect = false, sessionStatus = 0;
+    if (entered) {
+      await page.reload({ waitUntil: 'networkidle0' });
+      await delay(700);
+      sessionKept = !atLogin(page) && await adminVisible(page);
+      sessionStatus = await page.evaluate(async () => (await fetch('/api/auth/session', { cache: 'no-store' })).status);
+      const page2 = await browser.newPage();
+      try {
+        await page2.goto(ADMIN_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+        await delay(500);
+        secondTab = !atLogin(page2) && await adminVisible(page2);
+      } finally { await page2.close().catch(() => {}); }
+      const ctx = await browser.createBrowserContext();
+      const page3 = await ctx.newPage();
+      try {
+        await page3.goto(ADMIN_URL, { waitUntil: 'networkidle0', timeout: 30000 });
+        await delay(350);
+        isolatedRedirect = atLogin(page3) && !(await adminVisible(page3)) && !!(await page3.$('#username'));
+      } finally { await page3.close().catch(() => {}); await ctx.close().catch(() => {}); }
+    }
+    add('A2b', 'the signed session survives a reload and new tabs (shared HttpOnly cookie); a browser context without it still lands on sign-in', sessionKept && sessionStatus === 200 && secondTab && isolatedRedirect,
+      JSON.stringify({ sessionKept, sessionStatus, secondTab, isolatedRedirect }), [],
+      'reload the panel and open a second tab in the same browser → still signed in; open a separate browser context → redirected to /academy/admin/login');
 
     /* ---------- A4: overview tiles + data-state chip ---------- */
     const tiles = await tileMap(page);
@@ -1382,34 +1479,46 @@ async function runAdminChecks() {
       JSON.stringify(dirtyDetail), [], 'New course → type a title → Escape → confirm asks "Discard…" → Cancel keeps the editor → Escape → confirm → the dialog closes and focus is on #btn-new');
 
     /* ---------- A16: console + overflow at 390 and 1440 ---------- */
-    const adminErr = { errors: page.qa.errors.slice(), pageerrors: page.qa.pageerrors.slice(), failed: page.qa.failed.slice(), external: page.qa.requests.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) };
+    const expected401 = page.qa.errors.slice(0, expectedAuthConsoleErrors);
+    const activeErrors = page.qa.errors.slice(expectedAuthConsoleErrors);
+    const adminErr = { errors: activeErrors, expectedAuth401s: expected401.length, expectedOnly401: expected401.every((m) => /status of 401 \(Unauthorized\)/.test(m)), pageerrors: page.qa.pageerrors.slice(), failed: page.qa.failed.slice(), external: page.qa.requests.filter((u) => !u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) };
     const of1440 = await overflow(page);
     const phone = await newPage({ w: 390, h: 844, url: ADMIN_URL });
-    const phoneEntered = await enterAdmin(phone, '1405');
+    let phoneEntered = await adminVisible(phone).catch(() => false);
+    if (!phoneEntered) phoneEntered = await enterAdmin(phone, adminCreds.username, adminCreds.password);
     await delay(400);
+    const phoneOnAdmin = !atLogin(phone) && await adminVisible(phone);
     const of390 = await overflow(phone);
     await shot(phone, 'admin-390x844.png');
     await shot(phone, 'admin-390x844-full.png', true);
     const phoneErr = { errors: phone.qa.errors.slice(), pageerrors: phone.qa.pageerrors.slice(), failed: phone.qa.failed.slice() };
-    const ok = !adminErr.errors.length && !adminErr.pageerrors.length && !adminErr.failed.length && !adminErr.external.length &&
-      !phoneErr.errors.length && !phoneErr.pageerrors.length && !phoneErr.failed.length && of1440 <= 1 && of390 <= 1 && phoneEntered;
-    add('A16', 'admin: no console/network errors and no horizontal overflow at 390 and 1440', ok,
-      JSON.stringify({ adminErr, of1440, of390, phoneEntered, phoneErr }), ['qa/evidence/academy/admin-390x844.png'],
+    const ok = !adminErr.errors.length && adminErr.expectedOnly401 && !adminErr.pageerrors.length && !adminErr.failed.length && !adminErr.external.length &&
+      !phoneErr.errors.length && !phoneErr.pageerrors.length && !phoneErr.failed.length && of1440 <= 1 && of390 <= 1 && phoneEntered && phoneOnAdmin;
+    add('A16', 'admin: no console/network errors (beyond the two deliberate 401s from the wrong-credential test) and no horizontal overflow at 390 and 1440', ok,
+      JSON.stringify({ adminErr, of1440, of390, phoneEntered, phoneOnAdmin, phoneErr }), ['qa/evidence/academy/admin-390x844.png'],
       'load and use the panel at both widths; scrollWidth overflow must be 0');
     await phone.close();
 
     /* ---------- A3: sign out ---------- */
-    const signOut = (await visibleHandle(page, '#btn-signout')) || (await textControl(page, /sign out|log out|lock/i, { root: 'body' }));
-    let signOutOk = false;
+    const signOut = (await visibleHandle(page, '#btn-signout')) || (await textControl(page, /sign out|log out/i, { root: 'body' }));
+    let signOutOk = false, signOutDetail = { found: !!signOut };
     if (signOut) {
       await signOut.click();
-      await delay(600);
-      const t = await bodyText(page);
-      const appHidden = !(await adminVisible(page));
-      signOutOk = appHidden && /access code|passcode/i.test(t);
+      const t0 = Date.now();
+      while (Date.now() - t0 < 6000 && !atLogin(page)) await delay(120);
+      await delay(500);
+      const backAtLogin = atLogin(page) && !!(await anyHandle(page, ADMIN_SEL.user));
+      const appGone = !(await adminVisible(page));
+      const cookieGone = !(await page.cookies()).some((c) => c.name === SESSION_COOKIE);
+      const sessionAfter = await page.evaluate(async () => (await fetch('/api/auth/session', { cache: 'no-store' })).status);
+      await page.goto(ADMIN_URL, { waitUntil: 'networkidle0' });
+      await delay(350);
+      const lockedAgain = atLogin(page) && !(await adminVisible(page)) && !!(await anyHandle(page, ADMIN_SEL.user));
+      signOutOk = backAtLogin && appGone && cookieGone && sessionAfter === 401 && lockedAgain;
+      signOutDetail = Object.assign(signOutDetail, { backAtLogin, appGone, cookieGone, sessionAfter, lockedAgain, text: (await bodyText(page)).replace(/\s+/g, ' ').slice(0, 160) });
     }
-    add('A3', 'sign out returns to the passcode gate', signOutOk, JSON.stringify({ found: !!signOut, signOutOk }), [],
-      'click Sign out; the gate is shown again and the app is hidden');
+    add('A3', 'Sign out clears the session cookie, returns to sign-in and the admin refuses the next visit', signOutOk, JSON.stringify(signOutDetail), [],
+      'click Sign out; the browser lands on /academy/admin/login without the cookie, /api/auth/session answers 401, and revisiting /academy/admin/index.html redirects to sign-in again');
   } catch (e) {
     add('A0', 'admin panel run', false, 'exception: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n'), [], '');
   } finally {
@@ -1433,7 +1542,7 @@ async function runAdminCapacityCheck() {
     await page.evaluate((k, v) => { localStorage.setItem(k, v); }, STORE_KEY, JSON.stringify(big));
     await page.reload({ waitUntil: 'networkidle0' });
     await delay(500);
-    const entered = await enterAdmin(page, '1405');
+    const entered = await enterAdmin(page, adminCreds.username, adminCreds.password);
     await delay(700);
     const startCount = await page.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k)).courses.length; } catch (e) { return -1; } }, STORE_KEY);
     const shown = await bodyText(page);
@@ -1524,7 +1633,7 @@ async function runContrast() {
   for (const [name, url] of pages) {
     try {
       const page = await newPage({ w: 1440, h: 900, url });
-      if (name === 'admin') await enterAdmin(page, '1405');
+      if (name === 'admin') await enterAdmin(page, adminCreds.username, adminCreds.password);
       await delay(300);
       const samples = await page.evaluate(() => {
         const parse = (c) => {
@@ -1587,6 +1696,188 @@ async function runContrast() {
   }
 }
 
+/* ============================ auth security ============================ */
+async function httpReq(pathname, { method = 'GET', headers = {}, body, redirect = 'manual' } = {}) {
+  const res = await fetch(BASE + pathname, { method, headers, body, redirect });
+  const text = await res.text();
+  return { status: res.status, headers: res.headers, text, setCookie: res.headers.get('set-cookie') || '' };
+}
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const tamperLast = (token) => token.slice(0, -1) + (token.slice(-1) === 'Z' ? 'Y' : 'Z');
+
+async function runAuthSecurityChecks() {
+  resetRateLimits();
+
+  /* ---------- A19: server-side gate over HTTP ---------- */
+  try {
+    const doc = await httpReq('/academy/admin/index.html', { headers: { Accept: 'text/html' } });
+    const loc = doc.headers.get('location') || '';
+    const docRedirect = doc.status === 302 && loc === '/academy/admin/login?next=%2Facademy%2Fadmin%2Findex.html' && !/id="app"/.test(doc.text);
+    const js = await httpReq('/academy/admin/admin.js');
+    const css = await httpReq('/academy/admin/admin.css');
+    const jsBlocked = js.status === 401 && !/STORAGE_KEY/.test(js.text);
+    const cssBlocked = css.status === 401 && !/\.topbar/.test(css.text);
+    const bare = await httpReq('/academy/admin/index.html');
+    const bareBlocked = bare.status === 401 && !/id="app"/.test(bare.text);
+    const sess = await httpReq('/api/auth/session');
+    const statusApi = await httpReq('/api/admin/status');
+    const unknownApi = await httpReq('/api/admin/not-a-real-route');
+    const apiBlocked = sess.status === 401 && /"authenticated":false/.test(sess.text) && statusApi.status === 401 && unknownApi.status === 401 && !!statusApi.headers.get('www-authenticate');
+    const variants = ['/academy//admin/index.html', '/academy/admin/../admin/index.html', '/academy%5cadmin%5cindex.html', '/ACADEMY/ADMIN/index.html', '/academy/%61dmin/index.html', '/academy/admin/%2e%2e/admin/admin.js'];
+    const variantRows = [];
+    for (const v of variants) {
+      const r = await httpReq(v, { headers: { Accept: 'text/html' } });
+      const leaked = /id="app"|STORAGE_KEY|nrm\.academy\.courses\.v1/.test(r.text);
+      variantRows.push({ v, status: r.status, location: r.headers.get('location'), leaked });
+    }
+    const variantsBlocked = variantRows.every((r) => (r.status === 302 || r.status === 401) && !r.leaked);
+    const loginPage = await httpReq('/academy/admin/login', { headers: { Accept: 'text/html' } });
+    const loginJs = await httpReq('/academy/admin/login.js');
+    const loginAssetsOk = loginPage.status === 200 && /id="username"/.test(loginPage.text) && !/id="app"/.test(loginPage.text) && loginJs.status === 200;
+    const publicPage = await httpReq('/academy/courses.html');
+    const publicOk = publicPage.status === 200 && /Courses in session/i.test(publicPage.text);
+    const noStore = (r) => /no-store/.test(r.headers.get('cache-control') || '');
+    const headersOk = noStore(doc) && noStore(js) && noStore(sess) && noStore(statusApi);
+    const ok = docRedirect && jsBlocked && cssBlocked && bareBlocked && apiBlocked && variantsBlocked && loginAssetsOk && publicOk && headersOk;
+    add('A19', 'server gate: unauthenticated admin documents redirect to sign-in, admin assets and /api/admin/* return 401 (including encoded, backslash, duplicate-slash and dot-segment variants), while login assets and the public academy page stay reachable', ok,
+      JSON.stringify({ docRedirect, jsBlocked, cssBlocked, bareBlocked, apiBlocked, variantsBlocked, variantRows, loginAssetsOk, publicOk, headersOk }), [],
+      'request /academy/admin/index.html, admin.js, admin.css, /api/admin/status and path variants with no cookie; expect 302/401 and no admin markup or script; /academy/admin/login and /academy/courses.html still answer 200');
+  } catch (e) { add('A19', 'server-side gate', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- A20: login endpoint hardening ---------- */
+  try {
+    resetRateLimits();
+    const wrongPass = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: 'wrong-password' }) });
+    const wrongUser = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: 'no-such-admin', password: 'wrong-password' }) });
+    const generic = wrongPass.status === 401 && wrongUser.status === 401 && wrongPass.text === wrongUser.text && /invalid_credentials/.test(wrongPass.text) && !wrongPass.setCookie && !wrongUser.setCookie;
+    const cross = await httpReq('/api/auth/login', { method: 'POST', headers: Object.assign({ Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' }, JSON_HEADERS), body: JSON.stringify({ username: adminCreds.username, password: adminCreds.password }) });
+    const crossLogout = await httpReq('/api/auth/logout', { method: 'POST', headers: Object.assign({ Origin: 'https://evil.example', 'Sec-Fetch-Site': 'cross-site' }, JSON_HEADERS), body: '{}' });
+    const csrfOk = cross.status === 403 && crossLogout.status === 403 && !cross.setCookie;
+    const plain = await httpReq('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ username: adminCreds.username, password: adminCreds.password }) });
+    const getLogin = await httpReq('/api/auth/login');
+    const malformed = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: '{not json' });
+    const oversized = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: 'x'.repeat(5000) }) });
+    const methodOk = plain.status === 415 && getLogin.status === 405 && /POST/.test(getLogin.headers.get('allow') || '') && malformed.status === 400 && oversized.status === 413;
+    const noStore = /no-store/.test(wrongPass.headers.get('cache-control') || '') && /no-store/.test(cross.headers.get('cache-control') || '') && /nosniff/.test(wrongPass.headers.get('x-content-type-options') || '');
+    const noLeak = !wrongPass.text.includes(adminCreds.password) && !cross.text.includes(adminCreds.password) && !/pbkdf2|ADMIN_PASSWORD_HASH|ADMIN_SESSION_SECRET/.test(wrongPass.text + cross.text + oversized.text);
+    resetRateLimits();
+    add('A20', 'login endpoint hardening: generic 401s with no cookie, cross-site Origin rejected (403) on login and logout, JSON-only POST (415/405), bounded body (400/413), no-store + nosniff headers, nothing leaked', generic && csrfOk && methodOk && noStore && noLeak,
+      JSON.stringify({ generic, wrongPass: { status: wrongPass.status, text: wrongPass.text }, csrfOk, cross: cross.status, crossLogout: crossLogout.status, methodOk, statuses: { plain: plain.status, get: getLogin.status, malformed: malformed.status, oversized: oversized.status }, noStore, noLeak }), [],
+      'post wrong credentials, a cross-origin login, text/plain, GET, malformed JSON and a 5 KB body; expect 401 (same body both ways, no Set-Cookie), 403, 415, 405, 400 and 413');
+  } catch (e) { add('A20', 'login endpoint hardening', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- A21: lockout ---------- */
+  try {
+    resetRateLimits();
+    const wrong = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: 'wrong-' + i }) });
+      wrong.push(r.status);
+    }
+    const locked = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: adminCreds.password }) });
+    const retryAfter = Number(locked.headers.get('retry-after') || 0);
+    const lockedOk = locked.status === 429 && /rate_limited/.test(locked.text) && retryAfter > 0 && !locked.setCookie;
+    const otherUser = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: 'other-admin-' + Date.now(), password: 'wrong' }) });
+    const perAccount = otherUser.status === 401;
+    resetRateLimits();
+    const afterReset = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: adminCreds.password }) });
+    const resetOk = afterReset.status === 200 && /^nrm_admin_session=/.test(afterReset.setCookie);
+    resetRateLimits();
+    add('A21', 'failed sign-ins are rate-limited: five wrong passwords lock that IP + account for 15 minutes (429 + Retry-After) even for the right password, other accounts still answer 401, and clearing the limiter restores sign-in', wrong.slice(0, 4).every((s) => s === 401) && wrong[4] === 429 && lockedOk && perAccount && resetOk,
+      JSON.stringify({ wrong, lockedStatus: locked.status, retryAfter, otherUser: otherUser.status, afterReset: afterReset.status }), [],
+      'fail sign-in five times for the QA admin, then submit the correct password → 429 with Retry-After; a different username still gets 401; after the test reset the correct password signs in');
+  } catch (e) { add('A21', 'rate limiting', false, 'exception: ' + e.message, [], ''); resetRateLimits(); }
+
+  /* ---------- A22: session integrity + logout response ---------- */
+  try {
+    resetRateLimits();
+    const login = await httpReq('/api/auth/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ username: adminCreds.username, password: adminCreds.password }) });
+    const cookie = (login.setCookie || '').split(';')[0];
+    const token = cookie.slice(cookie.indexOf('=') + 1);
+    const authHeaders = { Cookie: cookie, Accept: 'application/json' };
+    const sess = await httpReq('/api/auth/session', { headers: authHeaders });
+    const stat = await httpReq('/api/admin/status', { headers: authHeaders });
+    const adminDoc = await httpReq('/academy/admin/index.html', { headers: { Cookie: cookie, Accept: 'text/html' } });
+    const adminJs = await httpReq('/academy/admin/admin.js', { headers: { Cookie: cookie } });
+    const loginAuthed = await httpReq('/academy/admin/login', { headers: { Cookie: cookie, Accept: 'text/html' } });
+    const authedOk = login.status === 200 && sess.status === 200 && /"authenticated":true/.test(sess.text) && stat.status === 200 && /"ok":true/.test(stat.text) && /academy-admin/.test(stat.text) && adminDoc.status === 200 && /id="app"/.test(adminDoc.text) && adminJs.status === 200 && loginAuthed.status === 302 && loginAuthed.headers.get('location') === '/academy/admin/';
+    const tampered = tamperLast(token);
+    const tampSess = await httpReq('/api/auth/session', { headers: { Cookie: SESSION_COOKIE + '=' + tampered, Accept: 'application/json' } });
+    const tampDoc = await httpReq('/academy/admin/index.html', { headers: { Cookie: SESSION_COOKIE + '=' + tampered, Accept: 'text/html' } });
+    const tampApi = await httpReq('/api/admin/status', { headers: { Cookie: SESSION_COOKIE + '=' + tampered } });
+    const expiredToken = await createSessionToken(adminCreds.username, adminCreds.secret, { ttlSeconds: -60 });
+    const expSess = await httpReq('/api/auth/session', { headers: { Cookie: SESSION_COOKIE + '=' + expiredToken, Accept: 'application/json' } });
+    const expDoc = await httpReq('/academy/admin/index.html', { headers: { Cookie: SESSION_COOKIE + '=' + expiredToken, Accept: 'text/html' } });
+    const wrongSecretToken = await createSessionToken(adminCreds.username, 'x'.repeat(48), { ttlSeconds: 600 });
+    const wrongSess = await httpReq('/api/auth/session', { headers: { Cookie: SESSION_COOKIE + '=' + wrongSecretToken, Accept: 'application/json' } });
+    const wrongSubject = await createSessionToken('someone-else', adminCreds.secret, { ttlSeconds: 600 });
+    const subjSess = await httpReq('/api/auth/session', { headers: { Cookie: SESSION_COOKIE + '=' + wrongSubject, Accept: 'application/json' } });
+    const logout = await httpReq('/api/auth/logout', { method: 'POST', headers: { Cookie: cookie, Origin: BASE, 'Content-Type': 'application/json' }, body: '{}' });
+    const logoutOk = logout.status === 200 && /Max-Age=0/.test(logout.setCookie) && /HttpOnly/.test(logout.setCookie) && /SameSite=Strict/.test(logout.setCookie);
+    const ok = login.status === 200 && authedOk && tampSess.status === 401 && tampDoc.status === 302 && tampApi.status === 401 && expSess.status === 401 && expDoc.status === 302 && wrongSess.status === 401 && subjSess.status === 401 && logoutOk;
+    add('A22', 'session integrity: a valid signed cookie opens admin pages and /api/admin/status; tampered, expired, wrongly-signed or wrong-subject tokens are refused (401/302); logout emits a cleared HttpOnly SameSite=Strict cookie', ok,
+      JSON.stringify({ authedOk, tampered: { session: tampSess.status, doc: tampDoc.status, api: tampApi.status }, expired: { session: expSess.status, doc: expDoc.status }, wrongSecret: wrongSess.status, wrongSubject: subjSess.status, logoutOk, logoutCookie: logout.setCookie }), [],
+      'sign in over HTTP and reuse the cookie; alter the signature, sign with another secret or subject, or use an already-expired token → refused; POST /api/auth/logout → Set-Cookie with Max-Age=0');
+  } catch (e) { add('A22', 'session integrity', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- A23: Vercel Routing Middleware parity ---------- */
+  try {
+    resetRateLimits();
+    const mod = await import('../middleware.js');
+    const middleware = mod.default;
+    const PROD = 'https://novin-robotic-mirzania-site.vercel.app';
+    const token = await createSessionToken(adminCreds.username, adminCreds.secret, { ttlSeconds: 600 });
+    const call = async (p, { method = 'GET', headers = {} } = {}) => {
+      const res = await middleware(new Request(PROD + p, { method, headers }));
+      return { status: res.status, next: res.headers.get('x-middleware-next'), location: res.headers.get('location'), robots: res.headers.get('x-robots-tag'), text: await res.text() };
+    };
+    const isNext = (r) => r.next === '1';
+    const pub = await call('/', { headers: { Accept: 'text/html' } });
+    const doc = await call('/academy/admin/index.html', { headers: { Accept: 'text/html' } });
+    const asset = await call('/academy/admin/admin.js');
+    const api = await call('/api/admin/status');
+    const loginPage = await call('/academy/admin/login', { headers: { Accept: 'text/html' } });
+    const loginJs = await call('/academy/admin/login.js');
+    const encoded = await call('/academy/%61dmin/admin.js');
+    const encodedDoc = await call('/academy/%61dmin/index.html', { headers: { Accept: 'text/html' } });
+    const auth = { Cookie: SESSION_COOKIE + '=' + token };
+    const authDoc = await call('/academy/admin/index.html', { headers: Object.assign({ Accept: 'text/html' }, auth) });
+    const authApi = await call('/api/admin/status', { headers: auth });
+    const authLogin = await call('/academy/admin/login', { headers: Object.assign({ Accept: 'text/html' }, auth) });
+    const bad = await call('/academy/admin/index.html', { headers: { Accept: 'text/html', Cookie: SESSION_COOKIE + '=' + tamperLast(token) } });
+    const matcherAll = Array.isArray(mod.config.matcher) && mod.config.matcher.includes('/(.*)');
+    const ok = matcherAll && isNext(pub) && doc.status === 302 && /\/academy\/admin\/login\?next=/.test(doc.location || '') && asset.status === 401 && api.status === 401 && isNext(loginPage) && isNext(loginJs) && encoded.status === 401 && encodedDoc.status === 302 && isNext(authDoc) && /noindex/.test(authDoc.robots || '') && isNext(authApi) && authLogin.status === 302 && authLogin.location === PROD + '/academy/admin/' && bad.status === 302;
+    add('A23', 'Vercel Routing Middleware parity: runs on every path, passes the public site and login assets, redirects/401s admin documents, assets and APIs without a valid cookie, blocks percent-encoded admin paths, and passes signed-in requests with noindex headers', ok,
+      JSON.stringify({ matcherAll, pub: pub.next, doc: { status: doc.status, location: doc.location }, asset: asset.status, api: api.status, loginPage: loginPage.next, loginJs: loginJs.next, encoded: { asset: encoded.status, doc: encodedDoc.status }, authDoc: { next: authDoc.next, robots: authDoc.robots }, authApi: authApi.next, authLogin: { status: authLogin.status, location: authLogin.location }, bad: bad.status }), [],
+      'invoke middleware.js with Web Requests: unauthenticated admin → 302 login or 401; /academy/%61dmin/admin.js → 401; signed cookie → x-middleware-next with noindex; signed visit to /academy/admin/login → 302 /academy/admin/');
+  } catch (e) { add('A23', 'Vercel Routing Middleware parity', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- A24: shipped-source hygiene ---------- */
+  try {
+    const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
+    const adminFiles = ['academy/admin/index.html', 'academy/admin/admin.js', 'academy/admin/login.html', 'academy/admin/login.js', 'academy/admin/admin.css', 'academy/admin/login.css'];
+    const shipped = adminFiles.concat(['middleware.js', 'lib/admin-auth.mjs', 'lib/admin-api.mjs', 'lib/admin-server.mjs', 'api/auth/login.js', 'api/auth/logout.js', 'api/auth/session.js', 'api/admin/status.js', 'server.js']);
+    const texts = {}; for (const f of shipped) texts[f] = read(f);
+    const missingFiles = shipped.filter((f) => !texts[f]);
+    const adminBundle = adminFiles.map((f) => texts[f]).join('\n');
+    const noClientUnlock = !/1405|ACCESS_CODE|SESSION_KEY|SESSION_VALUE|passcode|sessionUnlockedMemory|nrm\.academy\.admin\.session/.test(adminBundle);
+    const noDemoClaim = !/not real security|demo access code|demo preview|demo only/i.test(adminBundle);
+    const noAdminGateCss = !/\.gate\b/.test(texts['academy/admin/admin.css']) && /\.gate\b/.test(texts['academy/admin/login.css']);
+    const adminJsNoSessionStorage = !/sessionStorage/.test(texts['academy/admin/admin.js']);
+    const noSecretsEmbedded = !shipped.some((f) => texts[f].includes(adminCreds.password) || texts[f].includes(adminCreds.hash) || texts[f].includes('ADMIN_SESSION_SECRET='));
+    const authLib = texts['lib/admin-auth.mjs'];
+    const apiLib = texts['lib/admin-api.mjs'];
+    const mw = texts['middleware.js'];
+    const primitives = /PBKDF2/.test(authLib) && /timingSafeEqualBytes/.test(authLib) && /HMAC/.test(authLib) && /HttpOnly/.test(authLib) && /SameSite=Strict/.test(authLib) && /options\.secure \? '; Secure'/.test(authLib) &&
+      /Retry-After/.test(apiLib) && /429/.test(apiLib) && /no-store/.test(apiLib) && /Sec-Fetch-Site/.test(apiLib) && /getSessionFromCookieHeader/.test(mw);
+    const ok = !missingFiles.length && noClientUnlock && noDemoClaim && noAdminGateCss && adminJsNoSessionStorage && noSecretsEmbedded && primitives;
+    add('A24', 'no client-side unlock code, demo-passcode copy or embedded secret remains; shipped code uses PBKDF2-SHA256 + timing-safe compare, HMAC-SHA256 HttpOnly/SameSite=Strict cookies (Secure on HTTPS), no-store and Retry-After', ok,
+      JSON.stringify({ missingFiles, noClientUnlock, noDemoClaim, noAdminGateCss, adminJsNoSessionStorage, noSecretsEmbedded, primitives }), [],
+      'scan the shipped admin bundle, middleware, lib and api files: no 1405/passcode/unlock flag/sessionStorage auth, credentials are not embedded, and the server primitives are present');
+  } catch (e) { add('A24', 'shipped-source hygiene', false, 'exception: ' + e.message, [], ''); }
+}
+
 /* ============================== main =============================== */
 async function waitForBuild(maxMs = 180000) {
   const need = ['academy/courses.html', 'academy/css/academy.css', 'academy/js/courses.js', 'academy/admin/index.html', 'academy/admin/admin.css', 'academy/admin/admin.js'];
@@ -1608,6 +1899,7 @@ try {
     add('E0', 'academy build files present', false, 'missing: ' + missing.join(', '), [],
       'run `node qa/academy-qa.mjs` once Pixel/Lin have written the files');
   } else {
+    adminCreds = await ensureAdminTestEnv();
     server = await serve(ROOT, PORT, { csp: false });
     console.log('QA server on ' + BASE);
     browser = await puppeteer.launch({ executablePath: CHROME, headless: true, protocolTimeout: 180000, args: ['--no-first-run', '--disable-gpu-sandbox'] });
@@ -1615,7 +1907,7 @@ try {
 
     await runPublicChecks();
     await runPublicStates();
-    if ((process.env.ACADEMY_QA_ONLY || '') !== 'public') { await runAdminChecks(); await runAdminCapacityCheck(); }
+    if ((process.env.ACADEMY_QA_ONLY || '') !== 'public') { await runAdminChecks(); await runAuthSecurityChecks(); await runAdminCapacityCheck(); }
     await runContrast();
   }
 } catch (e) {

@@ -1,7 +1,9 @@
 /* =========================================================================
-   Academy — Course admin (standalone preview, local-first).
+   Academy — Course admin (local-first editor).
    A quieter editorial sibling of the one-page site and the public courses
    page: same stage, ink and teal, none of the scroll choreography.
+   The sign-in page keeps its own stylesheet (login.css) so these admin
+   styles and admin.js can sit behind the server-side gate.
    Tokens mirror assets/css/style.css; the site stylesheet is deliberately
    not imported (it is written for the stage).
    ========================================================================= */
@@ -249,88 +251,6 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-
-/* -------------------------------------------------------------------- gate */
-
-.gate {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: clamp(26px, 6vh, 64px) clamp(16px, 5vw, 40px);
-  overflow: hidden;
-  isolation: isolate;
-}
-.gate__glow {
-  position: absolute;
-  inset: -18% -10% auto;
-  height: 72vh;
-  z-index: -1;
-  background: radial-gradient(58% 58% at 50% 0%, rgba(86, 193, 201, 0.14), rgba(86, 193, 201, 0) 70%);
-  pointer-events: none;
-}
-.gate__inner { width: min(470px, 100%); margin-inline: auto; }
-.gate__card {
-  padding: clamp(26px, 5vw, 42px);
-  background: linear-gradient(180deg, rgba(32, 35, 38, 0.94), rgba(27, 30, 33, 0.94));
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-}
-.gate__brand { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
-.gate__mark { width: 44px; height: 44px; flex: none; }
-.gate__title {
-  font-size: clamp(2.7rem, 2rem + 2.6vw, 3.5rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--ink-1);
-  margin-bottom: 0.6rem;
-}
-.gate__lede { max-width: 40ch; color: var(--ink-2); font-size: 1.08rem; line-height: 1.5; margin-bottom: 1.7rem; }
-.gate__lede strong { color: var(--ink-1); font-weight: 700; }
-.gate__form .field { margin-bottom: 1rem; }
-.gate__submit { width: 100%; min-height: 46px; margin-top: 0.2rem; font-size: 1.05rem; }
-.gate__hint {
-  margin-top: 1.6rem;
-  padding: 13px 16px 14px;
-  border: 1px solid var(--hairline);
-  border-left: 2px solid var(--accent);
-  border-radius: 8px;
-  background: rgba(86, 193, 201, 0.05);
-  color: var(--ink-2);
-  font-size: 0.98rem;
-  line-height: 1.45;
-}
-.gate__hint-title {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--ink-1);
-  margin-bottom: 3px;
-}
-.gate__hint strong { color: var(--accent-hover); font-weight: 700; }
-.gate__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 20px;
-  margin-top: 20px;
-  padding-inline: 4px;
-  font-size: 0.95rem;
-  color: var(--ink-3);
-}
-.gate__foot a {
-  color: var(--accent-hover);
-  font-weight: 600;
-  text-decoration: none;
-  padding-bottom: 1px;
-  border-bottom: 1px solid rgba(122, 211, 217, 0.4);
-}
-.gate__foot a:hover { color: var(--ink-1); border-color: var(--ink-1); }
 
 /* ------------------------------------------------------------------ topbar */
 
@@ -1157,7 +1077,6 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   .toasts { left: 14px; right: 14px; bottom: 14px; width: auto; align-items: stretch; }
   .dialog__inner { padding: 22px 20px 18px; }
   .daycheck span { min-width: 52px; padding: 0 10px; }
-  .gate__foot { justify-content: flex-start; }
 }
 
 /* ------------------------------------------------------------------ motion */

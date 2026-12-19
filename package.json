@@ -2,11 +2,21 @@
   "name": "novin-robotic-mirzania-site",
   "private": true,
   "version": "1.0.0",
-  "description": "Static one-page site with a four-stage scroll-linked logo choreography for Novin Robotic Mirzania.",
+  "type": "module",
+  "description": "Static one-page site with a four-stage scroll-linked logo choreography and a server-protected academy admin.",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node server.js",
     "qa": "node qa/run-qa.mjs",
     "qa:a11y": "node qa/a11y-audit.mjs",
     "qa:mobile": "node qa/mobile-check.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.5"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.12.0"
   }
 }

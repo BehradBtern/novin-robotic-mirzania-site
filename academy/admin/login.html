@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in — Academy admin — Novin Robotic Mirzania</title>
+  <meta name="description" content="Sign in to the Novin Robotic Mirzania academy course admin.">
+  <meta name="theme-color" content="#17191B">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/academy/admin/login.css">
+  <script src="/academy/admin/login.js" defer></script>
+</head>
+<body class="login">
+
+  <main id="gate" class="gate">
+    <div class="gate__glow" aria-hidden="true"></div>
+    <div class="gate__inner">
+      <div class="gate__card">
+        <div class="gate__brand">
+          <img class="gate__mark" src="/assets/logo/logo-mark.svg" alt="" width="52" height="52">
+          <p class="kicker">Novin Robotic Mirzania — Academy</p>
+        </div>
+        <h1 class="gate__title">Course admin</h1>
+        <p class="gate__lede">
+          Sign in to manage academy courses. The panel is protected on the server,
+          and edits stay in this browser until you export them.
+        </p>
+
+        <form id="gate-form" class="gate__form" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="120"
+              required
+              aria-describedby="login-error">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              maxlength="256"
+              required
+              aria-describedby="login-error">
+          </div>
+          <p class="field__error" id="login-error" role="alert" hidden></p>
+          <button type="submit" id="login-submit" class="btn btn--primary gate__submit">Sign in</button>
+        </form>
+
+        <div class="gate__hint">
+          <p class="gate__hint-title">Session</p>
+          <p>Signed in for up to 8 hours in this browser. Use <strong>Sign out</strong> in the panel when you finish.</p>
+          <noscript><p>JavaScript is required to sign in.</p></noscript>
+        </div>
+      </div>
+
+      <p class="gate__foot">
+        <a href="/academy/courses.html">See available courses <span aria-hidden="true">→</span></a>
+      </p>
+    </div>
+  </main>
+
+</body>
+</html>

@@ -3,6 +3,8 @@ tools/
 *.cdr
 server.js
 README.md
-package.json
-package-lock.json
 .env.local
+.env.*.local
+.admin-credentials.local.txt
+.vercel/
+.openclaw_tmp_main.js

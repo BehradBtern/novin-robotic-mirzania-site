@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Course admin — Novin Robotic Mirzania</title>
-  <meta name="description" content="Local preview of the academy course admin panel. Changes stay in this browser; not connected to a backend.">
+  <meta name="description" content="Course admin for the Novin Robotic Mirzania academy. Sign-in required; edits stay in this browser.">
   <meta name="theme-color" content="#17191B">
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -18,54 +18,8 @@
   <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <!-- ===================================================================
-       PASSCODE GATE (demo only — not real security)
-       =================================================================== -->
-  <main id="gate" class="gate" hidden>
-    <div class="gate__glow" aria-hidden="true"></div>
-    <div class="gate__inner">
-      <div class="gate__card">
-        <div class="gate__brand">
-          <img class="gate__mark" src="/assets/logo/logo-mark.svg" alt="" width="52" height="52">
-          <p class="kicker">Novin Robotic Mirzania — Academy</p>
-        </div>
-        <h1 class="gate__title">Course admin</h1>
-        <p class="gate__lede">
-          A preview gate for the standalone admin panel. It only keeps the page out of
-          casual view — it is <strong>not real security</strong>. Real sign-in arrives
-          with the backend.
-        </p>
-
-        <form id="gate-form" class="gate__form" novalidate>
-          <div class="field">
-            <label for="passcode">Access code</label>
-            <input
-              id="passcode"
-              name="passcode"
-              type="password"
-              inputmode="numeric"
-              autocomplete="off"
-              maxlength="8"
-              spellcheck="false"
-              aria-describedby="passcode-error passcode-hint">
-            <p class="field__error" id="passcode-error" role="alert" hidden></p>
-          </div>
-          <button type="submit" class="btn btn--primary gate__submit">Enter admin</button>
-        </form>
-
-        <div class="gate__hint" id="passcode-hint">
-          <p class="gate__hint-title">Demo preview</p>
-          <p>This admin is a local preview, not connected to a backend. The demo access code is <strong>1405</strong>,
-            and the session lasts until this tab is closed.</p>
-        </div>
-      </div>
-      <p class="gate__foot">
-        <a href="/academy/courses.html">See available courses <span aria-hidden="true">→</span></a>
-      </p>
-    </div>
-  </main>
-
-  <!-- ===================================================================
-       ADMIN APP
+       ADMIN APP (served only with a valid server-side session; admin.js
+       re-checks /api/auth/session and redirects to the sign-in page otherwise)
        =================================================================== -->
   <div id="app" class="app" hidden>
     <a class="skip-link" href="#course-list">Skip to course list</a>
@@ -77,7 +31,7 @@
           <span class="brand__name">Course admin</span>
           <span class="brand__org">Novin Robotic Mirzania</span>
         </div>
-        <span id="data-chip" class="chip chip--sample" title="This preview keeps changes in this browser only; nothing is sent to the site.">Sample data</span>
+        <span id="data-chip" class="chip chip--sample" title="Edits stay in this browser only; nothing is sent to the site.">Sample data</span>
         <a class="topbar__view" href="/academy/courses.html">View public page <span aria-hidden="true">→</span></a>
         <button type="button" id="btn-signout" class="btn btn--ghost btn--sm">Sign out</button>
       </div>
@@ -85,11 +39,11 @@
 
     <main id="main" class="page" tabindex="-1">
       <div class="page__head">
-        <p class="kicker">Academy — local preview</p>
+        <p class="kicker">Academy — course admin</p>
         <h1 class="page__title">Courses</h1>
         <p class="lede">
-          Manage the public “Courses in session” page. Changes stay in this browser;
-          nothing here is wired into the live site yet.
+          Manage the public “Courses in session” page. Edits stay in this browser
+          until exported; nothing here is sent to the live site.
         </p>
       </div>
 

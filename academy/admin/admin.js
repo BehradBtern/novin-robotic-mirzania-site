@@ -1,15 +1,17 @@
 /* =========================================================================
-   Academy — Course admin (standalone preview, local-first, no backend).
+   Academy — Course admin (local-first editor).
 
-   Everything here is deliberately dependency-free ES2019 and runs from a
-   static file. Course data is kept in this browser only:
+   Everything here is deliberately dependency-free ES2019. The panel itself is
+   gated on the server (signed HttpOnly session cookie); this file holds no
+   credentials and no client-side unlock flag. Course data is kept in this
+   browser only:
      - localStorage key  nrm.academy.courses.v1  (the full courses.json envelope)
      - memory fallback when storage is unavailable (with a visible notice)
 
    Security notes:
-     - This is a preview passcode gate, not authentication. It keeps the page
-       out of casual view and stores an "unlocked" flag in sessionStorage so a
-       refresh keeps the session. Never reuse it as a real access control.
+     - Session state is owned by the server (/api/auth/session, /api/auth/logout).
+       If the session is missing or expired, this script redirects to the sign-in
+       page before showing any admin data.
      - Every user-entered or imported string is rendered with textContent /
        DOM nodes. There is no innerHTML in this file on purpose.
      - Stored data and imported files are treated as untrusted: both go through
@@ -23,9 +25,9 @@
   /* ------------------------------------------------------------ constants */
 
   var STORAGE_KEY = 'nrm.academy.courses.v1';
-  var SESSION_KEY = 'nrm.academy.admin.session';
-  var SESSION_VALUE = 'unlocked';
-  var ACCESS_CODE = '1405';
+  var LOGIN_URL = '/academy/admin/login';
+  var SESSION_URL = '/api/auth/session';
+  var LOGOUT_URL = '/api/auth/logout';
   var SEED_URL = '/academy/data/courses.json';
   var DEFAULT_INSTITUTE = 'Novin Robotic Mirzania';
   /* 8 MB, so a pretty-printed export of the largest allowed store (500
@@ -596,12 +598,6 @@
 
   function cacheDom() {
     dom.toasts = $('toasts');
-
-    dom.gate = $('gate');
-    dom.gateForm = $('gate-form');
-    dom.passcode = $('passcode');
-    dom.passcodeError = $('passcode-error');
-
     dom.app = $('app');
     dom.main = $('main');
     dom.chip = $('data-chip');
@@ -695,8 +691,7 @@
     status: 'all'
   };
 
-  var sessionUnlockedMemory = false;
-  var pendingFocusMain = false;
+  /* ---------------------------------------------------------------------- */
 
   function probeLocalStorage() {
     try {
@@ -1174,37 +1169,31 @@
   }
 
   /* ======================================================================
-     Gate (preview passcode)
+     Server session
      ====================================================================== */
 
-  function readSession() {
-    try { return window.sessionStorage.getItem(SESSION_KEY) === SESSION_VALUE; }
-    catch (e) { return sessionUnlockedMemory; }
+  function goToLogin() {
+    var here = window.location.pathname + window.location.search;
+    window.location.replace(LOGIN_URL + '?next=' + encodeURIComponent(here));
   }
 
-  function writeSession(on) {
-    sessionUnlockedMemory = on;
+  /* The session is an HttpOnly cookie; this confirms it with the server.
+     The static HTML and JS are already gated in production, so this is a
+     second check for an expired session or a stale browser tab. */
+  async function readServerSession() {
     try {
-      if (on) window.sessionStorage.setItem(SESSION_KEY, SESSION_VALUE);
-      else window.sessionStorage.removeItem(SESSION_KEY);
-    } catch (e) { /* sessionStorage blocked: the unlock lasts until refresh */ }
-  }
-
-  function clearPasscodeError() {
-    if (dom.passcodeError.hidden) return;
-    dom.passcodeError.hidden = true;
-    dom.passcodeError.textContent = '';
-    dom.passcode.removeAttribute('aria-invalid');
-  }
-
-  function showGate() {
-    dom.gate.hidden = false;
-    dom.app.hidden = true;
-  }
-
-  function showApp() {
-    dom.gate.hidden = true;
-    dom.app.hidden = false;
+      var res = await fetch(SESSION_URL, {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      return data && data.authenticated === true ? data : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function focusMain() {
@@ -1212,43 +1201,25 @@
     window.scrollTo(0, 0);
   }
 
-  function onUnlock() {
-    writeSession(true);
-    clearPasscodeError();
-    dom.passcode.value = '';
-    showApp();
-    if (state.loading) {
-      pendingFocusMain = true;
-    } else {
-      renderAll();
-      focusMain();
-    }
-  }
-
-  function onGateSubmit(e) {
-    e.preventDefault();
-    var value = dom.passcode.value.trim();
-    if (value === ACCESS_CODE) { onUnlock(); return; }
-    dom.passcode.setAttribute('aria-invalid', 'true');
-    setText(dom.passcodeError, value === '' ? 'Enter the access code to continue.' : 'That code isn’t right. Check the access code and try again.');
-    dom.passcodeError.hidden = false;
-    dom.passcode.focus();
-    try { dom.passcode.select(); } catch (err) { /* ignore */ }
-  }
-
-  function signOut() {
-    writeSession(false);
+  async function signOut() {
     if (dom.confirmDialog.open) settleConfirm(false);
     if (dom.reportDialog.open) dom.reportDialog.close('cancel');
     if (dom.courseDialog.open) dom.courseDialog.close('signout');
     formAttempted = false;
     editingId = null;
     syncScrollLock();
-    clearPasscodeError();
-    dom.passcode.value = '';
     dom.toasts.textContent = '';
-    showGate();
-    dom.passcode.focus();
+    dom.btnSignout.disabled = true;
+    try {
+      await fetch(LOGOUT_URL, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: '{}'
+      });
+    } catch (e) { /* the sign-in page re-checks the cookie either way */ }
+    window.location.replace(LOGIN_URL);
   }
 
   /* ======================================================================
@@ -1788,13 +1759,8 @@
      Event wiring & boot
      ====================================================================== */
 
-  function bindGate() {
-    dom.gateForm.addEventListener('submit', onGateSubmit);
-    dom.passcode.addEventListener('input', clearPasscodeError);
-  }
-
   function bindApp() {
-    dom.btnSignout.addEventListener('click', signOut);
+    dom.btnSignout.addEventListener('click', function () { signOut(); });
 
     dom.search.addEventListener('input', function () {
       state.query = dom.search.value;
@@ -1852,23 +1818,18 @@
 
   async function init() {
     cacheDom();
-    bindGate();
     bindConfirmDialog();
     bindReportDialog();
     bindCourseDialog();
     bindApp();
 
-    var startUnlocked = readSession();
-    if (startUnlocked) showApp(); else showGate();
+    var session = await readServerSession();
+    if (!session) { goToLogin(); return; }
 
+    dom.app.hidden = false;
     await initData();
-
-    if (!dom.app.hidden) {
-      renderAll();
-      if (pendingFocusMain) { pendingFocusMain = false; focusMain(); }
-    } else {
-      dom.passcode.focus();
-    }
+    renderAll();
+    focusMain();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -1,39 +1,51 @@
 # Academy — courses page + course admin
 
-**Status: live in production (v1.6.122) — public page linked from the main site.** The main site's
-former studio credit is now a closing **"See available courses"** link to `academy/courses.html`
-(desktop logo stage and phone footer, copy in `content.js`). On the courses page itself the footer
-closes with **"Enquire about a course →"** to the main site contact section instead of linking back
-to the page you are on. Everything else on the one-page site is untouched. The admin panel stays a
-local-first preview at `/academy/admin/` (demo gate, data kept in the browser only, `noindex`); it
-is reachable only by its direct address.
+**Status: live in production — public page linked from the main site, admin panel behind real
+server-side authentication.** The main site's former studio credit is a closing **"See available
+courses"** link to `academy/courses.html` (desktop logo stage and phone footer, copy in
+`content.js`). On the courses page itself the footer closes with **"Enquire about a course →"**
+to the main site contact section instead of linking back to the page you are on. Everything else
+on the one-page site is untouched. The admin panel at `/academy/admin/` is a local-first editor
+(data stays in the browser) protected on the server by a signed, HttpOnly session cookie — see
+[Admin authentication & security model](#admin-authentication--security-model). Its sign-in page
+is `/academy/admin/login`; the admin tree is `noindex` and never exposes its files to a request
+without a valid session.
 
-Two pages live here:
+The pieces here are:
 
 | Piece | File | What it does |
 | --- | --- | --- |
 | Public "Courses in session" page | `academy/courses.html` | Shows the courses running right now, read from `data/courses.json` |
-| Course admin panel | `academy/admin/index.html` | Local-first editor for the same course list: create, edit, duplicate, delete, export, import, reset |
+| Course admin panel | `academy/admin/index.html` + `admin.js` / `admin.css` | Local-first editor for the same course list: create, edit, duplicate, delete, export, import, reset |
+| Admin sign-in page | `academy/admin/login.html` + `login.js` / `login.css` | Username + password form served publicly at `/academy/admin/login` |
+| Server auth + API | `middleware.js`, `lib/admin-auth.mjs`, `lib/admin-api.mjs`, `lib/admin-server.mjs`, `api/**` | Vercel Routing Middleware gate + serverless functions; shared with the local preview server |
 | Seed / sample data | `academy/data/courses.json` | 8 sample courses, marked `"demo": true` |
 | Design + data contract | `academy/SPEC.md` | Tokens, fields, visibility rules, acceptance checklist |
-| Acceptance QA | `qa/academy-qa.mjs` | 50 automated checks in headless Chrome |
+| Acceptance QA | `qa/academy-qa.mjs` | 56 automated checks in headless Chrome |
 
 ## Open it locally
 
-From the repo root:
+From the repo root (Node.js 22 or newer):
 
 ```
-node server.js
+npm install
+npm run dev        # node server.js; loads .env.local, then http://localhost:8080/
 ```
+
+`server.js` reads the `ADMIN_*` values from `.env.local` for local preview (see the table below).
+That file and `.admin-credentials.local.txt` are git-ignored and Vercel-ignored — never commit them.
+The operator keeps the current local/deployed username and password in
+`.admin-credentials.local.txt`.
 
 Then open:
 
 - Public page — http://localhost:8080/academy/courses.html
-- Admin panel — http://localhost:8080/academy/admin/index.html (demo access code **1405**)
+- Admin panel — http://localhost:8080/academy/admin/ (unauthenticated visits redirect to `/academy/admin/login`)
+- Sign-in page — http://localhost:8080/academy/admin/login
 
-On Vercel the same files sit at `/academy/courses` and `/academy/admin` (clean URLs). The public
-page is linked from the main site's closing **"See available courses"** call to action (replacing
-the old studio credit); the admin panel is reachable only by its direct address.
+On Vercel the same files sit at `/academy/courses`, `/academy/admin` and `/academy/admin/login`
+(clean URLs). The public page is linked from the main site's closing **"See available courses"**
+call to action (replacing the old studio credit).
 
 ## What the public page shows
 
@@ -65,10 +77,76 @@ the old studio credit); the admin panel is reachable only by its direct address.
   with their values on phones (the label track is at least as wide as "Instructor").
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
+## Admin authentication & security model
+
+The admin panel no longer has a client-side passcode or unlock flag. Authentication is enforced
+before admin files are served, both by Vercel Routing Middleware (`middleware.js`) and by the
+serverless API handlers (`api/auth/*`, `api/admin/*`); the local preview server (`server.js`) and
+QA server run the same shared code.
+
+### Environment variables (set in Vercel and locally in `.env.local`)
+
+| Variable | Required | Meaning |
+| --- | --- | --- |
+| `ADMIN_USERNAME` | yes | Sign-in username (1–120 chars) |
+| `ADMIN_PASSWORD_HASH` | yes | PBKDF2-SHA256 hash, `pbkdf2_sha256$<iterations>$<salt>$<hash>` (base64url; 100,000–1,000,000 iterations; generated by `hashPassword()` in `lib/admin-auth.mjs`) |
+| `ADMIN_SESSION_SECRET` | yes | Random secret, at least 32 characters, used to sign session tokens |
+| `ADMIN_SESSION_TTL_SECONDS` | no | Session lifetime, 300–86,400 seconds (default 28,800 = 8 hours) |
+| `ADMIN_ORIGIN` | no | Pin allowed `Origin` for login/logout to one exact value instead of matching the request host |
+| `ADMIN_COOKIE_SECURE` | no | `true`/`false` override for the `Secure` cookie flag; by default the cookie is `Secure` on HTTPS / Vercel and not on plain-HTTP localhost |
+
+If any required value is missing or malformed the server fails closed: sign-in answers `503` and
+admin pages stay locked (`401` / redirect to sign-in). Only the password hash is stored server-side;
+no plaintext credential or secret is in git.
+
+### What the server does
+
+- **Sign-in** — `POST /api/auth/login` accepts JSON only (bounded to 4 KB), checks the `Origin` /
+  `Sec-Fetch-Site` (cross-site requests get `403`), verifies the password with PBKDF2-SHA256 and a
+  timing-safe comparison, and always runs PBKDF2 even for an unknown username. Wrong username and
+  wrong password return the same generic `401` message and no cookie.
+- **Session cookie** — on success it sets `nrm_admin_session` with
+  `Path=/; HttpOnly; SameSite=Strict; Max-Age=…; Expires=…` plus `Secure` on HTTPS. `document.cookie`
+  cannot read it; nothing auth-related is kept in `localStorage` or `sessionStorage`. The token is an
+  HS256 JWT-like payload (`sub`, `iat`, `exp`, `jti`) signed with `ADMIN_SESSION_SECRET`; forged,
+  tampered, expired, wrong-secret or wrong-subject tokens are refused.
+- **Gate** — admin pages, scripts and styles (`/academy/admin/*` except the sign-in page's own
+  assets) require a valid cookie. An unauthenticated document navigation gets `302` to
+  `/academy/admin/login?next=…`; other admin assets get `401`. Authenticated visits to the sign-in
+  page redirect to `/academy/admin/`. Only the sign-in assets (`/academy/admin/login`,
+  `login.html`, `login.js`, `login.css`) are public.
+- **API** — `/api/auth/session` reports `{ authenticated, user, expiresAt }`; `/api/admin/status`
+  returns `{ ok, scope: "academy-admin", user, expiresAt }` and requires the session; unknown
+  `/api/admin/*` paths also return `401` without a session. Responses are `Cache-Control: no-store`.
+- **Sign out** — the admin's Sign out button posts to `/api/auth/logout` and emits a cleared cookie
+  (`Max-Age=0`), then returns to `/academy/admin/login`.
+- **Path hardening** — paths are percent-decoded and canonicalised (backslashes, `//`, `.`/`..`
+  segments, case) before access checks, so encoded or dot-segment variants cannot bypass the gate.
+- **Rate limiting** — failed sign-ins are counted for 15 minutes: 5 failures lock that client IP +
+  username and 30 failures lock the IP, returning `429` with `Retry-After` even for a correct
+  password until the window clears. QA resets this in-process limiter between tests via
+  `resetRateLimits()` (not exposed over HTTP).
+- **Hosting headers** — `vercel.json` adds `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and marks `/academy/admin*`
+  `private, no-store` + `X-Robots-Tag: noindex, nofollow`.
+
+### Honest limits
+
+- The rate limiter is in-memory per warm serverless instance; it is not a distributed/durable
+  store across cold starts or regions.
+- Session tokens are stateless: logout clears the browser cookie, but a copied token remains valid
+  until its `exp`. Shortening `ADMIN_SESSION_TTL_SECONDS` (minimum 300s) limits that window.
+- The admin's **course edits still live only in that browser's `localStorage`** until exported and
+  committed to `academy/data/courses.json`; authentication protects the panel, not a shared course
+  database.
+- QA uses ephemeral in-process test credentials generated by `qa/lib.mjs`; it never reads or
+  touches the deployed secrets.
+
 ## What the admin panel does
 
-- **Preview gate**: access code `1405`, kept for the tab in `sessionStorage`. This is a demo gate,
-  not real security — the page says so. Real sign-in needs a backend.
+- **Server-enforced sign-in**: opening `/academy/admin/` without a valid session lands on the
+  sign-in page. Signing in sets the server session cookie; refresh and new tabs stay signed in,
+  and **Sign out** clears the cookie and returns to sign-in. See the security model above.
 - **Overview tiles**: total, running + published, upcoming, drafts, enrolled / seats across running
   courses.
 - **Toolbar**: search (title, instructor, category), status filter, **New course**, **Export JSON**,
@@ -90,7 +168,9 @@ the old studio credit); the admin panel is reachable only by its direct address.
 - **Export** downloads a `courses.json` in the same envelope as the seed file. **Import** validates
   the whole file first and reports every problem instead of half-importing. **Reset** restores the
   seed after an in-page confirmation.
-- No frameworks, no build step, no new dependencies, no external requests.
+- Admin browser code still uses no frameworks, no build step and no external requests. The repo
+  now has one production dependency on Vercel (`@vercel/functions` for Routing Middleware) and
+  runs on Node 22+; `puppeteer-core` remains a dev-only QA dependency.
 
 ## Sample data is placeholder
 
@@ -101,7 +181,8 @@ directly.
 
 ## Put real courses in
 
-1. Open the admin panel, enter the real courses (or edit the seed file).
+1. Open the admin panel and sign in with the configured username and password, then enter the
+   real courses (or edit the seed file directly).
 2. **Export JSON** → you get `courses.json` in the contract shape.
 3. Replace `academy/data/courses.json` with that file (drop `"demo": true` once the content is
    real) and commit it.
@@ -116,21 +197,27 @@ browser are not visible to visitors until that exported file is put in place.
 node qa/academy-qa.mjs
 ```
 
-Takes about a minute (starts its own server on port 8140, drives headless Chrome). It writes:
+Takes a couple of minutes (starts its own server on port 8140, drives headless Chrome, generates
+ephemeral QA credentials in memory). It writes:
 
 - `qa/academy-qa-report.md` — verdict + every check with evidence
 - `qa/academy-qa-summary.json` — the same results as JSON
 - `qa/evidence/academy/` — screenshots at 1440, 768 and 390, dialog shot, contrast + export samples
 
-Last run on 2026-12-18: **READY — 50 pass, 0 fail, 0 skipped.**
+It now includes server-gate, login-hardening, lockout, session-integrity, middleware-parity and
+source-hygiene checks (A19–A24) alongside the public-page and admin editing checks.
+
+Last run on 2026-12-19: **READY — 56 pass, 0 fail, 0 skipped.**
 
 ## What is deliberately not done yet
 
 - No link from the main site's navigation, footer, sitemap or 404 page beyond the closing
   "See available courses" call to action.
-- No backend, database or real authentication — the admin is local to one browser, and its
-  demo access code is not a security boundary (the public page reads the checked-in
-  `data/courses.json`; admin edits never leave the browser).
+- No shared course database — the admin is still local-first in one browser. The public page
+  reads the checked-in `academy/data/courses.json`; admin edits become public only when exported
+  and committed. Authentication now protects the panel itself, but course storage remains
+  browser-local.
+- Rate limiting and session revocation are not distributed/durable (see **Honest limits** above).
 
 ## Who built what
 
