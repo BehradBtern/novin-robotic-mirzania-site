@@ -3,13 +3,13 @@
   "pass": 58,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-20T06:45:21.439Z",
+  "generatedAt": "2026-12-20T07:56:30.536Z",
   "results": [
     {
       "area": "E1",
-      "criterion": "main-site wiring is limited to the closing \"See available courses\" CTA (desktop stage + phone footer); no old credit or Hangout left",
+      "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -153,9 +153,9 @@
     },
     {
       "area": "P19",
-      "criterion": "each card and the footer end with one quiet \"Enquire →\" link to the main site contact section (desktop #contact, phone #m-contact)",
+      "criterion": "each card and the footer end with one quiet \"Enquire about this course →\" / \"Enquire about a course →\" link (British spelling) to the main site contact section (desktop #contact, phone #m-contact)",
       "status": "PASS",
-      "detail": "{\"enquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3D Design & Printing for Robotics\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about 3D Design & Printing for Robotics — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"}],\"phoneEnquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire →\",\"target\":\"\"},{\"title\":\"3",
+      "detail": "{\"enquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about Robot Vision with OpenCV — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"3D Design & Printing for Robotics\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#contact\",\"label\":\"Enquire about 3D Design & Printing for Robotics — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"}],\"phoneEnquire\":[{\"title\":\"Applied Robotics Foundations\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Applied Robotics Foundations — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Autonomous Drones: Flight & Control\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Autonomous Drones: Flight & Control — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Microcontrollers & Embedded C\",\"total\":2,\"visibleCount\":1,\"href\":\"/index.html#m-contact\",\"label\":\"Enquire about Microcontrollers & Embedded C — contact Novin Robotic Mirzania\",\"text\":\"Enquire about this course →\",\"target\":\"\"},{\"title\":\"Robot Vision with OpenCV\",\"total\":2,\"visibleCount\":1,\"href\":\"/ind",
       "evidence": [],
       "repro": "one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact), and the phone footer CTA points at /index.html#m-contact; both anchors exist in index.html"
     },
@@ -243,7 +243,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797752673.278359},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T07:44:33.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T07:44:33.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797756938.021114},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T08:55:38.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T08:55:38.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -303,7 +303,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T06:44:43.736Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T07:55:49.737Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
