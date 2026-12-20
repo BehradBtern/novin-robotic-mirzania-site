@@ -1,15 +1,15 @@
 {
   "verdict": "READY",
-  "pass": 58,
+  "pass": 64,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-20T07:56:30.536Z",
+  "generatedAt": "2026-12-20T13:25:24.644Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"academy/admin/admin.css\",\"academy/admin/admin.js\",\"academy/admin/index.html\",\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/academy-qa.mjs\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -243,7 +243,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797756938.021114},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T08:55:38.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T08:55:38.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797776669.413031},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T14:24:29.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T14:24:29.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -271,7 +271,7 @@
       "area": "A4",
       "criterion": "overview tiles match the seed (8 total / 5 running / 1 upcoming / 1 draft / 56 of 70 seats)",
       "status": "PASS",
-      "detail": "{\"tiles\":{\"total\":\"8\",\"running\":\"5\",\"upcoming\":\"1\",\"drafts\":\"1\",\"enrolled\":\"56 / 70\"},\"tileRows\":[{\"key\":\"total\",\"expected\":\"8\",\"got\":\"8\"},{\"key\":\"running\",\"expected\":\"5\",\"got\":\"5\"},{\"key\":\"upcoming\",\"expected\":\"1\",\"got\":\"1\"},{\"key\":\"drafts\",\"expected\":\"1\",\"got\":\"1\"},{\"key\":\"enrolled\",\"expected\":\"56 / 70\",\"got\":\"56 / 70\"}]}",
+      "detail": "{\"tiles\":{\"total\":\"8\",\"running\":\"5\",\"upcoming\":\"1\",\"drafts\":\"1\",\"ended\":\"1\",\"enrolled\":\"56 / 70\"},\"tileRows\":[{\"key\":\"total\",\"expected\":\"8\",\"got\":\"8\"},{\"key\":\"running\",\"expected\":\"5\",\"got\":\"5\"},{\"key\":\"upcoming\",\"expected\":\"1\",\"got\":\"1\"},{\"key\":\"drafts\",\"expected\":\"1\",\"got\":\"1\"},{\"key\":\"enrolled\",\"expected\":\"56 / 70\",\"got\":\"56 / 70\"}]}",
       "evidence": [],
       "repro": "compare the tiles with academy/data/courses.json: published+running = 5; enrolled 15+13+14+8+6=56; seats 18+16+14+12+10=70"
     },
@@ -300,10 +300,58 @@
       "repro": "choose Draft in the status filter; only \"ROS 2 for Mobile Robots\" is listed"
     },
     {
+      "area": "A6b",
+      "criterion": "visibility filter: Public lists only running+published courses, Not public lists the rest, All restores 8",
+      "status": "PASS",
+      "detail": "{\"pubOk\":true,\"hidOk\":true,\"publicShown\":5,\"publicExpected\":5,\"hiddenShown\":3,\"hiddenExpected\":3,\"restored\":8,\"summary\":\"Showing 5 of 8 courses · Sorted by default order\"}",
+      "evidence": [],
+      "repro": "choose Public in the Visibility filter → only the 5 running, published courses remain; Not public → the other 3; All → 8 again"
+    },
+    {
+      "area": "A6c",
+      "criterion": "sorting: all six sort keys order rows correctly, the direction toggle reverses each, aria-label + summary follow, Default restores seed order",
+      "status": "PASS",
+      "detail": "{\"perKey\":{\"title\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true},\"start\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true},\"updated\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true},\"enrollment\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true},\"seats\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true},\"default\":{\"asc\":true,\"flipped\":true,\"ariaOk\":true,\"sumOk\":true}},\"backOk\":true}",
+      "evidence": [],
+      "repro": "pick each option in Sort by and compare the row order with the seed data; click the direction button → order reverses and the summary says descending; back to Default → original order"
+    },
+    {
+      "area": "A6d",
+      "criterion": "quick row toggles: Publish/Hide and Feature/Unfeature flip only that course, offer Undo, and Undo restores the sample state",
+      "status": "PASS",
+      "detail": "{\"pub\":{\"toggled\":true,\"labelBefore\":\"Hide\",\"labelAfter\":\"Publish\",\"labelRestored\":\"Hide\",\"toast1\":\"Unpublished “Applied Robotics Foundations” — hidden from the public page.\",\"undoShown\":true,\"chip1\":\"Edited — saved in this browser\",\"restored\":true,\"storeCleared\":true,\"undoHidden\":true,\"chip2\":\"Sample data\",\"toast2\":\"Undid: Unpublished “Applied Robotics Foundations”. Back to the untouched sample data.\"},\"feat\":{\"toggled\":true,\"labelBefore\":\"Unfeature\",\"labelAfter\":\"Feature\",\"labelRestored\":\"Unfeature\",\"toast1\":\"Removed “Applied Robotics Foundations” from featured courses.\",\"undoShown\":true,\"chip1\":\"Edited — saved in this browser\",\"restored\":true,\"storeCleared\":true,\"undoHidden\":true,\"chip2\":\"Sample data\",\"toast2\":\"Undid: Unfeatured “Applied Robotics Foundations”. Back to the untouched sample data.\"}}",
+      "evidence": [],
+      "repro": "click Publish/Hide (or Feature/Unfeature) on the first row → the store flips that one flag and the chip turns edited; click Undo → the flag is back and the chip says Sample data"
+    },
+    {
+      "area": "A6e",
+      "criterion": "bulk controls: ticking rows updates the count, Feature applies to the ticked courses, select-all ticks all 8, Hide unpublishes all 8, Undo restores each time",
+      "status": "PASS",
+      "detail": "{\"count1\":\"2 courses selected\",\"barShown\":true,\"featToast\":\"Featured 2 courses.\",\"allFeat\":true,\"countAfterUndo\":\"0 selected\",\"storeClearedAfterUndo\":true,\"countAll\":\"8 courses selected\",\"checkedAll\":true,\"hideToast\":\"Unpublished 8 courses.\",\"allUnpublished\":true,\"storeClearedAfterHideUndo\":true,\"countAfterUndo2\":\"0 selected\"}",
+      "evidence": [],
+      "repro": "tick two rows → “2 courses selected” → Feature → both featured, Undo clears it; tick the header checkbox → 8 selected → Hide → all unpublished, Undo → sample state restored"
+    },
+    {
+      "area": "A6f",
+      "criterion": "keyboard shortcuts: the Shortcuts dialog opens and closes with focus return, “/” focuses search and N opens New course (Esc closes it cleanly)",
+      "status": "PASS",
+      "detail": "{\"open1\":true,\"rowCount\":5,\"closed1\":true,\"focusAfterEsc\":\"btn-shortcuts\",\"closed2\":true,\"slashFocus\":\"search\",\"newOpen\":true,\"newClosed\":true,\"focusAfterNew\":\"btn-new\"}",
+      "evidence": [],
+      "repro": "open Keyboard shortcuts → 5 rows → Esc → focus back on the button; press / → search is focused; press N → New course opens; Esc → closes"
+    },
+    {
+      "area": "A6g",
+      "criterion": "Copy JSON copies the full 8-course courses.json envelope to the clipboard and confirms it in a toast",
+      "status": "PASS",
+      "detail": "{\"toastTxt\":\"Copied courses.json to the clipboard — 8 courses.\",\"clipLen\":12420,\"parsed\":true,\"count\":8,\"firstTitle\":\"Applied Robotics Foundations\"}",
+      "evidence": [],
+      "repro": "click Copy JSON → toast “Copied courses.json to the clipboard — 8 courses.”; the clipboard text parses as the courses envelope with 8 courses"
+    },
+    {
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T07:55:49.737Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Copied courses.json to the clipboard — 8 courses. Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T13:24:55.411Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -353,7 +401,7 @@
       "area": "A11",
       "criterion": "delete asks in an in-page confirmation (no native dialog), then removes the row",
       "status": "PASS",
-      "detail": "{\"delOk\":true,\"nativeConfirm\":false,\"deletedCount\":9,\"confirmText\":\"Delete “QA Edited Course”? The course is removed from this browser. This can’t be undone — export a copy first if you might want it back. It is published and ru\"}",
+      "detail": "{\"delOk\":true,\"nativeConfirm\":false,\"deletedCount\":9,\"confirmText\":\"Delete “QA Edited Course”? The course is removed from this browser. Use Undo straight after if you change your mind; it stays available until your next change o\"}",
       "evidence": [],
       "repro": "Delete the duplicated row → in-page confirm dialog names the course → confirm → 9 courses remain and the copy is gone"
     },
@@ -385,7 +433,7 @@
       "area": "A15",
       "criterion": "reset restores the 8 seed courses after an in-page confirmation",
       "status": "PASS",
-      "detail": "{\"confirmOpen\":true,\"confirmText\":\"Reset to sample data? This discards the 9 courses saved in this browser and restores the sample set from data/courses.json. It can’t be undo\",\"storeCount\":null}",
+      "detail": "{\"confirmOpen\":true,\"confirmText\":\"Reset to sample data? This replaces the 9 courses saved in this browser with the sample set from data/courses.json. Use Undo straight after \",\"storeCount\":null}",
       "evidence": [],
       "repro": "Reset to sample data → confirm → 8 seed courses are back, the QA course is gone, localStorage key is cleared"
     },
@@ -503,7 +551,7 @@
       "area": "C2",
       "criterion": "rendered text contrast on the admin page (4.5:1 body, 3:1 large)",
       "status": "PASS",
-      "detail": "{\"samples\":17,\"fails\":[]}",
+      "detail": "{\"samples\":18,\"fails\":[]}",
       "evidence": [
         "qa/evidence/academy/contrast-admin.json"
       ],
