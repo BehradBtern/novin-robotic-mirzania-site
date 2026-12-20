@@ -230,19 +230,31 @@ Single-page local-first admin. Must deliver:
    server cookie via `POST /api/auth/logout`.
 2. Top bar: mark + "Course admin", link "View public page" (`/academy/courses.html`, opens in same tab),
    data-state chip ("Sample data" when untouched seed, "Edited — saved in this browser" otherwise).
-3. Overview tiles computed live: total courses, running (published), upcoming, drafts, and total
-   enrolled / seats across running courses.
-4. Toolbar: search (title, instructor, category), status filter (All / Running / Upcoming / Draft /
-   Ended), "New course" primary button, Export JSON, Import JSON, Reset to sample data.
-5. Course list: table on desktop (Title + category, Status + published chip, Schedule, Dates,
-   Enrollment "13 / 16" with bar, actions) and stacked cards on narrow screens. A running,
-   published course collapses to one "Running · published" badge; every other combination keeps a
-   second chip only when it adds information. Dates sit on two lines (start, then end), never
-   splitting a year. Row actions: Edit, Duplicate, Delete (with confirmation dialog). Status
-   changes only happen through Edit (keeps validation in one place). The 500-course cap is
-   enforced on save and duplicate so the stored envelope can never become unreadable on reload.
-   Import accepts up to 8 MB; Export falls back to compact JSON above that size. Skip link targets
-   the course list (`#course-list`).
+3. Overview tiles computed live (six): total courses, running (published), upcoming, drafts, ended,
+   and total enrolled / seats across running courses.
+4. Toolbar: search (title, instructor, category, level, format, location, language, id, summary),
+   status filter (All / Running / Upcoming / Draft / Ended), visibility filter (All / Public /
+   Not public), sort by (Default order, Title, Start date, Recently updated, Fullest, Fewest seats
+   left) with a direction toggle that updates its aria-label, "New course" primary button, Export
+   JSON, Copy JSON, Import JSON, Reset to sample data. Sort and filters combine; the list line
+   reads "Showing N of M courses · Sorted by …" and an inline "Clear filters" link appears while
+   any filter is active (the empty state also offers Clear search & filters). Changing the sort
+   key resets the direction to that key's default.
+5. Course list: table above 1220px (selection checkbox, Title + category, Status + published chip,
+   Schedule, Dates, Enrollment "13 / 16" with bar, actions) and stacked cards at ≤1220px (each
+   card has its own checkbox). A running, published course collapses to one "Running · published"
+   badge; every other combination keeps a second chip only when it adds information. Dates sit
+   on two lines (start, then end), never splitting a year. Row actions: Edit, Duplicate,
+   Publish / Hide (one-click toggle, labelled for the next state), Feature / Unfeature (one-click
+   toggle), Delete (in-page confirmation). Status (Running / Upcoming / Draft / Ended) changes
+   only through Edit or the bulk status select, keeping validation in one place. Ticking rows
+   updates the bulk bar ("N courses selected"): status select + Apply status, Publish, Hide,
+   Feature, Unfeature, Delete (confirm names the count and courses), Clear, and a "Select all
+   shown" checkbox kept in sync with the header select-all (indeterminate on partial selection).
+   Bulk actions apply to the ticked courses, keep the selection, and report the count in a toast.
+   The 500-course cap is enforced on save and duplicate so the stored envelope can never become
+   unreadable on reload. Import accepts up to 8 MB; Export falls back to compact JSON above that
+   size. Skip link targets the course list (`#course-list`).
 6. Create/Edit dialog (native `<dialog>` or a focus-trapped modal): every field in the contract —
    title, category, level (select), summary (max 240 with counter), description, instructor,
    schedule days (checkboxes Sat..Fri), schedule time, startDate, endDate (date inputs),
@@ -254,14 +266,28 @@ Single-page local-first admin. Must deliver:
    suffix on collision) and `updatedAt` set on each save.
 7. Persistence: `localStorage` key `nrm.academy.courses.v1` storing the full envelope; graceful
    in-memory fallback with a notice. Saved changes survive reload. Export downloads
-   `courses.json` (the envelope). Import reads a chosen JSON file, validates shape and every
-   course (reports what is wrong instead of half-importing), then replaces the store after
-   confirmation. Reset restores the seed from `/academy/data/courses.json` after confirmation.
-8. Toasts (polite `aria-live`) for saved / duplicated / deleted / imported / reset / export. All
-   destructive actions confirm in-page (never `window.confirm`). Render everything with DOM APIs;
-   user strings never via `innerHTML`.
+   `courses.json` (the envelope); Copy JSON puts the same pretty envelope on the clipboard (with a
+   hidden-textarea fallback when the Clipboard API is unavailable or refused). Import reads a
+   chosen JSON file, validates shape and every course (reports what is wrong instead of
+   half-importing), then replaces the store after confirmation. Reset restores the seed from
+   `/academy/data/courses.json` after confirmation.
+   Single-level Undo: create, edit, duplicate, delete, quick toggles, every bulk action, import
+   and reset show an Undo bar naming what can be undone and stating it stays available until the
+   next change or reload. Undo (never offered across a reload) restores the previous envelope,
+   the edited flag/chip, the selection and localStorage (or removes the key when the untouched
+   sample data was restored), then clears itself. Deleting, bulk deleting and resetting explain
+   that Undo is available right after rather than claiming the action can't be undone.
+8. Toasts (polite `aria-live`) for saved / duplicated / deleted / published / featured / bulk
+   updates / imported / reset / export / copy / undo. All destructive actions confirm in-page
+   (never `window.confirm`). Render everything with DOM APIs; user strings never via `innerHTML`.
+   Keyboard shortcuts: `/` focuses search, `N` opens New course (ignored while typing in a field
+   or when a dialog is open), `Ctrl/⌘+S` or `Ctrl/⌘+Enter` saves the course editor, `Esc` closes
+   the open dialog or cancels a confirmation; the footer "Keyboard shortcuts" button opens a
+   dialog listing them (focus returns to the button on close).
 9. Responsive 390 → 1440 with no horizontal page overflow; all controls labelled; focus visible;
-   modal keyboard-operable; contrast >= 4.5:1 for body text; reduced-motion respected.
+   modal keyboard-operable; contrast >= 4.5:1 for body text; reduced-motion respected. Below
+   620px the course editor fills the screen (100vw × 100dvh, no outline gap) with its own
+   scrolling body and pinned footer.
 
 ## Acceptance checklist (Rigel / Ada use this)
 
@@ -270,6 +296,7 @@ Single-page local-first admin. Must deliver:
 - [ ] Filter chips (category when the running set supports it, otherwise level), Enquire links, details expander, progress bars and empty/error/retry states work.
 - [ ] Auth: unauthenticated `/academy/admin/` redirects to `/academy/admin/login`; admin assets/APIs return 401 (including encoded/dot-segment variants); wrong credentials and unknown users both get the same generic 401 without a cookie; valid credentials set an HttpOnly, SameSite=Strict session cookie (Secure on HTTPS); tampered/expired/forged tokens are refused; cross-origin login/logout get 403; five failures lock sign-in (429 + Retry-After); sign out clears the cookie and revisiting redirects to sign-in.
 - [ ] `/academy/admin/` (signed in): create → edit → duplicate → delete round-trips; validation errors are announced and block saving; state survives reload; export contains the edited set; import rejects malformed files and accepts a valid export; reset restores seed.
+- [ ] `/academy/admin/` controls: search (all fields), status + visibility filters, six sort keys with direction toggle, one-click Publish/Hide and Feature/Unfeature, row + header + bulk-bar selection, bulk status/Publish/Hide/Feature/Unfeature/Delete/Clear, single-level Undo for every mutation, Copy JSON, Keyboard shortcuts dialog, `/` `N` `Ctrl+S` `Enter` `Esc`; focus returns after every dialog and Undo.
 - [ ] No console errors or failed requests on either page at 390 and 1440; no horizontal overflow; keyboard-only path works for every control; focus returns after dialogs close.
 - [ ] Contrast audit passes for text/controls; reduced-motion leaves pages static.
 - [ ] Screenshots captured for Lens at 1440x900 and 390x844 for both pages.

@@ -72,7 +72,12 @@
             <span class="tile__value" id="tile-drafts">–</span>
             <span class="tile__sub">still being prepared</span>
           </li>
-          <li class="tile tile--wide" data-tile="enrolled">
+          <li class="tile" data-tile="ended">
+            <span class="tile__label">Ended</span>
+            <span class="tile__value" id="tile-ended">–</span>
+            <span class="tile__sub">finished cohorts</span>
+          </li>
+          <li class="tile" data-tile="enrolled">
             <span class="tile__label">Enrolled / seats</span>
             <span class="tile__value" id="tile-enrolled">–</span>
             <span class="tile__sub" id="tile-enrolled-sub">across public running courses</span>
@@ -86,7 +91,7 @@
         <div class="toolbar">
           <div class="toolbar__field toolbar__field--search">
             <label for="search">Search</label>
-            <input id="search" type="search" placeholder="Title, instructor or category" autocomplete="off" spellcheck="false">
+            <input id="search" type="search" placeholder="Title, instructor, category, location…" autocomplete="off" spellcheck="false">
           </div>
           <div class="toolbar__field toolbar__field--status">
             <label for="status-filter">Status</label>
@@ -98,16 +103,74 @@
               <option value="ended">Ended</option>
             </select>
           </div>
+          <div class="toolbar__field toolbar__field--visibility">
+            <label for="visibility-filter">Visibility</label>
+            <select id="visibility-filter">
+              <option value="all">All visibility</option>
+              <option value="public">Public now</option>
+              <option value="hidden">Not public</option>
+            </select>
+          </div>
+          <div class="toolbar__field toolbar__field--sort">
+            <label for="sort-by">Sort by</label>
+            <div class="sortrow">
+              <select id="sort-by">
+                <option value="default">Default order</option>
+                <option value="title">Title</option>
+                <option value="start">Start date</option>
+                <option value="updated">Last updated</option>
+                <option value="enrollment">Enrollment</option>
+                <option value="seats">Seats left</option>
+              </select>
+              <button type="button" id="sort-dir" class="btn sortdir" aria-label="Reverse sort direction" title="Reverse sort direction">
+                <span id="sort-dir-icon" aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </div>
           <div class="toolbar__actions">
             <button type="button" id="btn-new" class="btn btn--primary">New course</button>
             <button type="button" id="btn-export" class="btn">Export JSON</button>
+            <button type="button" id="btn-copy" class="btn">Copy JSON</button>
             <button type="button" id="btn-import" class="btn">Import JSON</button>
             <button type="button" id="btn-reset" class="btn btn--quiet">Reset to sample data</button>
             <input type="file" id="import-file" accept=".json,application/json" hidden>
           </div>
         </div>
 
-        <p id="list-summary" class="list__summary" aria-live="polite"></p>
+        <div id="bulk-bar" class="bulk-bar" role="region" aria-label="Bulk actions" hidden>
+          <label class="checkline">
+            <input type="checkbox" id="select-all-bar" class="rowcheck">
+            <span>Select all shown</span>
+          </label>
+          <span id="selection-count" class="bulk-bar__count" aria-live="polite">0 selected</span>
+          <div class="bulk-bar__actions">
+            <label class="sr-only" for="bulk-status">Set status for selected courses</label>
+            <select id="bulk-status" class="bulk-select">
+              <option value="">Set status…</option>
+              <option value="running">Running</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="draft">Draft</option>
+              <option value="ended">Ended</option>
+            </select>
+            <button type="button" id="bulk-status-apply" class="btn btn--sm" title="Apply the chosen status to the selected courses">Apply status</button>
+            <button type="button" id="bulk-publish" class="btn btn--sm" title="Mark the selected courses as published">Publish</button>
+            <button type="button" id="bulk-hide" class="btn btn--sm" title="Unpublish the selected courses">Hide</button>
+            <button type="button" id="bulk-feature" class="btn btn--sm" title="Feature the selected courses">Feature</button>
+            <button type="button" id="bulk-unfeature" class="btn btn--sm" title="Remove featured status from the selected courses">Unfeature</button>
+            <button type="button" id="bulk-delete" class="btn btn--sm btn--danger-quiet" title="Delete the selected courses">Delete</button>
+            <button type="button" id="bulk-clear" class="btn btn--sm btn--ghost" title="Clear the selection">Clear</button>
+          </div>
+        </div>
+
+        <div id="undo-bar" class="undo-bar" role="region" aria-label="Undo last action" hidden>
+          <p id="undo-text" class="undo-bar__text"></p>
+          <button type="button" id="btn-undo" class="btn btn--sm btn--undo">Undo</button>
+        </div>
+
+        <div class="list__meta">
+          <p id="list-summary" class="list__summary" aria-live="polite"></p>
+          <button type="button" id="btn-clear-inline" class="linkbtn" hidden>Clear filters</button>
+        </div>
 
         <div id="data-error" class="data-error" hidden>
           <h3 class="data-error__title">The courses couldn’t be loaded</h3>
@@ -119,6 +182,7 @@
           <table class="ctable" id="course-table">
             <caption class="sr-only">Courses saved in this browser</caption>
             <colgroup>
+              <col class="col-select">
               <col>
               <col class="col-status">
               <col class="col-schedule">
@@ -128,6 +192,11 @@
             </colgroup>
             <thead>
               <tr>
+                <th scope="col" class="cell-select">
+                  <label class="checkhit" title="Select all shown">
+                    <input type="checkbox" id="select-all" class="rowcheck" aria-label="Select all shown courses">
+                  </label>
+                </th>
                 <th scope="col">Course</th>
                 <th scope="col">Status</th>
                 <th scope="col">Schedule</th>
@@ -146,7 +215,7 @@
           <h3 class="empty__title" id="empty-title">No courses match</h3>
           <p class="empty__text" id="empty-text"></p>
           <div class="empty__actions">
-            <button type="button" id="btn-clear-filters" class="btn">Clear search &amp; status filter</button>
+            <button type="button" id="btn-clear-filters" class="btn">Clear search &amp; filters</button>
             <button type="button" id="btn-empty-new" class="btn btn--primary" hidden>New course</button>
           </div>
         </div>
@@ -154,6 +223,7 @@
 
       <footer class="foot">
         <a class="foot__courses" href="/academy/courses.html">See available courses</a>
+        <button type="button" id="btn-shortcuts" class="foot__link" aria-haspopup="dialog">Keyboard shortcuts</button>
       </footer>
     </main>
   </div>
@@ -409,6 +479,26 @@
       <ul id="report-list" class="report__list"></ul>
       <div class="dialog__footer">
         <button type="button" id="report-close" class="btn btn--primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+  <!-- ===================================================================
+       KEYBOARD SHORTCUTS DIALOG
+       =================================================================== -->
+  <dialog id="shortcuts-dialog" class="dialog dialog--shortcuts" aria-labelledby="shortcuts-title">
+    <div class="dialog__inner">
+      <p class="kicker">Help</p>
+      <h2 id="shortcuts-title" class="dialog__title">Keyboard shortcuts</h2>
+      <dl class="shortcuts">
+        <div class="shortcuts__row"><dt><kbd>/</kbd></dt><dd>Focus the search box</dd></div>
+        <div class="shortcuts__row"><dt><kbd>N</kbd></dt><dd>New course, when not typing</dd></div>
+        <div class="shortcuts__row"><dt><kbd>Ctrl</kbd> + <kbd>S</kbd></dt><dd>Save the course editor</dd></div>
+        <div class="shortcuts__row"><dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Save the course editor</dd></div>
+        <div class="shortcuts__row"><dt><kbd>Esc</kbd></dt><dd>Close the open dialog or cancel a confirmation</dd></div>
+      </dl>
+      <p class="dialog__hint">On a Mac use ⌘ instead of Ctrl. Single-key shortcuts are ignored while you are typing.</p>
+      <div class="dialog__footer">
+        <button type="button" id="shortcuts-close" class="btn btn--primary">Close</button>
       </div>
     </div>
   </dialog>

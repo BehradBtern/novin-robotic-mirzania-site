@@ -365,13 +365,14 @@ async function runPublicChecks() {
         if (!allowedUntracked(p)) unexpected.push(l);
       } else {
         modified.push(p);
-        if ((!EXPECT_MOD.includes(p) && !QA_FILES.includes(p)) || !l.startsWith(' M')) unexpected.push(l);
+        if ((!EXPECT_MOD.includes(p) && !QA_FILES.includes(p) && !p.startsWith('academy/')) || !l.startsWith(' M')) unexpected.push(l);
       }
     }
     /* Any dirty main-site file must be one of the five CTA files (E1's release
-       scope). A clean tree means the v1.6.x change is already committed; a
-       subset is fine when a later pass only retunes one of them (type, say). */
-    const mainModified = modified.filter((p) => !QA_FILES.includes(p));
+       scope); academy/ includes the admin panel and public courses page. A
+       clean tree means the v1.6.x change is already committed; a subset is
+       fine when a later pass only retunes one of them (type, say). */
+    const mainModified = modified.filter((p) => !QA_FILES.includes(p) && !p.startsWith('academy/'));
     const missingMod = EXPECT_MOD.filter((f) => !mainModified.includes(f));
     const mainScopeOk = mainModified.every((p) => EXPECT_MOD.includes(p));
     const read = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return ''; } };
@@ -1292,6 +1293,242 @@ async function runAdminChecks() {
     }
     add('A6', 'status filter narrows to drafts, All restores', statusOk, JSON.stringify(statusDetail), [],
       'choose Draft in the status filter; only "ROS 2 for Mobile Robots" is listed');
+
+    /* ---------- A6b-g: admin controls added for more control (visibility, sort, quick toggles, bulk, shortcuts, copy) ---------- */
+    const qaWait = (ms) => delay(ms);
+    const qaLastToast = () => page.evaluate(() => { const t = document.querySelectorAll('#toasts .toast'); return t.length ? t[t.length - 1].textContent.replace(/\s+/g, ' ').trim() : ''; });
+    const qaRowTitles = () => page.evaluate(() => [...document.querySelectorAll('#course-tbody tr')].map((r) => { const t = r.querySelector('.c-title'); return t ? t.textContent.trim() : ''; }));
+    const qaSelect = async (selector, value) => {
+      const h = await page.$(selector);
+      if (!h) return false;
+      const ok = await h.evaluate((s, v) => {
+        const opt = [...s.options].find((o) => o.value === v);
+        if (!opt) return false;
+        s.value = v;
+        s.dispatchEvent(new Event('input', { bubbles: true }));
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }, value);
+      await h.dispose();
+      await delay(350);
+      return ok;
+    };
+    const qaStore = async () => { try { return await adminStore(page); } catch (e) { return { error: e.message }; } };
+
+    // A6b: visibility filter (public = running + published; Not public = everything else)
+    let visOk = false, visDetail = {};
+    try {
+      const publicNow = seedCourses.filter((c) => c.published === true && c.status === 'running').map((c) => c.title);
+      const hiddenNow = seedCourses.filter((c) => !(c.published === true && c.status === 'running')).map((c) => c.title);
+      if (await qaSelect('#visibility-filter', 'public')) {
+        const shown = await qaRowTitles();
+        const summary = (await page.$eval('#list-summary', (e) => e.textContent).catch(() => '')) || '';
+        const pubOk = shown.length === publicNow.length && publicNow.every((t) => shown.includes(t)) && new RegExp('Showing ' + publicNow.length + ' of 8 courses').test(summary);
+        await qaSelect('#visibility-filter', 'hidden');
+        const shown2 = await qaRowTitles();
+        const hidOk = shown2.length === hiddenNow.length && hiddenNow.every((t) => shown2.includes(t));
+        await qaSelect('#visibility-filter', 'all');
+        const after = await qaRowTitles();
+        visDetail = { pubOk, hidOk, publicShown: shown.length, publicExpected: publicNow.length, hiddenShown: shown2.length, hiddenExpected: hiddenNow.length, restored: after.length, summary };
+        visOk = pubOk && hidOk && after.length === 8;
+      }
+    } catch (e) { visDetail = { error: e.message }; }
+    add('A6b', 'visibility filter: Public lists only running+published courses, Not public lists the rest, All restores 8', visOk, JSON.stringify(visDetail), [],
+      'choose Public in the Visibility filter → only the 5 running, published courses remain; Not public → the other 3; All → 8 again');
+
+    // A6c: sorting every sort key, direction toggle and reset
+    const qaNorm = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    const qaExpectedOrder = (key, dir) => {
+      const rows = seedCourses.map((c, i) => ({ c, i }));
+      if (key !== 'default') {
+        rows.sort((A, B) => {
+          const a = A.c, b = B.c; let cmp = 0;
+          if (key === 'title') { const at = qaNorm(a.title), bt = qaNorm(b.title); cmp = at < bt ? -1 : at > bt ? 1 : 0; }
+          else if (key === 'start') cmp = a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0;
+          else if (key === 'updated') cmp = (Date.parse(a.updatedAt) || 0) - (Date.parse(b.updatedAt) || 0);
+          else if (key === 'enrollment') cmp = (a.enrolled * b.capacity) - (b.enrolled * a.capacity);
+          else if (key === 'seats') cmp = Math.max(0, a.capacity - a.enrolled) - Math.max(0, b.capacity - b.enrolled);
+          if (cmp === 0) cmp = A.i - B.i;
+          return dir === 'desc' ? -cmp : cmp;
+        });
+      } else if (dir === 'desc') rows.reverse();
+      return rows.map((r) => r.c.title);
+    };
+    let sortOk = false, sortDetail = {};
+    try {
+      const sortDefaults = { 'default': 'asc', title: 'asc', start: 'asc', updated: 'desc', enrollment: 'desc', seats: 'asc' };
+      const perKey = {};
+      let allOk = true;
+      for (const key of ['title', 'start', 'updated', 'enrollment', 'seats', 'default']) {
+        if (!(await qaSelect('#sort-by', key))) { allOk = false; perKey[key] = 'select missing'; continue; }
+        const got = await qaRowTitles();
+        const exp = qaExpectedOrder(key, sortDefaults[key]);
+        let ok = JSON.stringify(got) === JSON.stringify(exp);
+        await qaSelect('#sort-by', key); // re-selecting resets direction to the key's default
+        const dirBtn = await visibleHandle(page, '#sort-dir');
+        if (dirBtn) await dirBtn.click();
+        await delay(400);
+        const got2 = await qaRowTitles();
+        const flipped = sortDefaults[key] === 'asc' ? 'desc' : 'asc';
+        const exp2 = qaExpectedOrder(key, flipped);
+        const ok2 = JSON.stringify(got2) === JSON.stringify(exp2);
+        const aria = await page.$eval('#sort-dir', (b) => b.getAttribute('aria-label') || '').catch(() => '');
+        const ariaOk = new RegExp(flipped === 'asc' ? 'ascending' : 'descending', 'i').test(aria);
+        const summary = (await page.$eval('#list-summary', (e) => e.textContent).catch(() => '')) || '';
+        const sumOk = /Sorted by /.test(summary);
+        perKey[key] = { asc: ok, flipped: ok2, ariaOk, sumOk };
+        allOk = allOk && ok && ok2 && ariaOk && sumOk;
+      }
+      await qaSelect('#sort-by', 'default');
+      const back = await qaRowTitles();
+      const backOk = JSON.stringify(back) === JSON.stringify(seedCourses.map((c) => c.title));
+      sortDetail = { perKey, backOk };
+      sortOk = allOk && backOk;
+    } catch (e) { sortDetail = { error: e.message }; }
+    add('A6c', 'sorting: all six sort keys order rows correctly, the direction toggle reverses each, aria-label + summary follow, Default restores seed order', sortOk, JSON.stringify(sortDetail), [],
+      'pick each option in Sort by and compare the row order with the seed data; click the direction button → order reverses and the summary says descending; back to Default → original order');
+
+    // A6d: one-click Publish/Hide and Feature/Unfeature on a row + Undo
+    let rowToggleOk = false, rowToggleDetail = {};
+    try {
+      const c0 = seedCourses[0];
+      const pubSel = `#course-tbody tr[data-id="${c0.id}"] button[data-action="toggle-publish"]`;
+      const featSel = `#course-tbody tr[data-id="${c0.id}"] button[data-action="toggle-featured"]`;
+      const step = async (selector, field) => {
+        const btn = await visibleHandle(page, selector);
+        if (!btn) return { error: 'button missing: ' + selector };
+        const labelBefore = await page.$eval(selector, (b) => b.textContent.trim());
+        await btn.click();
+        await delay(500);
+        const st1 = await qaStore();
+        const c1 = st1 && st1.courses ? st1.courses.find((c) => c.id === c0.id) : null;
+        const labelAfter = await page.$eval(selector, (b) => b.textContent.trim());
+        const toast1 = await qaLastToast();
+        const undoShown = await page.evaluate(() => { const b = document.getElementById('undo-bar'); return !!b && !b.hidden; });
+        const chip1 = await page.evaluate(() => (document.getElementById('data-chip') || {}).textContent || '');
+        const undoBtn = await visibleHandle(page, '#btn-undo');
+        if (undoBtn) await undoBtn.click();
+        await delay(500);
+        const st2 = await qaStore();
+        const c2 = st2 && st2.courses ? st2.courses.find((c) => c.id === c0.id) : null;
+        const labelRestored = await page.$eval(selector, (b) => b.textContent.trim()).catch(() => null);
+        const undoHidden = await page.evaluate(() => { const b = document.getElementById('undo-bar'); return !b || b.hidden; });
+        const chip2 = await page.evaluate(() => (document.getElementById('data-chip') || {}).textContent || '');
+        const toast2 = await qaLastToast();
+        const restoredFlag = st2 === null || (!!c2 && c2[field] === (c0[field] === true));
+        return { toggled: !!c1 && c1[field] === !(c0[field] === true), labelBefore, labelAfter, labelRestored, toast1, undoShown, chip1, restored: restoredFlag && labelRestored === labelBefore && labelAfter !== labelBefore, storeCleared: st2 === null, undoHidden, chip2, toast2 };
+      };
+      const pub = await step(pubSel, 'published');
+      const feat = await step(featSel, 'featured');
+      rowToggleDetail = { pub, feat };
+      rowToggleOk = !pub.error && !feat.error && pub.toggled && /^(Published|Unpublished) /.test(pub.toast1) && pub.undoShown && /edited/i.test(pub.chip1) && pub.restored && pub.storeCleared && pub.undoHidden && /sample data/i.test(pub.chip2) && /^Undid: /.test(pub.toast2) &&
+        feat.toggled && /^(Featured|Unfeatured|Removed) /.test(feat.toast1) && feat.undoShown && feat.restored && feat.storeCleared && feat.undoHidden && /sample data/i.test(feat.chip2);
+    } catch (e) { rowToggleDetail = { error: e.message }; }
+    add('A6d', 'quick row toggles: Publish/Hide and Feature/Unfeature flip only that course, offer Undo, and Undo restores the sample state', rowToggleOk, JSON.stringify(rowToggleDetail), [],
+      'click Publish/Hide (or Feature/Unfeature) on the first row → the store flips that one flag and the chip turns edited; click Undo → the flag is back and the chip says Sample data');
+
+    // A6e: bulk selection and bulk actions with Undo
+    let bulkOk = false, bulkDetail = {};
+    try {
+      const ids = [seedCourses[0].id, seedCourses[1].id];
+      for (const id of ids) {
+        const cb = await page.$(`#course-tbody input[data-select-id="${id}"]`);
+        if (cb) { await cb.click(); await cb.dispose(); }
+        await delay(180);
+      }
+      const count1 = await page.$eval('#selection-count', (e) => e.textContent.trim()).catch(() => '');
+      const barShown = await page.evaluate(() => { const b = document.getElementById('bulk-bar'); return !!b && !b.hidden; });
+      const featBtn = await visibleHandle(page, '#bulk-feature');
+      if (featBtn) await featBtn.click();
+      await delay(500);
+      const stF = await qaStore();
+      const featToast = await qaLastToast();
+      const allFeat = !!stF && stF.courses && ids.every((id) => { const c = stF.courses.find((x) => x.id === id); return c && c.featured === true; });
+      const undo1 = await visibleHandle(page, '#btn-undo');
+      if (undo1) await undo1.click();
+      await delay(500);
+      const stU = await qaStore();
+      const countAfterUndo = await page.$eval('#selection-count', (e) => e.textContent.trim()).catch(() => '');
+      // select all via the header checkbox, then bulk Hide
+      const sa = await visibleHandle(page, '#select-all');
+      if (sa) await sa.click();
+      await delay(350);
+      const countAll = await page.$eval('#selection-count', (e) => e.textContent.trim()).catch(() => '');
+      const checkedAll = await page.$$eval('#course-tbody input[data-select-id]', (els) => els.length === 8 && els.every((e) => e.checked));
+      const hideBtn = await visibleHandle(page, '#bulk-hide');
+      if (hideBtn) await hideBtn.click();
+      await delay(500);
+      const stH = await qaStore();
+      const hideToast = await qaLastToast();
+      const allUnpublished = !!stH && stH.courses && stH.courses.length === 8 && stH.courses.every((c) => c.published === false);
+      const undo2 = await visibleHandle(page, '#btn-undo');
+      if (undo2) await undo2.click();
+      await delay(500);
+      const stR = await qaStore();
+      const countAfterUndo2 = await page.$eval('#selection-count', (e) => e.textContent.trim()).catch(() => '');
+      bulkDetail = { count1, barShown, featToast, allFeat, countAfterUndo, storeClearedAfterUndo: stU === null, countAll, checkedAll, hideToast, allUnpublished, storeClearedAfterHideUndo: stR === null, countAfterUndo2 };
+      bulkOk = count1 === '2 courses selected' && barShown && allFeat && /^Featured 2 courses\./.test(featToast) && stU === null && countAfterUndo === '0 selected' &&
+        countAll === '8 courses selected' && checkedAll && allUnpublished && /^Unpublished 8 courses\./.test(hideToast) && stR === null && countAfterUndo2 === '0 selected';
+    } catch (e) { bulkDetail = { error: e.message }; }
+    add('A6e', 'bulk controls: ticking rows updates the count, Feature applies to the ticked courses, select-all ticks all 8, Hide unpublishes all 8, Undo restores each time', bulkOk, JSON.stringify(bulkDetail), [],
+      'tick two rows → “2 courses selected” → Feature → both featured, Undo clears it; tick the header checkbox → 8 selected → Hide → all unpublished, Undo → sample state restored');
+
+    // A6f: keyboard shortcuts dialog + / and N shortcuts
+    let scOk = false, scDetail = {};
+    try {
+      const scBtn = await visibleHandle(page, '#btn-shortcuts');
+      if (scBtn) {
+        await scBtn.click();
+        await delay(400);
+        const open1 = await page.evaluate(() => { const d = document.getElementById('shortcuts-dialog'); return !!(d && d.open); });
+        const rows = await page.$$eval('#shortcuts-dialog .shortcuts__row', (els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+        await page.keyboard.press('Escape');
+        await delay(500);
+        const closed1 = await page.evaluate(() => { const d = document.getElementById('shortcuts-dialog'); return !(d && d.open); });
+        const ae = await activeElement(page);
+        const scBtn2 = await visibleHandle(page, '#btn-shortcuts');
+        if (scBtn2) { await scBtn2.click(); await delay(400); }
+        const scClose = await visibleHandle(page, '#shortcuts-close');
+        if (scClose) await scClose.click();
+        await delay(500);
+        const closed2 = await page.evaluate(() => { const d = document.getElementById('shortcuts-dialog'); return !(d && d.open); });
+        await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+        await page.keyboard.press('/');
+        await delay(350);
+        const slashFocus = await activeElement(page);
+        await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+        await page.keyboard.press('n');
+        await delay(500);
+        const newOpen = await page.evaluate(() => { const d = document.getElementById('course-dialog'); return !!(d && d.open); });
+        await page.keyboard.press('Escape');
+        await delay(500);
+        const newClosed = await page.evaluate(() => { const d = document.getElementById('course-dialog'); return !(d && d.open); });
+        const aeAfterNew = await activeElement(page);
+        scDetail = { open1, rowCount: rows.length, closed1, focusAfterEsc: ae && ae.id, closed2, slashFocus: slashFocus && slashFocus.id, newOpen, newClosed, focusAfterNew: aeAfterNew && aeAfterNew.id };
+        scOk = open1 && rows.length === 5 && closed1 && !!ae && ae.id === 'btn-shortcuts' && closed2 && !!slashFocus && slashFocus.id === 'search' && newOpen && newClosed;
+      }
+    } catch (e) { scDetail = { error: e.message }; }
+    add('A6f', 'keyboard shortcuts: the Shortcuts dialog opens and closes with focus return, “/” focuses search and N opens New course (Esc closes it cleanly)', scOk, JSON.stringify(scDetail), [],
+      'open Keyboard shortcuts → 5 rows → Esc → focus back on the button; press / → search is focused; press N → New course opens; Esc → closes');
+
+    // A6g: Copy JSON
+    let copyOk = false, copyDetail = {};
+    try {
+      await browser.defaultBrowserContext().overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']).catch(() => {});
+      const copyBtn = await visibleHandle(page, '#btn-copy');
+      if (copyBtn) {
+        await copyBtn.click();
+        await delay(700);
+        const toastTxt = await qaLastToast();
+        let clip = '';
+        try { clip = await page.evaluate(() => navigator.clipboard.readText()); } catch (e) { copyDetail.readError = e.message; }
+        let env = null; try { env = JSON.parse(clip); } catch (e) {}
+        copyDetail = Object.assign(copyDetail, { toastTxt, clipLen: clip.length, parsed: !!env, count: env && env.courses ? env.courses.length : null, firstTitle: env && env.courses && env.courses[0] && env.courses[0].title });
+        copyOk = /Copied courses\.json to the clipboard/.test(toastTxt) && /8 courses/.test(toastTxt) && !!env && Array.isArray(env.courses) && env.courses.length === 8 && env.courses[0].id === seedCourses[0].id;
+      }
+    } catch (e) { copyDetail = { error: e.message }; }
+    add('A6g', 'Copy JSON copies the full 8-course courses.json envelope to the clipboard and confirms it in a toast', copyOk, JSON.stringify(copyDetail), [],
+      'click Copy JSON → toast “Copied courses.json to the clipboard — 8 courses.”; the clipboard text parses as the courses envelope with 8 courses');
 
     /* ---------- A7/A8: create + validation ---------- */
     const newBtn = (await visibleHandle(page, '#btn-new')) || (await textControl(page, /new course|add course|create course/i, { root: 'body' }));

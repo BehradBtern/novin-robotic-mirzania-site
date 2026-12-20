@@ -161,27 +161,48 @@ no plaintext credential or secret is in git.
 - **Server-enforced sign-in**: opening `/academy/admin/` without a valid session lands on the
   sign-in page. Signing in sets the server session cookie; refresh and new tabs stay signed in,
   and **Sign out** clears the cookie and returns to sign-in. See the security model above.
-- **Overview tiles**: total, running + published, upcoming, drafts, enrolled / seats across running
-  courses.
-- **Toolbar**: search (title, instructor, category), status filter, **New course**, **Export JSON**,
-  **Import JSON**, **Reset to sample data**.
-- **Course list**: table on desktop, stacked cards on phones. Row actions: Edit, Duplicate, Delete.
-  A running, published course shows one teal "Running · published" badge; other states keep a
+- **Overview tiles** (six): total, running + published, upcoming, drafts, ended, enrolled / seats
+  across running courses.
+- **Toolbar**: search across title, instructor, category, level, format, location, language, id
+  and summary; status filter; visibility filter (All / Public / Not public, where Public means
+  running + published); sort by (Default order, Title, Start date, Recently updated, Fullest,
+  Fewest seats left) with a direction toggle; **New course**, **Export JSON**, **Copy JSON**,
+  **Import JSON**, **Reset to sample data**. Sort and filters combine; the line above the list
+  says "Showing N of M courses · Sorted by …" and an inline **Clear filters** link appears while
+  any filter is active (the empty state also offers **Clear search & filters**).
+- **Course list**: table on desktop (above 1220px), stacked cards on phones and narrow tablets
+  (≤1220px). Row actions: **Edit**, **Duplicate**, **Publish / Hide**, **Feature / Unfeature**,
+  **Delete**. The publish and featured actions are one-click toggles labelled for what they will
+  do. A running, published course shows one teal "Running · published" badge; other states keep a
   second chip only when it adds information (e.g. Upcoming + Published, Draft + Not published).
   Featured sits beside the title with a screen-reader note that it is listed first on the public
   page. Dates always sit on two lines (start, then end) so a year never splits.
+- **Bulk controls**: each row and card has a checkbox; the bulk bar reads "N courses selected" and
+  offers a status select + **Apply status**, **Publish**, **Hide**, **Feature**, **Unfeature**,
+  **Delete** (confirm names the count and courses), **Clear** and **Select all shown**, kept in
+  sync with the header select-all (indeterminate on a partial pick). Bulk actions keep the
+  selection and confirm the count in a toast.
+- **Undo**: a single-level Undo bar appears after create, edit, duplicate, delete, quick toggles,
+  bulk actions, import and reset, naming what will be undone and saying it stays available until
+  the next change or reload. Undo restores the previous courses, edited flag/chip and selection
+  (and removes the localStorage key again when the untouched sample data came back).
+- **Keyboard shortcuts**: `/` focuses search, `N` opens New course when not typing,
+  `Ctrl/⌘+S` or `Ctrl/⌘+Enter` saves the editor, `Esc` closes a dialog or cancels a confirmation.
+  The footer **Keyboard shortcuts** button lists them in a dialog.
 - **Limits**: the store holds at most 500 courses; saving a new one or duplicating at the cap is
   refused with a clear message. Import accepts files up to 8 MB (a pretty-printed 500-course export
   is about 2.6 MB); Export falls back to compact JSON if the pretty text would ever exceed that.
 - **Skip link** jumps straight to the course list; the Reset button keeps a visible border.
 - **Editor dialog**: every field in the data contract, inline validation tied with
   `aria-describedby` / `aria-invalid`, focus moves to the first invalid field, unsaved-changes
-  confirm, focus returns to the trigger. New courses get a unique `crs_<slug>` id.
+  confirm, focus returns to the trigger. New courses get a unique `crs_<slug>` id. Below 620px
+  the dialog fills the screen with its own scrolling body and a pinned Cancel / Save footer.
 - **Persistence**: `localStorage` key `nrm.academy.courses.v1`. Changes stay in that browser until
   exported; the chip in the top bar reads "Sample data" or "Edited — saved in this browser".
-- **Export** downloads a `courses.json` in the same envelope as the seed file. **Import** validates
-  the whole file first and reports every problem instead of half-importing. **Reset** restores the
-  seed after an in-page confirmation.
+- **Copy JSON** puts the same pretty envelope on the clipboard (hidden-textarea fallback if the
+  Clipboard API is unavailable or refused). **Export** downloads a `courses.json` in the same
+  envelope as the seed file. **Import** validates the whole file first and reports every problem
+  instead of half-importing. **Reset** restores the seed after an in-page confirmation.
 - Admin browser code still uses no frameworks, no build step and no external requests. The repo
   now has one production dependency on Vercel (`@vercel/functions` for Routing Middleware) and
   runs on Node 22+; `puppeteer-core` remains a dev-only QA dependency.
@@ -218,10 +239,16 @@ ephemeral QA credentials in memory). It writes:
 - `qa/academy-qa-summary.json` — the same results as JSON
 - `qa/evidence/academy/` — screenshots at 1440, 768 and 390, dialog shot, contrast + export samples
 
-It now includes server-gate, login-hardening, lockout, session-integrity, middleware-parity and
-source-hygiene checks (A19–A24) alongside the public-page and admin editing checks.
+It includes server-gate, login-hardening, lockout, session-integrity, middleware-parity and
+source-hygiene checks (A19–A24) alongside the public-page and admin editing checks, plus checks for
+the visibility filter, all six sort keys and their direction toggle, one-click row toggles, bulk
+selection and bulk actions, Undo, keyboard shortcuts and Copy JSON (A6b–A6g).
 
-Last run on 2026-12-19: **READY — 56 pass, 0 fail, 0 skipped.**
+A separate human-style probe walks every control in the panel through real clicks, typing and file
+choices on desktop and phone (`node qa/probes/admin-probe.mjs` while a local server runs on
+`PROBE_BASE`, default `http://localhost:8099`); its screenshots and JSON report stay in `qa/.tmp/`.
+
+Last run on 2026-12-20: **READY — 64 pass, 0 fail, 0 skipped.**
 
 ## What is deliberately not done yet
 

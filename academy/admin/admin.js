@@ -42,6 +42,9 @@
   var STATUSES = ['draft', 'upcoming', 'running', 'ended'];
   var STATUS_LABEL = { draft: 'Draft', upcoming: 'Upcoming', running: 'Running', ended: 'Ended' };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /* Sensible starting direction for each sort; the arrow button reverses it. */
+  var SORT_DEFAULTS = { 'default': 'asc', title: 'asc', start: 'asc', updated: 'desc', enrollment: 'desc', seats: 'asc' };
+  var NARROW_QUERY = '(max-width: 1220px)';
 
   var ID_RE = /^crs_[a-z0-9-]+$/;
   var TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)–([01]\d|2[0-3]):([0-5]\d)$/;
@@ -607,16 +610,38 @@
     dom.tileRunning = $('tile-running');
     dom.tileUpcoming = $('tile-upcoming');
     dom.tileDrafts = $('tile-drafts');
+    dom.tileEnded = $('tile-ended');
     dom.tileEnrolled = $('tile-enrolled');
     dom.tileEnrolledSub = $('tile-enrolled-sub');
     dom.search = $('search');
     dom.statusFilter = $('status-filter');
+    dom.visibilityFilter = $('visibility-filter');
+    dom.sortBy = $('sort-by');
+    dom.sortDir = $('sort-dir');
+    dom.sortDirIcon = $('sort-dir-icon');
     dom.btnNew = $('btn-new');
     dom.btnExport = $('btn-export');
+    dom.btnCopy = $('btn-copy');
     dom.btnImport = $('btn-import');
     dom.btnReset = $('btn-reset');
     dom.importFile = $('import-file');
+    dom.bulkBar = $('bulk-bar');
+    dom.selectAllBar = $('select-all-bar');
+    dom.selectAll = $('select-all');
+    dom.selectionCount = $('selection-count');
+    dom.bulkStatus = $('bulk-status');
+    dom.bulkStatusApply = $('bulk-status-apply');
+    dom.bulkPublish = $('bulk-publish');
+    dom.bulkHide = $('bulk-hide');
+    dom.bulkFeature = $('bulk-feature');
+    dom.bulkUnfeature = $('bulk-unfeature');
+    dom.bulkDelete = $('bulk-delete');
+    dom.bulkClear = $('bulk-clear');
+    dom.undoBar = $('undo-bar');
+    dom.undoText = $('undo-text');
+    dom.btnUndo = $('btn-undo');
     dom.listSummary = $('list-summary');
+    dom.btnClearInline = $('btn-clear-inline');
     dom.dataError = $('data-error');
     dom.dataErrorText = $('data-error-text');
     dom.btnRetry = $('btn-retry');
@@ -628,6 +653,7 @@
     dom.emptyText = $('empty-text');
     dom.btnClearFilters = $('btn-clear-filters');
     dom.btnEmptyNew = $('btn-empty-new');
+    dom.btnShortcuts = $('btn-shortcuts');
 
     dom.courseDialog = $('course-dialog');
     dom.courseForm = $('course-form');
@@ -673,6 +699,9 @@
     dom.reportIntro = $('report-intro');
     dom.reportList = $('report-list');
     dom.reportClose = $('report-close');
+
+    dom.shortcutsDialog = $('shortcuts-dialog');
+    dom.shortcutsClose = $('shortcuts-close');
   }
 
   /* ======================================================================
@@ -688,7 +717,12 @@
     loadError: null,       // set when there is neither saved data nor a seed
     loading: true,
     query: '',
-    status: 'all'
+    status: 'all',
+    visibility: 'all',      // 'all' | 'public' (published+running) | 'hidden'
+    sort: 'default',        // default | title | start | updated | enrollment | seats
+    dir: 'asc',             // asc | desc
+    undo: null,             // { kind, message, snapshot, edited } — one level
+    selected: []            // ids ticked for bulk actions
   };
 
   /* ---------------------------------------------------------------------- */
@@ -737,6 +771,8 @@
   async function initData() {
     state.storage = probeLocalStorage() ? 'local' : 'memory';
     state.storageProblem = null;
+    state.undo = null;
+    state.selected = [];
 
     var stored = null;
     if (state.storage === 'local') {
@@ -779,14 +815,65 @@
   }
 
   /* Saves a mutation: stamps updatedAt, clears the demo flag (the owner has
-     now entered or changed real content), persists, re-renders. */
-  function commitEnvelope() {
+     now entered or changed real content), persists, re-renders. Unless the
+     caller captured an Undo snapshot first (keepUndo), the old snapshot is
+     cleared so Undo can never clobber a newer edit. */
+  function commitEnvelope(keepUndo) {
     state.envelope.updatedAt = nowIso();
     state.envelope.demo = false;
     state.edited = true;
     state.storageProblem = null;
+    if (!keepUndo) state.undo = null;
     persist();
     renderAll();
+  }
+
+  function captureUndo(kind, message) {
+    if (!state.envelope) return;
+    state.undo = {
+      kind: kind,
+      message: message,
+      snapshot: clone(state.envelope),
+      edited: state.edited
+    };
+  }
+
+  function clearSelection() {
+    state.selected = [];
+    var boxes = document.querySelectorAll('input[data-select-id]');
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = false;
+  }
+
+  function isSelected(id) {
+    return state.selected.indexOf(id) !== -1;
+  }
+
+  function setSelected(id, on) {
+    var at = state.selected.indexOf(id);
+    if (on && at === -1) state.selected.push(id);
+    else if (!on && at !== -1) state.selected.splice(at, 1);
+  }
+
+  function pruneSelection() {
+    if (!state.envelope) { state.selected = []; return; }
+    var live = {};
+    state.envelope.courses.forEach(function (c) { live[c.id] = true; });
+    state.selected = state.selected.filter(function (id) { return live[id] === true; });
+  }
+
+  function performUndo() {
+    if (!state.undo || !state.envelope) return;
+    var u = state.undo;
+    state.envelope = u.snapshot;
+    state.edited = u.edited === true;
+    state.storageProblem = null;
+    state.loadError = null;
+    state.undo = null;
+    state.selected = [];
+    if (state.edited) persist(); else removeStored();
+    renderAll();
+    toast('Undid: ' + u.message + ' ' + (state.edited ? 'Restored in this browser.' : 'Back to the untouched sample data.'));
+    if (dom.btnNew && !dom.btnNew.disabled) dom.btnNew.focus();
   }
 
   function savedPhrase() { return state.storage === 'local' ? 'saved in this browser' : 'kept in memory only'; }
@@ -821,7 +908,7 @@
      ====================================================================== */
 
   function syncScrollLock() {
-    var anyOpen = dom.courseDialog.open || dom.confirmDialog.open || dom.reportDialog.open;
+    var anyOpen = dom.courseDialog.open || dom.confirmDialog.open || dom.reportDialog.open || dom.shortcutsDialog.open;
     document.documentElement.classList.toggle('has-dialog', anyOpen);
   }
 
@@ -905,6 +992,34 @@
   }
 
   /* ======================================================================
+     Keyboard shortcuts dialog
+     ====================================================================== */
+
+  function openShortcuts() {
+    if (dom.shortcutsDialog.open) return;
+    dom.shortcutsDialog.returnValue = '';
+    dom.shortcutsDialog.showModal();
+    syncScrollLock();
+    dom.shortcutsClose.focus();
+  }
+
+  function bindShortcutsDialog() {
+    if (dom.btnShortcuts) dom.btnShortcuts.addEventListener('click', openShortcuts);
+    dom.shortcutsClose.addEventListener('click', function () { dom.shortcutsDialog.close('close'); });
+    dom.shortcutsDialog.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      dom.shortcutsDialog.close('cancel');
+    });
+    dom.shortcutsDialog.addEventListener('click', function (e) {
+      if (e.target === dom.shortcutsDialog) dom.shortcutsDialog.close('cancel');
+    });
+    dom.shortcutsDialog.addEventListener('close', function () {
+      syncScrollLock();
+      if (dom.btnShortcuts && !dom.app.hidden) dom.btnShortcuts.focus();
+    });
+  }
+
+  /* ======================================================================
      Rendering: chip, notice, overview, list
      ====================================================================== */
 
@@ -966,6 +1081,7 @@
     setText(dom.tileRunning, String(s.runningPublic));
     setText(dom.tileUpcoming, String(s.upcoming));
     setText(dom.tileDrafts, String(s.drafts));
+    setText(dom.tileEnded, String(s.ended));
     dom.tileEnrolled.textContent = '';
     dom.tileEnrolled.appendChild(document.createTextNode(String(s.enrolled)));
     dom.tileEnrolled.appendChild(h('span', { 'class': 'tile__den', text: ' / ' + s.seats }));
@@ -1023,16 +1139,42 @@
     );
   }
 
+  function rowCheckbox(c) {
+    return h('label', { 'class': 'checkhit', title: 'Select ' + c.title },
+      h('input', {
+        type: 'checkbox', 'class': 'rowcheck', 'data-select-id': c.id,
+        checked: isSelected(c.id) ? true : null,
+        'aria-label': 'Select ' + c.title
+      })
+    );
+  }
+
   function buildActions(c, wrapperClass) {
+    var pub = c.published === true;
+    var feat = c.featured === true;
     return h('div', { 'class': wrapperClass },
       h('button', { type: 'button', 'class': 'abtn', 'data-action': 'edit', 'data-id': c.id, 'aria-label': 'Edit ' + c.title, text: 'Edit' }),
       h('button', { type: 'button', 'class': 'abtn', 'data-action': 'duplicate', 'data-id': c.id, 'aria-label': 'Duplicate ' + c.title, text: 'Duplicate' }),
+      h('button', {
+        type: 'button', 'class': 'abtn abtn--toggle', 'data-action': 'toggle-publish', 'data-id': c.id,
+        'aria-label': (pub ? 'Hide ' + c.title + ' from the public page' : 'Publish ' + c.title),
+        title: pub ? 'Hide — unpublish and remove from the public page' : 'Publish — appears publicly once status is Running',
+        text: pub ? 'Hide' : 'Publish'
+      }),
+      h('button', {
+        type: 'button', 'class': 'abtn abtn--toggle', 'data-action': 'toggle-featured', 'data-id': c.id,
+        'aria-label': (feat ? 'Unfeature ' : 'Feature ') + c.title,
+        title: feat ? 'Remove from featured' : 'Feature — listed first on the public page',
+        text: feat ? 'Unfeature' : 'Feature'
+      }),
       h('button', { type: 'button', 'class': 'abtn abtn--danger', 'data-action': 'delete', 'data-id': c.id, 'aria-label': 'Delete ' + c.title, text: 'Delete' })
     );
   }
 
   function buildRow(c) {
     var tr = h('tr', { dataset: { id: c.id } });
+
+    tr.appendChild(h('td', { 'class': 'cell-select' }, rowCheckbox(c)));
 
     var courseCell = h('div', { 'class': 'c-course' },
       h('span', { 'class': 'c-title', text: c.title }),
@@ -1065,14 +1207,17 @@
     var li = h('li', { 'class': 'card', dataset: { id: c.id } });
 
     li.appendChild(h('div', { 'class': 'card__head' },
-      h('div', { 'class': 'badges' },
-        statusBadges(c),
-        c.featured ? featuredTag() : null
+      h('div', { 'class': 'card__headmain' },
+        h('div', { 'class': 'badges' },
+          statusBadges(c),
+          c.featured ? featuredTag() : null
+        ),
+        h('div', null,
+          h('h3', { 'class': 'card__title', text: c.title }),
+          h('p', { 'class': 'card__meta', text: c.category + ' · ' + c.level })
+        )
       ),
-      h('div', null,
-        h('h3', { 'class': 'card__title', text: c.title }),
-        h('p', { 'class': 'card__meta', text: c.category + ' · ' + c.level })
-      )
+      rowCheckbox(c)
     ));
 
     li.appendChild(h('dl', { 'class': 'card__dl' },
@@ -1091,16 +1236,95 @@
     return li;
   }
 
+  function isPublicNow(c) { return c.published === true && c.status === 'running'; }
+
+  function hasActiveFilters() {
+    return state.query.trim() !== '' || state.status !== 'all' || state.visibility !== 'all';
+  }
+
+  function sortPhrase() {
+    var d = state.dir;
+    if (state.sort === 'title') return d === 'asc' ? 'title A–Z' : 'title Z–A';
+    if (state.sort === 'start') return d === 'asc' ? 'start date, soonest first' : 'start date, latest first';
+    if (state.sort === 'updated') return d === 'desc' ? 'recently updated first' : 'least recently updated first';
+    if (state.sort === 'enrollment') return d === 'desc' ? 'fullest first' : 'fewest enrolled first';
+    if (state.sort === 'seats') return d === 'asc' ? 'fewest seats left first' : 'most seats left first';
+    return d === 'asc' ? 'default order' : 'default order, reversed';
+  }
+
   function getFilteredCourses() {
     var courses = state.envelope ? state.envelope.courses : [];
     var q = normalizeSearch(state.query);
-    return courses.filter(function (c) {
+    var filtered = courses.filter(function (c) {
       if (state.status !== 'all' && c.status !== state.status) return false;
+      if (state.visibility === 'public' && !isPublicNow(c)) return false;
+      if (state.visibility === 'hidden' && isPublicNow(c)) return false;
       if (!q) return true;
-      return normalizeSearch(c.title).indexOf(q) !== -1 ||
-        normalizeSearch(c.instructor).indexOf(q) !== -1 ||
-        normalizeSearch(c.category).indexOf(q) !== -1;
+      var hay = [c.title, c.instructor, c.category, c.level, c.format, c.location, c.language, c.id, c.summary];
+      for (var i = 0; i < hay.length; i++) {
+        if (normalizeSearch(hay[i]).indexOf(q) !== -1) return true;
+      }
+      return false;
     });
+    if (state.sort === 'default' && state.dir === 'asc') return filtered;
+
+    var rows = filtered.map(function (c, i) { return { c: c, i: i }; });
+    rows.sort(function (A, B) {
+      var a = A.c, b = B.c, cmp = 0;
+      if (state.sort === 'default') {
+        cmp = A.i - B.i;
+      } else if (state.sort === 'title') {
+        var at = normalizeSearch(a.title), bt = normalizeSearch(b.title);
+        cmp = at < bt ? -1 : (at > bt ? 1 : 0);
+      } else if (state.sort === 'start') {
+        cmp = a.startDate < b.startDate ? -1 : (a.startDate > b.startDate ? 1 : 0);
+      } else if (state.sort === 'updated') {
+        cmp = (Date.parse(a.updatedAt) || 0) - (Date.parse(b.updatedAt) || 0);
+      } else if (state.sort === 'enrollment') {
+        cmp = (a.enrolled * b.capacity) - (b.enrolled * a.capacity);
+      } else if (state.sort === 'seats') {
+        cmp = seatsLeft(a) - seatsLeft(b);
+      }
+      if (cmp === 0) cmp = A.i - B.i;
+      return state.dir === 'desc' ? -cmp : cmp;
+    });
+    return rows.map(function (r) { return r.c; });
+  }
+
+  function renderUndo() {
+    var hasUndo = !!state.undo;
+    dom.undoBar.hidden = !hasUndo;
+    if (hasUndo) {
+      setText(dom.undoText, state.undo.message + ' Undo is available until you make another change or reload.');
+      dom.btnUndo.setAttribute('aria-label', 'Undo: ' + state.undo.message);
+    } else {
+      setText(dom.undoText, '');
+      dom.btnUndo.removeAttribute('aria-label');
+    }
+  }
+
+  function renderBulkBar(filtered) {
+    var courses = state.envelope ? state.envelope.courses : [];
+    if (!courses.length) { dom.bulkBar.hidden = true; return; }
+    dom.bulkBar.hidden = false;
+    pruneSelection();
+    var n = state.selected.length;
+    setText(dom.selectionCount, n === 0 ? '0 selected' : plural(n, 'course') + ' selected');
+    var shownIds = (filtered || []).map(function (c) { return c.id; });
+    var selectedShown = shownIds.filter(isSelected).length;
+    var allShown = shownIds.length > 0 && selectedShown === shownIds.length;
+    [dom.selectAll, dom.selectAllBar].forEach(function (box) {
+      if (!box) return;
+      box.disabled = shownIds.length === 0;
+      box.checked = allShown;
+      box.indeterminate = selectedShown > 0 && !allShown;
+    });
+    var none = n === 0;
+    [dom.bulkStatusApply, dom.bulkPublish, dom.bulkHide, dom.bulkFeature, dom.bulkUnfeature, dom.bulkDelete, dom.bulkClear].forEach(function (b) {
+      b.disabled = none;
+    });
+    dom.bulkStatus.disabled = none;
+    if (none) dom.bulkStatus.value = '';
   }
 
   function renderList() {
@@ -1109,8 +1333,15 @@
     setText(dom.listSummary, '');
     dom.btnNew.disabled = !hasData;
     dom.btnExport.disabled = !hasData;
+    dom.btnCopy.disabled = !hasData;
     dom.search.disabled = !hasData;
     dom.statusFilter.disabled = !hasData;
+    dom.visibilityFilter.disabled = !hasData;
+    dom.sortBy.disabled = !hasData;
+    dom.sortDir.disabled = !hasData;
+    dom.visibilityFilter.value = state.visibility;
+    dom.sortBy.value = state.sort;
+    renderSortControl();
 
     if (!hasData) {
       dom.dataError.hidden = !state.loadError;
@@ -1118,6 +1349,9 @@
       dom.tableWrap.hidden = true;
       dom.cards.hidden = true;
       dom.empty.hidden = true;
+      dom.bulkBar.hidden = true;
+      dom.undoBar.hidden = true;
+      dom.btnClearInline.hidden = true;
       dom.tbody.textContent = '';
       dom.cards.textContent = '';
       return;
@@ -1127,9 +1361,15 @@
     var courses = state.envelope.courses;
     var filtered = getFilteredCourses();
 
-    if (courses.length === 0) setText(dom.listSummary, 'No courses yet');
-    else if (filtered.length === courses.length) setText(dom.listSummary, 'Showing all ' + plural(courses.length, 'course'));
-    else setText(dom.listSummary, 'Showing ' + filtered.length + ' of ' + plural(courses.length, 'course'));
+    var summary;
+    if (courses.length === 0) summary = 'No courses yet';
+    else {
+      if (filtered.length === courses.length) summary = 'Showing all ' + plural(courses.length, 'course');
+      else summary = 'Showing ' + filtered.length + ' of ' + plural(courses.length, 'course');
+      summary += ' · Sorted by ' + sortPhrase();
+    }
+    setText(dom.listSummary, summary);
+    dom.btnClearInline.hidden = !hasActiveFilters();
 
     dom.tbody.textContent = '';
     dom.cards.textContent = '';
@@ -1137,6 +1377,8 @@
       dom.tbody.appendChild(buildRow(c));
       dom.cards.appendChild(buildCard(c));
     });
+
+    renderBulkBar(filtered);
 
     if (filtered.length === 0) {
       dom.tableWrap.hidden = true;
@@ -1149,7 +1391,7 @@
         dom.btnEmptyNew.hidden = false;
       } else {
         setText(dom.emptyTitle, 'No courses match');
-        setText(dom.emptyText, 'Nothing matches your current search and status filter. Try a shorter search or a different status.');
+        setText(dom.emptyText, 'Nothing matches your current search and filters. Try a shorter search or a different status or visibility.');
         dom.btnClearFilters.hidden = false;
         dom.btnEmptyNew.hidden = true;
       }
@@ -1165,6 +1407,7 @@
     renderNotice();
     if (!state.envelope) { renderList(); return; }
     renderOverview();
+    renderUndo();
     renderList();
   }
 
@@ -1204,6 +1447,7 @@
   async function signOut() {
     if (dom.confirmDialog.open) settleConfirm(false);
     if (dom.reportDialog.open) dom.reportDialog.close('cancel');
+    if (dom.shortcutsDialog.open) dom.shortcutsDialog.close('signout');
     if (dom.courseDialog.open) dom.courseDialog.close('signout');
     formAttempted = false;
     editingId = null;
@@ -1423,7 +1667,7 @@
 
   function resolveReturnFocus(rf) {
     if (rf && rf.type === 'edit') {
-      var scope = window.matchMedia('(max-width: 1080px)').matches ? dom.cards : dom.tbody;
+      var scope = window.matchMedia(NARROW_QUERY).matches ? dom.cards : dom.tbody;
       var btn = scope.querySelector('button[data-action="edit"][data-id="' + rf.id + '"]');
       if (btn) return btn;
     }
@@ -1485,8 +1729,9 @@
         return;
       }
       var edited = normalizeCourse(assign({}, candidate, { id: editingId, updatedAt: now }), now);
+      captureUndo('edit', 'Saved changes to “' + edited.title + '”.');
       list[idx] = edited;
-      commitEnvelope();
+      commitEnvelope(true);
       closeCourseDialog();
       toast('Saved changes to “' + edited.title + '”.' + memoryNote());
     } else {
@@ -1501,8 +1746,9 @@
       }
       var id = nextCourseId(candidate.title, state.envelope.courses);
       var created = normalizeCourse(assign({}, candidate, { id: id, updatedAt: now }), now);
+      captureUndo('create', 'Created “' + created.title + '”.');
       state.envelope.courses.unshift(created);
-      commitEnvelope();
+      commitEnvelope(true);
       returnFocus = { type: 'new' };
       closeCourseDialog();
       toast('Created “' + created.title + '” — ' + savedPhrase() + '.');
@@ -1549,8 +1795,13 @@
   }
 
   /* ======================================================================
-     Row actions: edit, duplicate, delete
+     Row actions: edit, duplicate, publish/feature quick toggles, delete
      ====================================================================== */
+
+  function refocusRowAction(id, action) {
+    var btn = visibleListScope().querySelector('button[data-action="' + action + '"][data-id="' + id + '"]');
+    if (btn) btn.focus();
+  }
 
   function duplicateCourse(id) {
     if (!state.envelope) return;
@@ -1565,17 +1816,43 @@
     var copy = clone(list[idx]);
     copy.id = nextCourseId(copy.title, list);
     copy.updatedAt = nowIso();
+    captureUndo('duplicate', 'Duplicated “' + copy.title + '”.');
     list.splice(idx + 1, 0, copy);
-    commitEnvelope();
+    commitEnvelope(true);
     toast('Duplicated as “' + copy.title + '” — ' + savedPhrase() + '.');
     /* The clicked button was replaced by the re-render; hand focus to the
        new copy so keyboard users keep their place. */
-    var copyBtn = visibleListScope().querySelector('button[data-action="edit"][data-id="' + copy.id + '"]');
-    if (copyBtn) copyBtn.focus();
+    refocusRowAction(copy.id, 'edit');
   }
 
   function visibleListScope() {
-    return window.matchMedia('(max-width: 1080px)').matches ? dom.cards : dom.tbody;
+    return window.matchMedia(NARROW_QUERY).matches ? dom.cards : dom.tbody;
+  }
+
+  function quickToggle(id, field) {
+    var c = findCourse(id);
+    if (!c) return;
+    var now = nowIso();
+    var on = !(c[field] === true);
+    var action = field === 'published' ? 'toggle-publish' : 'toggle-featured';
+    var msg, short;
+    if (field === 'published') {
+      short = (on ? 'Published “' : 'Unpublished “') + c.title + '”.';
+      msg = on
+        ? 'Published “' + c.title + '”' + (c.status === 'running' ? ' — now visible on the public page.' : ' — it will appear once its status is Running.')
+        : 'Unpublished “' + c.title + '” — hidden from the public page.';
+    } else {
+      short = (on ? 'Featured “' : 'Unfeatured “') + c.title + '”.';
+      msg = on
+        ? 'Featured “' + c.title + '” — listed first when it is public.'
+        : 'Removed “' + c.title + '” from featured courses.';
+    }
+    captureUndo(action, short);
+    c[field] = on;
+    c.updatedAt = now;
+    commitEnvelope(true);
+    toast(msg);
+    refocusRowAction(id, action);
   }
 
   async function requestDelete(id) {
@@ -1589,7 +1866,7 @@
     var pos = filtered.indexOf(id);
     var neighborId = pos !== -1 && pos + 1 < filtered.length ? filtered[pos + 1] : (pos > 0 ? filtered[pos - 1] : null);
 
-    var paragraphs = ['The course is removed from this browser. This can’t be undone — export a copy first if you might want it back.'];
+    var paragraphs = ['The course is removed from this browser. Use Undo straight after if you change your mind; it stays available until your next change or reload.'];
     if (c.published === true && c.status === 'running') {
       paragraphs.push('It is published and running, so on the live site it would disappear from the public page.');
     }
@@ -1605,8 +1882,10 @@
     var idx = -1;
     for (var i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
     if (idx === -1) return;
+    captureUndo('delete', 'Deleted “' + c.title + '”.');
     list.splice(idx, 1);
-    commitEnvelope();
+    setSelected(id, false);
+    commitEnvelope(true);
     toast('Deleted “' + c.title + '”.' + memoryNote());
 
     var target = neighborId ? visibleListScope().querySelector('button[data-action="edit"][data-id="' + neighborId + '"]') : null;
@@ -1621,7 +1900,71 @@
     var id = btn.getAttribute('data-id');
     if (action === 'edit') openEditDialog(id);
     else if (action === 'duplicate') duplicateCourse(id);
+    else if (action === 'toggle-publish') quickToggle(id, 'published');
+    else if (action === 'toggle-featured') quickToggle(id, 'featured');
     else if (action === 'delete') requestDelete(id);
+  }
+
+  /* ======================================================================
+     Bulk actions
+     ====================================================================== */
+
+  function selectedCourses() {
+    if (!state.envelope) return [];
+    return state.envelope.courses.filter(function (c) { return isSelected(c.id); });
+  }
+
+  function applyBulk(field, value, verb) {
+    var picked = selectedCourses();
+    if (!picked.length) return;
+    var now = nowIso();
+    var msg = verb + ' ' + plural(picked.length, 'course') + '.';
+    captureUndo('bulk', msg);
+    picked.forEach(function (c) {
+      c[field] = value;
+      c.updatedAt = now;
+    });
+    commitEnvelope(true);
+    if (field === 'status' && value === 'running') msg += ' Published ones are now on the public page.';
+    toast(msg);
+  }
+
+  function bulkStatus() {
+    var picked = selectedCourses();
+    if (!picked.length) return;
+    var value = dom.bulkStatus.value;
+    if (!value) {
+      toast('Choose a status first, then press Apply status.', 'error');
+      dom.bulkStatus.focus();
+      return;
+    }
+    applyBulk('status', value, 'Set status to ' + (STATUS_LABEL[value] || value) + ' for');
+  }
+
+  async function bulkDelete() {
+    var picked = selectedCourses();
+    if (!picked.length) return;
+    var n = picked.length;
+    var names = picked.slice(0, 3).map(function (c) { return '“' + c.title + '”'; }).join(', ');
+    if (n > 3) names += ' and ' + (n - 3) + ' more';
+    var ok = await askConfirm({
+      title: 'Delete ' + plural(n, 'course') + '?',
+      paragraphs: [
+        'Delete ' + names + ' from this browser?',
+        'Use Undo straight after if you change your mind; it stays available until your next change or reload.'
+      ],
+      confirmLabel: 'Delete ' + plural(n, 'course'),
+      cancelLabel: 'Keep courses',
+      danger: true
+    });
+    if (!ok) return;
+    var ids = picked.map(function (c) { return c.id; });
+    captureUndo('bulk-delete', 'Deleted ' + plural(n, 'course') + '.');
+    state.envelope.courses = state.envelope.courses.filter(function (c) { return ids.indexOf(c.id) === -1; });
+    state.selected = state.selected.filter(function (id) { return ids.indexOf(id) === -1; });
+    commitEnvelope(true);
+    toast('Deleted ' + plural(n, 'course') + '.' + memoryNote());
+    dom.btnNew.focus();
   }
 
   /* ======================================================================
@@ -1642,6 +1985,40 @@
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     toast('Exported courses.json — ' + plural(state.envelope.courses.length, 'course') + '.');
+  }
+
+  function copyJson() {
+    if (!state.envelope) return;
+    var text = JSON.stringify(state.envelope, null, 2) + '\n';
+    var count = plural(state.envelope.courses.length, 'course');
+    function fallbackCopy() {
+      var area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.setAttribute('aria-hidden', 'true');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '-9999px';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      var copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      document.body.removeChild(area);
+      if (dom.btnCopy && !dom.btnCopy.disabled) dom.btnCopy.focus();
+      return copied;
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('Copied courses.json to the clipboard — ' + count + '.');
+      }, function () {
+        if (fallbackCopy()) toast('Copied courses.json to the clipboard — ' + count + '.');
+        else toast('Couldn’t copy automatically — use Export JSON instead.', 'error');
+      });
+      return;
+    }
+    if (fallbackCopy()) toast('Copied courses.json to the clipboard — ' + count + '.');
+    else toast('Couldn’t copy automatically — use Export JSON instead.', 'error');
   }
 
   function formatBytes(n) {
@@ -1701,11 +2078,13 @@
     });
     if (!ok) return;
 
+    captureUndo('import', 'Imported ' + plural(stats.total, 'course') + ' from ' + file.name + '.');
     imported.updatedAt = nowIso();
     state.envelope = imported;
     state.edited = true;
     state.storageProblem = null;
     state.loadError = null;
+    state.selected = [];
     persist();
     renderAll();
     toast('Imported ' + plural(stats.total, 'course') + ' from ' + file.name + ' — ' + savedPhrase() + '.');
@@ -1720,11 +2099,13 @@
       toast('Sample data couldn’t be loaded — check that academy/data/courses.json exists.', 'error');
       return;
     }
+    if (wasEdited) captureUndo('reset', 'Restored the sample data.');
     state.seed = fresh;
     state.envelope = clone(fresh);
     state.edited = false;
     state.storageProblem = null;
     state.loadError = null;
+    state.selected = [];
     removeStored();
     renderAll();
     toast(wasEdited ? 'Sample data restored — ' + plural(fresh.courses.length, 'course') + '.' : 'Sample data is already loaded.');
@@ -1739,7 +2120,7 @@
     var currentCount = state.envelope ? state.envelope.courses.length : 0;
     var paragraphs = [];
     if (state.edited) {
-      paragraphs.push('This discards the ' + plural(currentCount, 'course') + ' saved in this browser and restores the sample set from data/courses.json. It can’t be undone — export a copy first if you might want it back.');
+      paragraphs.push('This replaces the ' + plural(currentCount, 'course') + ' saved in this browser with the sample set from data/courses.json. Use Undo straight after if you change your mind; it stays available until your next change or reload.');
     } else {
       paragraphs.push('This reloads the sample set from data/courses.json.');
     }
@@ -1759,6 +2140,25 @@
      Event wiring & boot
      ====================================================================== */
 
+  function renderSortControl() {
+    var asc = state.dir === 'asc';
+    setText(dom.sortDirIcon, asc ? '↑' : '↓');
+    var tip = 'Currently sorted ' + (asc ? 'ascending' : 'descending') + ' — click to reverse';
+    dom.sortDir.setAttribute('aria-label', 'Reverse sort direction. ' + tip + '.');
+    dom.sortDir.title = tip;
+  }
+
+  function clearAllFilters(focusSearch) {
+    state.query = '';
+    state.status = 'all';
+    state.visibility = 'all';
+    dom.search.value = '';
+    dom.statusFilter.value = 'all';
+    dom.visibilityFilter.value = 'all';
+    renderList();
+    if (focusSearch) dom.search.focus();
+  }
+
   function bindApp() {
     dom.btnSignout.addEventListener('click', function () { signOut(); });
 
@@ -1770,18 +2170,26 @@
       state.status = dom.statusFilter.value;
       renderList();
     });
-    dom.btnClearFilters.addEventListener('click', function () {
-      state.query = '';
-      state.status = 'all';
-      dom.search.value = '';
-      dom.statusFilter.value = 'all';
+    dom.visibilityFilter.addEventListener('change', function () {
+      state.visibility = dom.visibilityFilter.value;
       renderList();
-      dom.search.focus();
     });
+    dom.sortBy.addEventListener('change', function () {
+      state.sort = dom.sortBy.value;
+      state.dir = SORT_DEFAULTS[state.sort] || 'asc';
+      renderList();
+    });
+    dom.sortDir.addEventListener('click', function () {
+      state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+      renderList();
+    });
+    dom.btnClearFilters.addEventListener('click', function () { clearAllFilters(true); });
+    dom.btnClearInline.addEventListener('click', function () { clearAllFilters(true); });
 
     dom.btnNew.addEventListener('click', openCreateDialog);
     dom.btnEmptyNew.addEventListener('click', openCreateDialog);
     dom.btnExport.addEventListener('click', exportJson);
+    dom.btnCopy.addEventListener('click', copyJson);
     dom.btnImport.addEventListener('click', function () {
       dom.importFile.value = '';
       dom.importFile.click();
@@ -1791,6 +2199,38 @@
       if (file) handleImportFile(file);
     });
     dom.btnReset.addEventListener('click', requestReset);
+    dom.btnUndo.addEventListener('click', performUndo);
+
+    /* Selection: row/card checkboxes + the two select-all controls. */
+    function onBoxChange(e) {
+      var t = e.target;
+      if (!t || !t.getAttribute || !t.hasAttribute('data-select-id')) return;
+      setSelected(t.getAttribute('data-select-id'), t.checked);
+      renderBulkBar(getFilteredCourses());
+    }
+    dom.tbody.addEventListener('change', onBoxChange);
+    dom.cards.addEventListener('change', onBoxChange);
+    function onSelectAll(e) {
+      var filtered = getFilteredCourses();
+      filtered.forEach(function (c) { setSelected(c.id, e.target.checked); });
+      var boxes = document.querySelectorAll('input[data-select-id]');
+      for (var i = 0; i < boxes.length; i++) boxes[i].checked = e.target.checked;
+      renderBulkBar(filtered);
+    }
+    dom.selectAll.addEventListener('change', onSelectAll);
+    dom.selectAllBar.addEventListener('change', onSelectAll);
+
+    dom.bulkStatusApply.addEventListener('click', bulkStatus);
+    dom.bulkPublish.addEventListener('click', function () { applyBulk('published', true, 'Published'); });
+    dom.bulkHide.addEventListener('click', function () { applyBulk('published', false, 'Unpublished'); });
+    dom.bulkFeature.addEventListener('click', function () { applyBulk('featured', true, 'Featured'); });
+    dom.bulkUnfeature.addEventListener('click', function () { applyBulk('featured', false, 'Removed featured status from'); });
+    dom.bulkDelete.addEventListener('click', bulkDelete);
+    dom.bulkClear.addEventListener('click', function () {
+      clearSelection();
+      renderBulkBar(getFilteredCourses());
+      dom.selectAllBar.focus();
+    });
 
     dom.btnRetry.addEventListener('click', async function () {
       dom.btnRetry.disabled = true;
@@ -1803,16 +2243,33 @@
     dom.tbody.addEventListener('click', onListClick);
     dom.cards.addEventListener('click', onListClick);
 
-    /* "/" jumps to search when not typing and no dialog is open. */
+    /* Shortcuts: "/" focuses search, "n" opens a new course, and inside the
+       course editor Ctrl/Cmd+S or Ctrl/Cmd+Enter saves. All are ignored while
+       typing in a field or when another dialog is open. */
     document.addEventListener('keydown', function (e) {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (dom.app.hidden) return;
-      if (dom.courseDialog.open || dom.confirmDialog.open || dom.reportDialog.open) return;
+      if (dom.courseDialog.open && !dom.confirmDialog.open && !dom.reportDialog.open && !dom.shortcutsDialog.open) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+          var mod = (e.key || '').toLowerCase();
+          if (mod === 's' || mod === 'enter') {
+            e.preventDefault();
+            attemptSave();
+            return;
+          }
+        }
+      }
+      if (dom.courseDialog.open || dom.confirmDialog.open || dom.reportDialog.open || dom.shortcutsDialog.open) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       var t = e.target;
       var tag = t && t.tagName ? t.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
-      e.preventDefault();
-      dom.search.focus();
+      if (e.key === '/') {
+        e.preventDefault();
+        dom.search.focus();
+      } else if ((e.key === 'n' || e.key === 'N') && !dom.btnNew.disabled) {
+        e.preventDefault();
+        openCreateDialog();
+      }
     });
   }
 
@@ -1820,6 +2277,7 @@
     cacheDom();
     bindConfirmDialog();
     bindReportDialog();
+    bindShortcutsDialog();
     bindCourseDialog();
     bindApp();
 
