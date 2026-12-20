@@ -1,9 +1,9 @@
 {
   "verdict": "READY",
-  "pass": 56,
+  "pass": 58,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-20T03:54:40.671Z",
+  "generatedAt": "2026-12-20T06:45:21.439Z",
   "results": [
     {
       "area": "E1",
@@ -38,7 +38,7 @@
       "area": "P3",
       "criterion": "live summary line states the running count and term window",
       "status": "PASS",
-      "detail": "{\"summary\":\"5 courses in session · Nov 2026 – Feb 2027\"}",
+      "detail": "{\"summary\":\"5 courses in session · Nov 2026 – Feb 2027 All times Tehran (UTC+3:30)\"}",
       "evidence": [],
       "repro": "summary line derives from data, e.g. \"5 courses in session · Nov 2026 – Feb 2027\""
     },
@@ -46,7 +46,7 @@
       "area": "P4",
       "criterion": "filter chips: All + each running level, one row, aria-pressed, filtering narrows the set to 2 of 5",
       "status": "PASS",
-      "detail": "{\"chips\":[{\"label\":\"All\",\"pressed\":\"true\"},{\"label\":\"Beginner\",\"pressed\":\"false\"},{\"label\":\"Intermediate\",\"pressed\":\"false\"}],\"expectedChips\":[\"All\",\"Beginner\",\"Intermediate\"],\"facet\":\"level\",\"chipRows\":1,\"targetValue\":\"Beginner\",\"filterCount\":2,\"pressedAfter\":\"true\",\"statusText\":\"Showing 2 of 5 — Beginner · times Tehran (UTC+3:30)\"}",
+      "detail": "{\"chips\":[{\"label\":\"All\",\"pressed\":\"true\"},{\"label\":\"Beginner\",\"pressed\":\"false\"},{\"label\":\"Intermediate\",\"pressed\":\"false\"}],\"expectedChips\":[\"All\",\"Beginner\",\"Intermediate\"],\"facet\":\"level\",\"chipRows\":1,\"targetValue\":\"Beginner\",\"filterCount\":2,\"pressedAfter\":\"true\",\"statusText\":\"Showing 2 of 5 — Beginner\"}",
       "evidence": [],
       "repro": "with the seed the categories are too thin to split, so chips filter by level: click \"Beginner\"; only 2 cards remain and that chip is aria-pressed=true"
     },
@@ -88,9 +88,9 @@
       "area": "P8",
       "criterion": "dates render as \"21 Nov 2026\", not raw ISO",
       "status": "PASS",
-      "detail": "{\"isoHits\":[],\"has21Nov2026\":true}",
+      "detail": "{\"isoHits\":[],\"has21Nov2026\":true,\"nonBreakingDates\":true}",
       "evidence": [],
-      "repro": "body text only (datetime attributes are fine)"
+      "repro": "body text only (datetime attributes are fine); dates use non-breaking spaces inside the day-month-year"
     },
     {
       "area": "P11",
@@ -128,6 +128,28 @@
         "qa/evidence/academy/public-390x844-full.png"
       ],
       "repro": "at 1440/768/390 every card row fills all its columns (5 cards, only the lead spans 2 on desktop), one card carries \"In focus\", and no dt crosses into its dd"
+    },
+    {
+      "area": "P21",
+      "criterion": "key facts read at body size: a 2x2 grid of Schedule/Term/Format/Fee in 17px ink-1 (16px on phones) under 10px Inter 600 micro-labels, instructor kept as a quiet byline, dates glued with non-breaking spaces",
+      "status": "PASS",
+      "detail": "[{\"vp\":\"1440x900\",\"ok\":true,\"ddSizes\":[17],\"termNbsp\":true,\"inter\":[true,true],\"overflow\":0},{\"vp\":\"768x1024\",\"ok\":true,\"ddSizes\":[17],\"termNbsp\":true,\"inter\":[true,true],\"overflow\":0},{\"vp\":\"390x844\",\"ok\":true,\"ddSizes\":[16],\"termNbsp\":true,\"inter\":[true,true],\"overflow\":0},{\"vp\":\"320x568\",\"ok\":true,\"ddSizes\":[16],\"termNbsp\":true,\"inter\":[true,true],\"overflow\":0}]",
+      "evidence": [
+        "qa/evidence/academy/public-1440x900.png",
+        "qa/evidence/academy/public-390x844-full.png"
+      ],
+      "repro": "every card: dl.card__meta is 2 columns with four .card__fact cells (dt Inter 600 10px ink-3, dd >= 16px weight >= 500 ink-1, no overflow or overlap), instructor row stays 15px ink-2, Inter is loaded, and Term = \"21 Nov 2026 — 27 Jan 2027\"; checked at 1440/768/390/320"
+    },
+    {
+      "area": "P22",
+      "criterion": "filter row is tidy: the timezone note lives in the ledger (right end on desktop, stacked left on phones), nothing sits under the All view, and the status line appears only while a filter is active",
+      "status": "PASS",
+      "detail": "{\"d1440\":{\"tz\":{\"l\":1155,\"r\":1320,\"t\":531,\"b\":551,\"w\":165,\"h\":20},\"ledger\":{\"l\":120,\"r\":1320,\"t\":516,\"b\":566,\"w\":1200,\"h\":50},\"count\":{\"l\":120,\"r\":241,\"t\":531,\"b\":551,\"w\":121,\"h\":20},\"gaps\":[23,16],\"status\":[\"\",true]},\"m390\":{\"tz\":{\"l\":20,\"r\":185,\"t\":593,\"b\":613,\"w\":165,\"h\":20},\"ledger\":{\"l\":20,\"r\":370,\"t\":550,\"b\":628,\"w\":350,\"h\":77},\"count\":{\"l\":20,\"r\":141,\"t\":565,\"b\":585,\"w\":121,\"h\":20},\"gaps\":[22,15],\"status\":[\"\",true]},\"filtered390\":{\"statusText\":\"Showing 2 of 5 — Beginner\",\"statusHidden\":false,\"tzHidden\":false,\"gapChipsGrid\":42,\"statusBox\":{\"l\":20,\"r\":170,\"t\":692,\"b\":711,\"w\":150,\"h\":19},\"chips\":{\"l\":20,\"r\":273,\"t\":650,\"b\":684,\"w\":253,\"h\":35}},\"filtered1440\":{\"statusText\":\"Showing 2 of 5 — Beginner\",\"statusHidden\":false,\"tzHidden\":false,\"gapLedgerChips\":23,\"gapChipsGrid\":16,\"statusBox\":{\"l\":1170,\"r\":1320,\"t\":597,\"b\":616,\"w\":150,\"h\":19},\"chips\":{\"l\":120,\"r\":373,\"t\":589,\"b\":624,\"w\":253,\"h\":35}},\"restored1440\":{\"statusText\":\"\",\"statusHidden\":true,\"tzHidden\":false,\"gapLedgerChips\":23,\"gapChipsGrid\":16}}",
+      "evidence": [
+        "qa/evidence/academy/public-1440x900.png",
+        "qa/evidence/academy/public-390x844.png"
+      ],
+      "repro": "ledger-to-chips gap ~23px and chips-to-cards ~16px at 1440 (was 54/26); #ledger-tz sits at the right end of the ledger on desktop and stacks under the count on phones; #filter-status is hidden on All and reads \"Showing N of 5 — <facet>\" only while filtered"
     },
     {
       "area": "P19",
@@ -221,7 +243,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797742441.783109},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T04:54:01.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T04:54:01.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797752673.278359},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T07:44:33.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-20T07:44:33.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -281,7 +303,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T03:54:11.037Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-20T06:44:43.736Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
