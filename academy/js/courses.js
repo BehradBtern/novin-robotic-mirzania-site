@@ -386,7 +386,9 @@
     link.href = href;
     link.setAttribute("aria-label",
       "Enquire about " + (title || "this course") + " — contact Novin Robotic Mirzania");
-    link.appendChild(document.createTextNode("Enquire "));
+    /* British spelling throughout the academy (catalogue, programme, colour),
+       and the same "Enquire about ..." opening as the footer link. */
+    link.appendChild(document.createTextNode("Enquire about this course "));
     var arrow = el("span", "card__enquire-arrow", "→");
     arrow.setAttribute("aria-hidden", "true");
     link.appendChild(arrow);

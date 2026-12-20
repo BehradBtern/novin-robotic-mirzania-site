@@ -131,7 +131,7 @@ window.SITE_CONTENT = {
     creditNote: "Founded and led by Hadis Mirzania, Tehran.",
     /* closing call to action (replaces the former studio credit): the logo
        stage line on desktop and the footer line on phones both read these. */
-    coursesCta: "See available courses",
+    coursesCta: "See what's in session",
     coursesLabel: "Courses · Winter term",
     coursesHref: "academy/courses.html",
     photoCredit: "Award photographs: Jamaran, Young Journalists Club, Mehr News Agency, Sinapress."

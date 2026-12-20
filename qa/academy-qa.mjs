@@ -381,7 +381,7 @@ async function runPublicChecks() {
     const liveChecks = {
       indexHeroLink: /<a[^>]*id="hero-courses"[^>]*href="academy\/courses\.html"/.test(index),
       indexFootLink: /<a[^>]*id="footer-courses"[^>]*href="academy\/courses\.html"/.test(index),
-      contentCopy: /coursesCta:\s*"See available courses"/.test(content) && /coursesHref:\s*"academy\/courses\.html"/.test(content),
+      contentCopy: /coursesCta:\s*"See what's in session"/.test(content) && /coursesHref:\s*"academy\/courses\.html"/.test(content),
       mainJsWiring: /data-courses-cta/.test(mainJs) && /coursesHeroEl/.test(mainJs) && /coursesCta__word|\.courses-cta__word/.test(mainJs),
       styleWiring: /\.hero__courses\b/.test(style) && /\.footer__courses\b/.test(style) && /hero__courses\.is-live/.test(style),
       mobileWiring: /\.footer__courses\b/.test(mobile),
@@ -391,7 +391,7 @@ async function runPublicChecks() {
     };
     const liveOk = Object.values(liveChecks).every(Boolean);
     const ok = unexpected.length === 0 && mainScopeOk && liveOk;
-    add('E1', 'main-site wiring is limited to the closing "See available courses" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
+    add('E1', 'main-site wiring is limited to the closing "See what\'s in session" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
       JSON.stringify({ modified, mainModified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
       'any main-site edits are confined to index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
     fs.writeFileSync(path.join(EV, 'git-state.json'), JSON.stringify({ status, diffStat, modified, untracked, liveChecks }, null, 2));
@@ -874,10 +874,10 @@ async function runPublicChecks() {
       };
     });
     await phoneP.close();
-    const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#contact' && /enquire about/i.test(e.label || '') && /^Enquire\b/.test(e.text || '') && !e.target);
+    const deskOk = enquire.length === running.length && enquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#contact' && /^Enquire about /i.test(e.label || '') && /^Enquire about this course\b/.test(e.text || '') && !e.target && !/Inquire/i.test(e.text || ''));
     const phoneOk = phoneEnquire.length === running.length && phoneEnquire.every((e) => e.visibleCount === 1 && e.href === '/index.html#m-contact');
     const phoneFootOk = phoneFoot.links === 2 && phoneFoot.visibleCount === 1 && phoneFoot.href === '/index.html#m-contact' && phoneFoot.text === 'Enquire about a course →';
-    add('P19', 'each card and the footer end with one quiet "Enquire →" link to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && phoneFootOk && anchorsExist,
+    add('P19', 'each card and the footer end with one quiet "Enquire about this course →" / "Enquire about a course →" link (British spelling) to the main site contact section (desktop #contact, phone #m-contact)', deskOk && phoneOk && phoneFootOk && anchorsExist,
       JSON.stringify({ enquire, phoneEnquire, phoneFoot, anchorsExist }), [], 'one visible Enquire link per card at 1440 (href /index.html#contact) and at 390 (href /index.html#m-contact), and the phone footer CTA points at /index.html#m-contact; both anchors exist in index.html');
   } catch (e) { add('P19', 'enquire links', false, 'exception: ' + e.message, [], ''); }
 
@@ -2103,7 +2103,7 @@ lines.push('# Academy preview — QA report');
 lines.push('');
 lines.push('- Verdict: **' + verdict + '** — ' + pass + ' pass, ' + fail + ' fail, ' + skip + ' skipped');
 lines.push('- Generated: ' + new Date().toISOString());
-lines.push('- Build: `academy/courses.html` linked from the main site\'s closing "See available courses" CTA; `academy/admin/index.html` server-authenticated admin (signed HttpOnly session)');
+lines.push('- Build: `academy/courses.html` linked from the main site\'s closing "See what\'s in session" CTA; `academy/admin/index.html` server-authenticated admin (signed HttpOnly session)');
 lines.push('- Harness: `qa/academy-qa.mjs` · evidence: `qa/evidence/academy/`');
 lines.push('');
 lines.push('## Checks');

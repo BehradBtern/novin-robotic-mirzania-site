@@ -2,7 +2,7 @@
 
 Status: **live in production — public page linked from the main site's closing call to action,
 admin panel protected by server-side authentication.** The main site's former studio credit is
-replaced by a **"See available courses"** link to `academy/courses.html` (copy in `content.js`
+replaced by a **"See what's in session"** link to `academy/courses.html` (copy in `content.js`
 `footer.coursesCta` / `footer.coursesHref`; rendered in the desktop logo stage and the phone
 footer). No other main-site change: navigation, sitemap and 404 page are untouched. The admin
 panel is a local-first editor at `/academy/admin/` (data stays in the browser under `noindex`),
@@ -27,8 +27,8 @@ seed data with or without a trailing slash.
 
 Out of scope for this build: course database/shared persistence and deploying over the production
 homepage. Server-side authentication is now **in scope** and implemented (see **Admin
-authentication** below). Existing-site changes remain limited to the closing "See available
-courses" call to action that replaced the studio credit.
+authentication** below). Existing-site changes remain limited to the closing "See what's in
+session" call to action that replaced the studio credit.
 
 ## Data contract — `academy/data/courses.json`
 
@@ -154,9 +154,9 @@ Must deliver:
    ("Session N of M" with an accessible progress bar), seats state at 16px ("3 seats left" /
    "Full — enquire" when enrolled >= capacity; never show a negative number; no waitlist is
    promised), and an expandable "Details & syllabus" (`<details>` or a button with
-   `aria-expanded`) holding the description and syllabus list. One quiet "Enquire →" link per card
-   to the main site contact section: `/index.html#contact` on desktop (>= 1024px),
-   `/index.html#m-contact` on phones.
+   `aria-expanded`) holding the description and syllabus list. One quiet "Enquire about this
+   course →" link per card to the main site contact section: `/index.html#contact` on desktop
+   (>= 1024px), `/index.html#m-contact` on phones.
    **Progress semantics:** "Session N of M" is the session now in progress,
    `N = min(planned, completed + 1)`; the visible label, bar fill width, `aria-valuenow` and
    `aria-valuetext` all use that same N. Dates that do not exist on the calendar (e.g. 2026-02-30)

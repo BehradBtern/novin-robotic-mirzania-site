@@ -1,8 +1,8 @@
 # Academy — courses page + course admin
 
 **Status: live in production — public page linked from the main site, admin panel behind real
-server-side authentication.** The main site's former studio credit is a closing **"See available
-courses"** link to `academy/courses.html` (desktop logo stage and phone footer, copy in
+server-side authentication.** The main site's former studio credit is a closing **"See what's in
+session"** link to `academy/courses.html` (desktop logo stage and phone footer, copy in
 `content.js`). On the courses page itself the footer closes with **"Enquire about a course →"**
 to the main site contact section instead of linking back to the page you are on. Everything else
 on the one-page site is untouched. The admin panel at `/academy/admin/` is a local-first editor
@@ -44,7 +44,7 @@ Then open:
 - Sign-in page — http://localhost:8080/academy/admin/login
 
 On Vercel the same files sit at `/academy/courses`, `/academy/admin` and `/academy/admin/login`
-(clean URLs). The public page is linked from the main site's closing **"See available courses"**
+(clean URLs). The public page is linked from the main site's closing **"See what's in session"**
 call to action (replacing the old studio credit).
 
 ## What the public page shows
@@ -60,9 +60,9 @@ call to action (replacing the old studio credit).
   uppercase, tracked). Dates inside the key facts use non-breaking spaces (`21 Nov 2026`) so a
   range wraps only at its dash, never after the day. Below them: "Session N of M" with an
   accessible progress bar, seats state at 16px (`3 seats left` / `Full — enquire`, never
-  negative), an expandable **Details & syllabus** (`<details>`), and one quiet **Enquire →** link
-  to the main site's contact section (`/index.html#contact` on desktop, `/index.html#m-contact` on
-  phones).
+  negative), an expandable **Details & syllabus** (`<details>`), and one quiet **Enquire about
+  this course →** link to the main site's contact section (`/index.html#contact` on desktop,
+  `/index.html#m-contact` on phones).
 - "Session N of M" is the session now in progress: `N = min(planned, completed + 1)`. The visible
   label, the bar fill, `aria-valuenow` and `aria-valuetext` all report the same N. There is no
   waitlist, so a full course says "Full — enquire" and the Enquire link is the next step.
@@ -226,7 +226,7 @@ Last run on 2026-12-19: **READY — 56 pass, 0 fail, 0 skipped.**
 ## What is deliberately not done yet
 
 - No link from the main site's navigation, footer, sitemap or 404 page beyond the closing
-  "See available courses" call to action.
+  "See what's in session" call to action.
 - No shared course database — the admin is still local-first in one browser. The public page
   reads the checked-in `academy/data/courses.json`; admin edits become public only when exported
   and committed. Authentication now protects the panel itself, but course storage remains
