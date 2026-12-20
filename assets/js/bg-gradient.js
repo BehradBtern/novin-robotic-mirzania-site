@@ -8,11 +8,11 @@
 (function () {
   "use strict";
 
-  /* phone edition: the static page paints its own gradients, so the shader
-     stays off and the phone keeps its battery. */
-  if (document.documentElement.classList.contains("is-mobile")) return;
-
-  var host = document.getElementById("page-bg");
+  /* the phone edition has its own host pinned behind the page (#page-bg-m),
+     styled in mobile.css; the desktop stage keeps #page-bg inside the sticky
+     hero. mobile.js sets .is-mobile before this deferred script runs. */
+  var mobileHost = document.documentElement.classList.contains("is-mobile");
+  var host = document.getElementById(mobileHost ? "page-bg-m" : "page-bg") || document.getElementById("page-bg");
   if (!host) return;
   /* support / diagnostics: ?bg=0 keeps the flat stage colour */
   try {
@@ -244,6 +244,10 @@
 
   function tick(now) {
     rafId = window.requestAnimationFrame(tick);
+    /* the phone lightbox covers the plane with a near-opaque sheet: skip the
+       fragment work until it closes (the clock keeps running, so the wash
+       resumes on the same timeline without a jump) */
+    if (document.documentElement.classList.contains("m-lightbox-open")) return;
     if (now - lastDraw < FRAME_MS) return;
     lastDraw = now;
     draw(tBase + (now - start) / 1000);
