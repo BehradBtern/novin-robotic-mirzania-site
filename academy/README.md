@@ -54,27 +54,36 @@ call to action (replacing the old studio credit).
 - `featured` courses first, then by start date. Only the lead card is featured (card 01 in the
   sample data) and it spans two columns on desktop / a full row on tablet, so the five cards fill
   their rows without holes; the "In focus" label lives on that card alone.
-- Each card: category, level, title, summary, instructor, schedule (days + Tehran time), term dates,
-  "Session N of M" with an accessible progress bar, seats state (`3 seats left` / `Full — enquire`,
-  never negative), format and location, optional fee, an expandable **Details & syllabus**
-  (`<details>`), and one quiet **Enquire →** link to the main site's contact section
-  (`/index.html#contact` on desktop, `/index.html#m-contact` on phones).
+- Each card: category, level, title, summary, then the card's facts — instructor as a quiet 15px
+  `ink-2` byline, and the four key facts (**Schedule**, **Term**, **Format**, optional **Fee**) in
+  a 2x2 grid at 17px `ink-1` (16px on phones) under 10px **Inter 600** micro-labels (`ink-3`,
+  uppercase, tracked). Dates inside the key facts use non-breaking spaces (`21 Nov 2026`) so a
+  range wraps only at its dash, never after the day. Below them: "Session N of M" with an
+  accessible progress bar, seats state at 16px (`3 seats left` / `Full — enquire`, never
+  negative), an expandable **Details & syllabus** (`<details>`), and one quiet **Enquire →** link
+  to the main site's contact section (`/index.html#contact` on desktop, `/index.html#m-contact` on
+  phones).
 - "Session N of M" is the session now in progress: `N = min(planned, completed + 1)`. The visible
   label, the bar fill, `aria-valuenow` and `aria-valuetext` all report the same N. There is no
   waitlist, so a full course says "Full — enquire" and the Enquire link is the next step.
 - Filter chips with `aria-pressed`. The facet is chosen from the running set: category chips when at
   least two categories each hold two or more running courses, otherwise level chips
   (`Beginner`, `Intermediate`, `Advanced`, `All levels` in that order). With the sample data the
-  categories are too thin, so the chips filter by level. A quiet status line says
-  "Showing N of M — <facet> · times Tehran (UTC+3:30)".
+  categories are too thin, so the chips filter by level. The timezone note lives once in the
+  ledger ("All times Tehran (UTC+3:30)", pushed to the right end on wide screens and stacked under
+  the count on phones), so the All view shows only the chips; while a filter is active the toolbar
+  prints a quiet status line "Showing N of M — <facet>". The catalogue sits close under the ledger
+  (about 23px at 1440) and the cards close under the chips (about 16px).
 - Whole-page empty state when nothing is running; an error state with a working **Retry** button if
   the JSON cannot be loaded.
 - Same design language as the main site: dark stage `#17191B`, Cormorant Garamond, teal accent
-  `#56C1C9`, hairline borders. Where the old studio credit used to sit, the footer closes with
+  `#56C1C9`, hairline borders. Inter (the main site's self-hosted variable woff2) is used only for
+  the cards' 10px micro-labels. Where the old studio credit used to sit, the footer closes with
   **Enquire about a course →** (Cormorant Garamond 600, 19–28px) to the main site's contact
   section — `/index.html#contact` on desktop, `/index.html#m-contact` on phones. Works at
-  390 / 768 / 1440 with no horizontal overflow and no console errors. Card captions never collide
-  with their values on phones (the label track is at least as wide as "Instructor").
+  320 / 390 / 768 / 1440 with no horizontal overflow and no console errors. Card captions never
+  collide with their values on phones, and the four key-fact labels sit above their values in a
+  two-column grid at every width.
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
 ## Admin authentication & security model

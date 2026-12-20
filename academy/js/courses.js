@@ -19,6 +19,7 @@
   var ledgerCount = document.getElementById("ledger-count");
   var ledgerWindow = document.getElementById("ledger-window");
   var ledgerSep = document.getElementById("ledger-sep");
+  var ledgerTz = document.getElementById("ledger-tz");
 
   var allCourses = [];
   var running = [];
@@ -60,16 +61,20 @@
     return typeof value === "string" ? value.trim() : "";
   }
 
+  /* Non-breaking spaces keep a date ("21 Nov 2026") together in the 2x2 key
+     facts, so a range only ever breaks at its dash, never after the day. */
+  var NBSP = "\u00A0";
+
   function formatDate(iso) {
     var d = parseDate(iso);
     if (!d) return "";
-    return d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+    return d.getDate() + NBSP + MONTHS[d.getMonth()] + NBSP + d.getFullYear();
   }
 
   function formatMonth(iso) {
     var d = parseDate(iso);
     if (!d) return "";
-    return MONTHS[d.getMonth()] + " " + d.getFullYear();
+    return MONTHS[d.getMonth()] + NBSP + d.getFullYear();
   }
 
   function joinDays(days) {
@@ -101,6 +106,10 @@
       ledgerWindow.hidden = true;
       ledgerSep.hidden = true;
     }
+
+    /* The timezone note lives in the ledger, once, whenever there are
+       courses to read times for. */
+    ledgerTz.hidden = !term;
   }
 
   function termWindow(courses) {
@@ -209,12 +218,22 @@
 
   /* ---------- card ---------- */
 
+  /* the instructor stays a quiet byline above the key facts */
   function metaRow(label, value) {
     if (!value) return null;
     var row = el("div", "card__row");
     row.appendChild(el("dt", null, label));
     row.appendChild(el("dd", null, value));
     return row;
+  }
+
+  /* key facts: one cell of the card's 2x2 grid (micro-label over a 17px value) */
+  function factCell(label, value) {
+    if (!value) return null;
+    var cell = el("div", "card__fact");
+    cell.appendChild(el("dt", null, label));
+    cell.appendChild(el("dd", null, value));
+    return cell;
   }
 
   function buildCard(course, index, animate) {
@@ -246,27 +265,32 @@
     card.appendChild(el("h3", "card__title", course.title || "Untitled course"));
     if (course.summary) card.appendChild(el("p", "card__summary", course.summary));
 
-    /* facts */
+    /* facts: instructor as a byline, then the four key facts in a 2x2 grid */
     var meta = el("dl", "card__meta");
+    var instructorRow = metaRow("Instructor", course.instructor);
+    if (instructorRow) meta.appendChild(instructorRow);
+
     var schedule = course.schedule || {};
     var days = joinDays(schedule.days);
     var time = typeof schedule.time === "string" ? schedule.time.trim() : "";
-    /* Tehran time is stated once in the toolbar status instead of on every
+    /* Tehran time is stated once in the ledger note instead of on every
        card; the schedule itself stays days + 24h time. */
     var scheduleText = [days, time].filter(Boolean).join(" · ");
 
     var format = FORMAT_LABELS[course.format] || (course.format ? String(course.format) : "");
     var formatText = [format, course.location].filter(Boolean).join(" · ");
+    var termText = [formatDate(course.startDate), formatDate(course.endDate)]
+      .filter(Boolean).join(" — ");
+    var feeText = typeof course.fee === "string" ? course.fee.trim() : "";
 
     [
-      metaRow("Instructor", course.instructor),
-      metaRow("Schedule", scheduleText),
-      metaRow("Term", [formatDate(course.startDate), formatDate(course.endDate)]
-        .filter(Boolean).join(" — ")),
-      metaRow("Format", formatText),
-      metaRow("Fee", typeof course.fee === "string" ? course.fee.trim() : "")
-    ].forEach(function (row) {
-      if (row) meta.appendChild(row);
+      ["Schedule", scheduleText],
+      ["Term", termText],
+      ["Format", formatText],
+      ["Fee", feeText]
+    ].forEach(function (pair) {
+      var cell = factCell(pair[0], pair[1]);
+      if (cell) meta.appendChild(cell);
     });
     card.appendChild(meta);
 
@@ -403,12 +427,14 @@
     grid.setAttribute("aria-busy", "false");
 
     if (activeFilter === "All") {
-      /* The ledger above already gives the count; this line carries the one
-         fact the cards no longer repeat. */
-      filterStatus.textContent = "All times Tehran (UTC+3:30)";
+      /* Nothing is filtered, so the toolbar needs no status line; the ledger
+         above already carries the count, the term and the timezone note. */
+      filterStatus.textContent = "";
+      filterStatus.hidden = true;
     } else {
       filterStatus.textContent = "Showing " + list.length + " of " + running.length +
-        " — " + activeFilter + " · times Tehran (UTC+3:30)";
+        " — " + activeFilter;
+      filterStatus.hidden = false;
     }
   }
 
@@ -417,6 +443,7 @@
     grid.setAttribute("aria-busy", "false");
     chipsBox.hidden = true;
     filterStatus.textContent = "";
+    filterStatus.hidden = true;
     setLedger(0, "");
 
     statePanel.hidden = false;
@@ -432,9 +459,11 @@
     grid.setAttribute("aria-busy", "false");
     chipsBox.hidden = true;
     filterStatus.textContent = "";
+    filterStatus.hidden = true;
     ledgerCount.textContent = "Course list unavailable";
     ledgerWindow.hidden = true;
     ledgerSep.hidden = true;
+    ledgerTz.hidden = true;
 
     statePanel.hidden = false;
     statePanel.replaceChildren();
@@ -462,7 +491,9 @@
     ledgerCount.textContent = "Loading courses…";
     ledgerWindow.hidden = true;
     ledgerSep.hidden = true;
+    ledgerTz.hidden = true;
     filterStatus.textContent = "";
+    filterStatus.hidden = true;
   }
 
   /* ---------- data ---------- */

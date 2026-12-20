@@ -108,7 +108,11 @@ Tokens come from `assets/css/style.css` / `content.js`:
 | focus | `#7AD3D9` | 2px visible focus outline, offset 2px |
 
 - Type: **Cormorant Garamond** everywhere (variable woff2 `assets/fonts/cormorant-garamond-var-latin.woff2`),
-  weights 400–700, `font-size-adjust: 0.40` like the main site, body leading ~1.5. Generous display
+  weights 400-700, `font-size-adjust: 0.40` like the main site, body leading ~1.5 - except the
+  cards' micro-labels ("Instructor", "Schedule", "Term", "Format", "Fee"), which are **Inter 600 at
+  10px** (`font-size-adjust: none`, tracking 0.1em, uppercase, `ink-3`) using the main site's
+  self-hosted `assets/fonts/inter-var.woff2` (preloaded on the courses page) so they stay crisp
+  instead of reading as fine print. Generous display
   sizes for headings (clamp), small caps-free kickers with letter-spacing. The closing **"See
   available courses"** link replaces the studio credit everywhere it used to sit: on the main site
   the same label links (in Cormorant Garamond 600, the page's only face) to `academy/courses.html`
@@ -142,13 +146,17 @@ Must deliver:
    `/academy/data/courses.json`, filtered to `published && status === "running"`, `featured` first then by
    start date. Only the lead card is featured (in the sample data only card 01): it takes two
    columns on desktop and a full row on tablet so the five cards fill their rows without holes.
-   Each card: category + level, title, summary, instructor, schedule (days + time,
-   Tehran time), date range, session progress ("Session N of M" with an accessible progress bar),
-   seats state ("3 seats left" / "Full — enquire" when enrolled >= capacity; never show a
-   negative number; no waitlist is promised), format/location, and an expandable "Details &
-   syllabus" (`<details>` or a button with `aria-expanded`) holding the description and syllabus
-   list. Optional fee line. One quiet "Enquire →" link per card to the main site contact section:
-   `/index.html#contact` on desktop (>= 1024px), `/index.html#m-contact` on phones.
+   Each card: category + level, title, summary, then the facts — instructor as a quiet 15px
+   `ink-2` byline, and the four key facts **Schedule** (days + 24h time, Tehran time),
+   **Term** (date range with non-breaking spaces inside each date so it wraps only at the dash),
+   **Format** (format/location) and optional **Fee** — laid out as a 2x2 grid at 17px `ink-1`
+   (16px on phones, weight 500) under Inter 600 10px `ink-3` labels. Below them: session progress
+   ("Session N of M" with an accessible progress bar), seats state at 16px ("3 seats left" /
+   "Full — enquire" when enrolled >= capacity; never show a negative number; no waitlist is
+   promised), and an expandable "Details & syllabus" (`<details>` or a button with
+   `aria-expanded`) holding the description and syllabus list. One quiet "Enquire →" link per card
+   to the main site contact section: `/index.html#contact` on desktop (>= 1024px),
+   `/index.html#m-contact` on phones.
    **Progress semantics:** "Session N of M" is the session now in progress,
    `N = min(planned, completed + 1)`; the visible label, bar fill width, `aria-valuenow` and
    `aria-valuetext` all use that same N. Dates that do not exist on the calendar (e.g. 2026-02-30)
@@ -157,8 +165,11 @@ Must deliver:
    state if a filter has no matches. **Facet rule:** use category chips when at least two
    categories each hold two or more running courses; otherwise use level chips in the order
    `Beginner`, `Intermediate`, `Advanced`, `All levels`. Category values are trimmed and compared
-   as plain strings (Map, never object keys — `__proto__` is a valid category). The status line
-   reads "Showing N of M — <facet> · times Tehran (UTC+3:30)" while filtered.
+   as plain strings (Map, never object keys — `__proto__` is a valid category). The timezone
+   note lives once in the ledger ("All times Tehran (UTC+3:30)", right-aligned on wide screens,
+   stacked left under the count on phones); the toolbar status line stays hidden on All and reads
+   "Showing N of M — <facet>" only while a filter is active. The catalogue sits close under the
+   ledger and the grid close under the chips (about 23px / 16px at 1440).
 5. Whole-page empty state ("No courses are running at the moment — check back soon") when the
    running set is empty; a clear error state with a Retry button if the JSON cannot be loaded.
 6. Footer: closing **"Enquire about a course →"** link as described above (replaces the former

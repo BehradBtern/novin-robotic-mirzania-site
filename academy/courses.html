@@ -9,6 +9,7 @@
   <meta name="description" content="The courses running right now at Novin Robotic Mirzania, the institute for applied robotics in Tehran: schedules, instructors, session progress and seats.">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cormorant-garamond-var-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-var.woff2" crossorigin>
   <link rel="stylesheet" href="/academy/css/academy.css">
   <script src="/academy/js/courses.js" defer></script>
   <script src="/assets/js/bg-gradient.js" defer></script>
@@ -36,6 +37,7 @@
         <span class="ledger__count" id="ledger-count">Loading courses…</span>
         <span class="ledger__sep" id="ledger-sep" aria-hidden="true" hidden>·</span>
         <span class="ledger__window" id="ledger-window" hidden></span>
+        <span class="ledger__tz" id="ledger-tz" hidden>All times Tehran (UTC+3:30)</span>
       </p>
     </section>
 
@@ -44,7 +46,7 @@
 
       <div class="toolbar">
         <div class="chips" id="chips" role="group" aria-label="Filter running courses" hidden></div>
-        <p class="toolbar__status" id="filter-status" aria-live="polite"></p>
+        <p class="toolbar__status" id="filter-status" aria-live="polite" hidden></p>
       </div>
 
       <div class="grid" id="grid" aria-busy="true"></div>

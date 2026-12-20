@@ -581,10 +581,13 @@ async function runPublicChecks() {
       [], 'seed: Applied 15/18, Micro 13/16, Vision 14/14');
 
     /* ---------- P8: dates human readable ---------- */
-    const iso = text.match(/\b20\d\d-\d\d-\d\d\b/g) || [];
-    const human = /21 Nov 2026/.test(text);
+    /* dates are glued with non-breaking spaces (21\u00A0Nov\u00A02026) so a key-fact
+       cell can only wrap a range at its dash; compare on plain spaces */
+    const plainText = text.replace(/\u00A0/g, ' ');
+    const iso = plainText.match(/\b20\d\d-\d\d-\d\d\b/g) || [];
+    const human = /21 Nov 2026/.test(plainText);
     add('P8', 'dates render as "21 Nov 2026", not raw ISO', iso.length === 0 && human,
-      JSON.stringify({ isoHits: iso.slice(0, 5), has21Nov2026: human }), [], 'body text only (datetime attributes are fine)');
+      JSON.stringify({ isoHits: iso.slice(0, 5), has21Nov2026: human, nonBreakingDates: /\d\u00A0[A-Z][a-z]{2}\u00A0\d{4}/.test(text) }), [], 'body text only (datetime attributes are fine); dates use non-breaking spaces inside the day-month-year');
   } catch (e) { add('P7', 'seats/dates', false, 'exception: ' + e.message, [], ''); }
 
   try {
@@ -692,6 +695,155 @@ async function runPublicChecks() {
       JSON.stringify({ lay1440, lay768, lay390 }), ['qa/evidence/academy/public-1440x900.png', 'qa/evidence/academy/public-390x844-full.png'],
       'at 1440/768/390 every card row fills all its columns (5 cards, only the lead spans 2 on desktop), one card carries "In focus", and no dt crosses into its dd');
   } catch (e) { add('P13b', 'grid fill + caption collision', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P21: key-facts typography pass (Lens's fine-print item) ---------- */
+    const INK1 = 'rgb(242, 245, 245)', INK2 = 'rgb(184, 196, 198)', INK3 = 'rgb(155, 168, 170)';
+    const readFacts = async (pg) => {
+      await delay(400);
+      return pg.evaluate(() => {
+        const cards = [...document.querySelectorAll('#grid .card')];
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          interLoaded: document.fonts ? [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Inter' && f.status === 'loaded') : false,
+          interCheck: document.fonts ? document.fonts.check('600 10px "Inter"') : false,
+          cards: cards.map((card) => {
+            const meta = card.querySelector('.card__meta');
+            const mcs = meta ? getComputedStyle(meta) : null;
+            const cells = [...card.querySelectorAll('.card__fact')].map((cell) => {
+              const dt = cell.querySelector('dt'), dd = cell.querySelector('dd');
+              const dcs = getComputedStyle(dt), vcs = getComputedStyle(dd);
+              const cr = cell.getBoundingClientRect(), dr = dd.getBoundingClientRect(), lr = dt.getBoundingClientRect();
+              return {
+                label: dt.textContent.trim(), value: dd.textContent.trim(),
+                dtFont: dcs.fontFamily.split(',')[0].replace(/["']/g, ''), dtWeight: Number(dcs.fontWeight), dtSize: parseFloat(dcs.fontSize),
+                dtTransform: dcs.textTransform, dtAdjust: dcs.fontSizeAdjust, dtColor: dcs.color,
+                ddWeight: Number(vcs.fontWeight), ddSize: parseFloat(vcs.fontSize), ddColor: vcs.color,
+                overflow: dd.scrollWidth - dd.clientWidth,
+                inside: dr.left >= cr.left - 0.5 && dr.right <= cr.right + 0.5,
+                labelAbove: lr.bottom <= dr.top + 1,
+                col: Math.round(cr.left), row: Math.round(cr.top),
+              };
+            });
+            const lead = card.querySelector('.card__row');
+            const ldt = lead ? lead.querySelector('dt') : null, ldd = lead ? lead.querySelector('dd') : null;
+            return {
+              title: (card.querySelector('.card__title') || {}).textContent.trim(),
+              cols: mcs ? mcs.gridTemplateColumns.split(' ').filter(Boolean).length : 0,
+              cells,
+              lead: lead ? {
+                label: ldt.textContent.trim(), value: ldd.textContent.trim(),
+                dtFont: getComputedStyle(ldt).fontFamily.split(',')[0].replace(/["']/g, ''),
+                dtSize: parseFloat(getComputedStyle(ldt).fontSize), dtWeight: Number(getComputedStyle(ldt).fontWeight),
+                ddSize: parseFloat(getComputedStyle(ldd).fontSize), ddColor: getComputedStyle(ldd).color,
+                collide: ldt.getBoundingClientRect().right > ldd.getBoundingClientRect().left + 0.5,
+              } : null,
+            };
+          }),
+        };
+      });
+    };
+    const factRows = [];
+    for (const [w, h] of [[1440, 900], [768, 1024], [390, 844], [320, 568]]) {
+      const pg = w === 1440 ? page : await newPage({ w, h });
+      const r = await readFacts(pg);
+      if (w !== 1440) await pg.close();
+      const cellOk = (c) => c.dtFont === 'Inter' && c.dtWeight === 600 && c.dtSize === 10 && c.dtTransform === 'uppercase' &&
+        c.dtAdjust === 'none' && c.dtColor === INK3 && c.ddWeight >= 500 && c.ddSize >= 16 && c.ddColor === INK1 &&
+        c.overflow <= 1 && c.inside && c.labelAbove;
+      const cardsOk = r.cards.length === running.length && r.cards.every((c) => {
+        const labels = c.cells.map((x) => x.label);
+        const twoCols = new Set(c.cells.map((x) => x.col)).size === 2;
+        const twoRows = new Set(c.cells.map((x) => x.row)).size === 2;
+        return c.cols === 2 && c.cells.length === 4 && labels.join('|') === 'Schedule|Term|Format|Fee' &&
+          twoCols && twoRows && c.cells.every(cellOk) &&
+          c.lead && c.lead.label === 'Instructor' && c.lead.dtFont === 'Inter' && c.lead.dtWeight === 600 &&
+          c.lead.dtSize === 10 && c.lead.ddSize === 15 && c.lead.ddColor === INK2 && !c.lead.collide;
+      });
+      const firstTerm = r.cards[0] ? (r.cards[0].cells.find((x) => x.label === 'Term') || {}).value : '';
+      const termNbsp = firstTerm === '21\u00A0Nov\u00A02026 — 27\u00A0Jan\u00A02027';
+      const first = r.cards[0];
+      factRows.push({
+        vp: w + 'x' + h, ok: r.overflow <= 1 && r.interLoaded && r.interCheck && termNbsp && cardsOk,
+        overflow: r.overflow, interLoaded: r.interLoaded, interCheck: r.interCheck, termNbsp,
+        ddSizes: [...new Set(r.cards.flatMap((c) => c.cells.map((x) => x.ddSize)))],
+        sample: first ? {
+          cols: first.cols, lead: first.lead,
+          cells: first.cells.map((x) => ({ l: x.label, v: x.value, dt: [x.dtFont, x.dtWeight, x.dtSize, x.dtAdjust, x.dtColor], dd: [x.ddWeight, x.ddSize, x.ddColor], ov: x.overflow }))
+        } : null,
+      });
+    }
+    add('P21', 'key facts read at body size: a 2x2 grid of Schedule/Term/Format/Fee in 17px ink-1 (16px on phones) under 10px Inter 600 micro-labels, instructor kept as a quiet byline, dates glued with non-breaking spaces', factRows.every((r) => r.ok),
+      JSON.stringify(factRows.map((r) => ({ vp: r.vp, ok: r.ok, ddSizes: r.ddSizes, termNbsp: r.termNbsp, inter: [r.interLoaded, r.interCheck], overflow: r.overflow }))),
+      ['qa/evidence/academy/public-1440x900.png', 'qa/evidence/academy/public-390x844-full.png'],
+      'every card: dl.card__meta is 2 columns with four .card__fact cells (dt Inter 600 10px ink-3, dd >= 16px weight >= 500 ink-1, no overflow or overlap), instructor row stays 15px ink-2, Inter is loaded, and Term = "21\u00A0Nov\u00A02026 — 27\u00A0Jan\u00A02027"; checked at 1440/768/390/320');
+  } catch (e) { add('P21', 'key-facts typography', false, 'exception: ' + e.message, [], ''); }
+
+  try {
+    /* ---------- P22: ledger carries the timezone note; filter row is tidy ---------- */
+    const readTidy = (pg) => pg.evaluate(() => {
+      const q = (s) => document.querySelector(s);
+      const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top + scrollY), b: Math.round(r.bottom + scrollY), w: Math.round(r.width), h: Math.round(r.height) }; };
+      const ledger = q('#ledger'), tz = q('#ledger-tz'), chips = q('#chips'), grid = q('#grid'), status = q('#filter-status'), count = q('#ledger-count');
+      return {
+        tzText: tz ? tz.textContent.replace(/\u00A0/g, ' ').trim() : null,
+        tzInLedger: !!(tz && ledger && ledger.contains(tz)),
+        tzHidden: tz ? (tz.hidden || getComputedStyle(tz).display === 'none' || tz.getBoundingClientRect().width === 0) : null,
+        ledger: box(ledger), tz: box(tz), count: box(count), chips: box(chips), grid: box(grid),
+        statusText: status ? status.textContent.trim() : null,
+        statusHidden: status ? (status.hidden || getComputedStyle(status).display === 'none' || status.getBoundingClientRect().width === 0) : null,
+        statusBox: box(status),
+        gapLedgerChips: ledger && chips ? Math.round(chips.getBoundingClientRect().top - ledger.getBoundingClientRect().bottom) : null,
+        gapChipsGrid: chips && grid ? Math.round(grid.getBoundingClientRect().top - chips.getBoundingClientRect().bottom) : null,
+      };
+    });
+    const tidy1440 = await readTidy(page);
+    const p390t = await newPage({ w: 390, h: 844 });
+    const tidy390 = await readTidy(p390t);
+    const chip390 = (await p390t.evaluateHandle(() => document.querySelectorAll('#chips .chip')[1] || null)).asElement();
+    let filtered390 = null;
+    if (chip390) {
+      await chip390.click(); await delay(400);
+      const f = await readTidy(p390t);
+      filtered390 = { statusText: f.statusText, statusHidden: f.statusHidden, tzHidden: f.tzHidden, gapChipsGrid: f.gapChipsGrid, statusBox: f.statusBox, chips: f.chips };
+    }
+    await p390t.close();
+
+    const chip1440 = (await page.evaluateHandle(() => document.querySelectorAll('#chips .chip')[1] || null)).asElement();
+    let filtered1440 = null, restored1440 = null;
+    if (chip1440) {
+      await chip1440.click(); await delay(400);
+      const f = await readTidy(page);
+      filtered1440 = { statusText: f.statusText, statusHidden: f.statusHidden, tzHidden: f.tzHidden, gapLedgerChips: f.gapLedgerChips, gapChipsGrid: f.gapChipsGrid, statusBox: f.statusBox, chips: f.chips };
+      await page.evaluate(() => { const b = [...document.querySelectorAll('#chips .chip')].find((x) => /^All$/i.test(x.textContent.trim())); if (b) b.click(); });
+      await delay(400);
+      const r = await readTidy(page);
+      restored1440 = { statusText: r.statusText, statusHidden: r.statusHidden, tzHidden: r.tzHidden, gapLedgerChips: r.gapLedgerChips, gapChipsGrid: r.gapChipsGrid };
+    }
+    const tzOk = (t) => t.tzText === 'All times Tehran (UTC+3:30)' && t.tzInLedger && t.tzHidden === false;
+    const deskOk = tzOk(tidy1440) && tidy1440.statusHidden === true && !tidy1440.statusText &&
+      tidy1440.tz.t <= tidy1440.count.b && Math.abs(tidy1440.ledger.r - tidy1440.tz.r) <= 2 &&
+      tidy1440.gapLedgerChips >= 16 && tidy1440.gapLedgerChips <= 32 &&
+      tidy1440.gapChipsGrid >= 10 && tidy1440.gapChipsGrid <= 22;
+    const phoneOk = tzOk(tidy390) && tidy390.statusHidden === true && !tidy390.statusText &&
+      Math.abs(tidy390.tz.l - tidy390.ledger.l) <= 1 && tidy390.tz.t >= tidy390.count.b - 2 &&
+      tidy390.gapLedgerChips >= 14 && tidy390.gapLedgerChips <= 30 &&
+      tidy390.gapChipsGrid >= 8 && tidy390.gapChipsGrid <= 22;
+    const filteredOk = !!filtered390 && filtered390.statusHidden === false && /^Showing \d+ of 5 — \w+/.test(filtered390.statusText) &&
+      !/Tehran/i.test(filtered390.statusText) && filtered390.tzHidden === false && filtered390.gapChipsGrid <= 48 &&
+      !!filtered1440 && filtered1440.statusHidden === false && /^Showing \d+ of 5 — \w+/.test(filtered1440.statusText) &&
+      !/Tehran/i.test(filtered1440.statusText) && filtered1440.tzHidden === false &&
+      Math.abs(filtered1440.statusBox.t - (filtered1440.chips.t + (filtered1440.chips.h - filtered1440.statusBox.h) / 2)) <= 8 &&
+      filtered1440.gapLedgerChips >= 16 && filtered1440.gapLedgerChips <= 32 &&
+      !!restored1440 && restored1440.statusHidden === true && !restored1440.statusText && restored1440.tzHidden === false;
+    add('P22', 'filter row is tidy: the timezone note lives in the ledger (right end on desktop, stacked left on phones), nothing sits under the All view, and the status line appears only while a filter is active', deskOk && phoneOk && filteredOk,
+      JSON.stringify({
+        d1440: { tz: tidy1440.tz, ledger: tidy1440.ledger, count: tidy1440.count, gaps: [tidy1440.gapLedgerChips, tidy1440.gapChipsGrid], status: [tidy1440.statusText, tidy1440.statusHidden] },
+        m390: { tz: tidy390.tz, ledger: tidy390.ledger, count: tidy390.count, gaps: [tidy390.gapLedgerChips, tidy390.gapChipsGrid], status: [tidy390.statusText, tidy390.statusHidden] },
+        filtered390, filtered1440, restored1440,
+      }), ['qa/evidence/academy/public-1440x900.png', 'qa/evidence/academy/public-390x844.png'],
+      'ledger-to-chips gap ~23px and chips-to-cards ~16px at 1440 (was 54/26); #ledger-tz sits at the right end of the ledger on desktop and stacks under the count on phones; #filter-status is hidden on All and reads "Showing N of 5 — <facet>" only while filtered');
+  } catch (e) { add('P22', 'tidy filter row + timezone note', false, 'exception: ' + e.message, [], ''); }
 
   try {
     /* ---------- P19: one quiet Enquire link per card to the main site's contact ---------- */
@@ -843,7 +995,7 @@ async function runPublicStates() {
     const p4 = await newPage({ route: { handle: handler }, w: 1440, h: 900 });
     const edgeTitles = ['Edge Course 1', 'Edge Course 2', 'Edge Course 3', 'Edge Course 4', 'Edge Course 5', 'Edge Course 6', 'Edge Course 7'];
     const edgeChips = await p4.evaluate(() => Array.from(document.querySelectorAll('#chips .chip')).map((el) => el.textContent.trim()));
-    const beforeClick = await bodyText(p4);
+    const beforeClick = (await bodyText(p4)).replace(/\u00A0/g, ' ');
     const dateOk = beforeClick.includes('Edge Course 1') && !/Mar 2026/.test(beforeClick) && !/2026-02-30/.test(beforeClick) && beforeClick.includes('30 Jun 2026');
     const clickChip = async (label) => {
       const h = (await p4.evaluateHandle((v) => Array.from(document.querySelectorAll('#chips .chip')).find((el) => el.textContent.trim() === v) || null, label)).asElement();
