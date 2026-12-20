@@ -1704,7 +1704,15 @@ async function httpReq(pathname, { method = 'GET', headers = {}, body, redirect 
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
-const tamperLast = (token) => token.slice(0, -1) + (token.slice(-1) === 'Z' ? 'Y' : 'Z');
+/* flip a base64url character in the MIDDLE of the signature: the last character carries
+   two padding bits that base64 decoders ignore, so changing it can decode to the identical
+   signature bytes and falsely pass verification (flaky ~3% of random tokens). */
+const tamperLast = (token) => {
+  const dot = token.lastIndexOf('.');
+  const start = dot >= 0 ? dot + 1 : 0;
+  const i = start + Math.floor((token.length - start) / 2);
+  return token.slice(0, i) + (token[i] === 'A' ? 'B' : 'A') + token.slice(i + 1);
+};
 
 async function runAuthSecurityChecks() {
   resetRateLimits();
