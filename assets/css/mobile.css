@@ -173,11 +173,12 @@ html.m-lightbox-open body { overflow: hidden; }
 }
 .m-hero__meta {
   margin-top: 18px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
+  font-variant-numeric: lining-nums tabular-nums;
   text-transform: uppercase;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .m-hero__cue {
   display: inline-flex;
@@ -227,6 +228,14 @@ html.m-lightbox-open body { overflow: hidden; }
   scroll-margin-top: clamp(44px, 7.4vh, 62px);
   counter-increment: msec;
 }
+/* the two prose chapters and the contact block sit tighter now that their
+   paragraphs carry the hierarchy; the medal wall and gallery stay generous */
+.m-story,
+.m-compete,
+.m-contact {
+  padding-top: clamp(54px, 12.5vw, 88px);
+  padding-bottom: clamp(54px, 12.5vw, 88px);
+}
 .m-section > * {
   width: 100%;
   max-width: 680px;
@@ -250,7 +259,7 @@ html.m-lightbox-open body { overflow: hidden; }
   align-items: center;
   gap: 10px;
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -284,21 +293,31 @@ html.m-lightbox-open body { overflow: hidden; }
   font-size: clamp(1rem, 4.4vw, 1.125rem);
   line-height: 1.5;
   color: var(--ink-3);
+  text-wrap: pretty;
 }
 .m-body {
   margin-top: 22px;
   font-size: clamp(1.0625rem, 4.5vw, 1.1875rem);
-  line-height: 1.56;
+  line-height: 1.58;
   letter-spacing: 0.002em;
   color: var(--ink-2);
-  /* the story arrives as one string with blank-line paragraph breaks */
-  white-space: pre-line;
+  text-wrap: pretty;
+}
+.m-body p { margin: 0; }
+.m-body p + p { margin-top: 1.05em; }
+/* the opening paragraph of the two long chapters carries the lede weight */
+.m-story .m-body p:first-child,
+.m-compete .m-body p:first-child {
+  font-size: clamp(1.1875rem, 5.1vw, 1.375rem);
+  line-height: 1.42;
+  letter-spacing: -0.006em;
+  color: var(--ink-1);
 }
 
 /* ---------------- stats: one grouped material ---------------- */
 .m-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 0.9fr 0.9fr 1.2fr;
   margin-top: 28px;
   border: 1px solid var(--m-edge);
   border-radius: var(--m-radius);
@@ -321,11 +340,12 @@ html.m-lightbox-open body { overflow: hidden; }
   line-height: 1;
   letter-spacing: -0.022em;
   color: var(--ink-1);
+  white-space: nowrap;
 }
 .m-stat span {
   display: block;
   margin-top: 7px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -366,7 +386,7 @@ html.m-lightbox-open body { overflow: hidden; }
 .m-medals__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 14px;
+  gap: 12px;
   margin-top: 28px;
   padding: 0;
   list-style: none;
@@ -429,7 +449,7 @@ html.m-lightbox-open body { overflow: hidden; }
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  padding: 15px 18px 16px;
+  padding: 12px 16px 13px;
 }
 .m-medal__top {
   display: flex;
@@ -456,31 +476,26 @@ html.m-lightbox-open body { overflow: hidden; }
   margin-left: auto;
   flex: none;
   font-family: var(--font-serif);
-  font-size: 1.0625rem;
-  font-weight: 500;
+  font-size: clamp(1.375rem, 5.5vw, 1.625rem);
+  font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
-  color: var(--ink-3);
+  letter-spacing: -0.012em;
+  color: var(--ink-1);
 }
 .m-medal__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 4px 12px;
-  margin-top: 11px;
-  padding-top: 11px;
+  margin-top: 9px;
+  padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
   font-size: 0.75rem;
   line-height: 1.35;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
-}
-.m-medal__rank {
-  color: var(--accent);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  flex: none;
 }
 .m-medal__credit {
   margin-left: auto;
@@ -545,6 +560,10 @@ html.m-lightbox-open body { overflow: hidden; }
 @media (hover: hover) {
   .m-shot:hover img { transform: scale(1.035); }
 }
+/* a 768-wide canvas would otherwise grow the card to ~650px square */
+@media (min-width: 600px) and (max-width: 1023.98px) {
+  .m-shots { grid-auto-columns: min(calc(100% - 38px), 440px); }
+}
 .m-shot::after {
   content: "";
   position: absolute;
@@ -592,7 +611,7 @@ html.m-lightbox-open body { overflow: hidden; }
 }
 .m-galnav__count {
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums lining-nums;
@@ -647,7 +666,7 @@ a.m-contact__row:active {
   transform: scale(0.992);
 }
 .m-contact__label {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -668,6 +687,18 @@ div.m-contact__row .m-contact__value { color: var(--ink-2); font-size: 1rem; lin
   transition: transform 180ms var(--m-ease-spring);
 }
 a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
+/* narrow phones: the label sits above its value so a handle or an address
+   never breaks mid-word beside the label; the arrow spans both lines */
+@media (max-width: 359.98px) {
+  .m-contact__row {
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+    column-gap: 12px;
+  }
+  .m-contact__label { grid-column: 1; grid-row: 1; }
+  .m-contact__value { grid-column: 1 / -1; grid-row: 2; }
+  .m-contact__arrow { grid-column: 2; grid-row: 1 / span 2; }
+}
 
 /* ---------------- lightbox: anchored, grabbable material ---------------- */
 .m-lightbox {
@@ -734,7 +765,7 @@ a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
   text-align: center;
 }
 .m-lightbox__count {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums lining-nums;
@@ -769,7 +800,7 @@ a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
   border-top: 0;
   text-align: center;
 }
-.footer__inner { width: 100%; }
+.footer__inner { display: flex; flex-direction: column; width: 100%; }
 .footer__grid {
   display: flex;
   flex-direction: column;
@@ -798,13 +829,13 @@ a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
   text-decoration: none;
 }
 #footer-explore a:active { color: var(--accent); }
-.footer__signature { margin-top: 30px; }
+.footer__signature { display: none; }
 .footer__photocredit {
   margin-top: 10px;
   font-size: 0.75rem;
   letter-spacing: 0.02em;
   line-height: 1.55;
-  color: var(--ink-3);
+  color: var(--ink-2);
   text-align: center;
 }
 .footer__courses {
@@ -847,7 +878,7 @@ a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
   background-color: rgba(86, 193, 201, 0.18);
 }
 .footer__legal {
-  margin-top: 38px;
+  margin-top: 30px;
   padding-top: 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -856,8 +887,27 @@ a.m-contact__row:active .m-contact__arrow { transform: translateX(3px); }
   gap: 6px;
   text-align: center;
 }
-.footer__legal p { font-size: 0.78125rem; letter-spacing: 0.01em; line-height: 1.5; color: var(--ink-3); }
+.footer__legal p { font-size: 0.78125rem; letter-spacing: 0.01em; line-height: 1.5; color: var(--ink-2); }
 .footer__credit { max-width: 34ch; }
+
+/* reading order on a phone: lockup, section links, the course CTA, legal,
+   then the photo credit. The desktop signature (a second, outlined wordmark)
+   and the visible "Sections" label are retired here. */
+.footer__grid { order: 1; }
+.footer__courses { order: 2; margin-top: 30px; }
+.footer__legal { order: 3; }
+.footer__photocredit { order: 4; margin-top: 14px; }
+nav.footer__col > .footer__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 /* the desktop skip target (#gallery) is the 3D drum, which this edition does
    not have; the mosaic is #m-gallery, so the phone link replaces it */

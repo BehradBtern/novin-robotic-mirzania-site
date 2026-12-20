@@ -47,9 +47,10 @@
   var motionMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
   function prefersReduced() { return motionMQ.matches; }
 
-  /* Phone tiles are drawn at ~168 CSS px, so a 512px source covers them even at
-     a 3x screen: the thumbs take the smaller file and the lightbox keeps the
-     full one. Desktop never runs this file, so the cylinder is untouched. */
+  /* Phone tiles are drawn at ~310 CSS px at 390 (and ~250 at 320), so a 512px
+     source covers them even at a 3x screen: the thumbs take the smaller file
+     and the lightbox keeps the full one. Desktop never runs this file, so the
+     cylinder is untouched. */
   function phoneSrc(src) {
     var s = String(src || "");
     var i = s.lastIndexOf("/");
@@ -64,6 +65,21 @@
   function setText(id, value) {
     var el = byId(id);
     if (el && typeof value === "string" && value) el.textContent = value;
+  }
+  /* the long body strings arrive with blank-line paragraph breaks; on a phone
+     they become real paragraphs so the first line can carry the lede weight */
+  function setParagraphs(id, value) {
+    var el = byId(id);
+    if (!el || typeof value !== "string" || !value) return;
+    el.textContent = "";
+    var parts = value.split(/\n{2,}/);
+    for (var i = 0; i < parts.length; i++) {
+      var text = parts[i].trim();
+      if (!text) continue;
+      var p = document.createElement("p");
+      p.textContent = text;
+      el.appendChild(p);
+    }
   }
 
   var places = (C.places && Array.isArray(C.places.items)) ? C.places.items : [];
@@ -102,7 +118,7 @@
   var left = (C.heroSide && C.heroSide.left) || {};
   setText("m-story-kicker", left.kicker);
   setText("m-story-title", left.title);
-  setText("m-story-body", left.body);
+  setParagraphs("m-story-body", left.body);
 
   var stats = byId("m-stats");
   if (stats) {
@@ -134,7 +150,7 @@
   var right = (C.heroSide && C.heroSide.right) || {};
   setText("m-compete-kicker", right.kicker);
   setText("m-compete-title", right.title);
-  setText("m-compete-body", right.body);
+  setParagraphs("m-compete-body", right.body);
 
   var flags = byId("m-flags");
   if (flags) {
@@ -184,7 +200,6 @@
       var badge = document.createElement("span");
       badge.className = "m-medal__badge";
       badge.textContent = place.rank || "";
-      badge.setAttribute("aria-hidden", "true");
       li.appendChild(badge);
 
       var body = document.createElement("div");
@@ -214,17 +229,13 @@
 
       var metaRow = document.createElement("div");
       metaRow.className = "m-medal__meta";
-      var rank = document.createElement("span");
-      rank.className = "m-medal__rank";
-      rank.textContent = place.rank ? place.rank + " place" : "";
-      metaRow.appendChild(rank);
       if (place.credit) {
         var credit = document.createElement("span");
         credit.className = "m-medal__credit";
         credit.textContent = place.credit;
         metaRow.appendChild(credit);
       }
-      body.appendChild(metaRow);
+      if (metaRow.children.length) body.appendChild(metaRow);
 
       li.appendChild(body);
       list.appendChild(li);
@@ -654,10 +665,10 @@
         var zoom = document.createElement("span");
         zoom.className = "m-shot__zoom";
         zoom.setAttribute("aria-hidden", "true");
-        zoom.textContent = "\u2197";
+        zoom.textContent = "\u2922";
         var cap = document.createElement("span");
         cap.className = "m-shot__cap";
-        cap.textContent = shot.credit || "";
+        cap.textContent = shot.caption || shot.credit || "";
         btn.appendChild(img);
         btn.appendChild(zoom);
         btn.appendChild(cap);
