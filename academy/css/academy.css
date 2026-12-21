@@ -78,10 +78,11 @@ body {
 }
 
 /* ---------- animated background plane ----------
-   Same shader as the main site (assets/js/bg-gradient.js fills #page-bg with
-   a WebGL2 canvas): the stage wash runs fixed behind the whole page, with the
-   site's brand-tinted base and dark scrim so body copy keeps its contrast.
-   Under reduced motion the shader draws one static frame. */
+   Same shader field as the main site, drawn in ASCII characters
+   (assets/js/bg-gradient-ascii.js fills #page-bg with a 2D canvas): the
+   stage wash runs fixed behind the whole page, with the site's brand-tinted
+   base and dark scrim so body copy keeps its contrast. Under reduced motion
+   the plane draws one static frame. */
 .page-bg {
   position: fixed;
   inset: 0;

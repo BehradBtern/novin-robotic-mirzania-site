@@ -354,7 +354,7 @@ async function runPublicChecks() {
     const EXPECT_MOD = ['assets/css/mobile.css', 'assets/css/style.css', 'assets/js/main.js', 'content.js', 'index.html'];
     /* QA's own outputs are tracked too; a re-run refreshes them without being a main-site edit. */
     const QA_FILES = ['qa/academy-qa.mjs', 'qa/academy-qa-report.md', 'qa/academy-qa-summary.json'];
-    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
+    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'assets/js/bg-gradient-ascii.js' || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
     const untracked = [];
     const modified = [];
     const unexpected = [];
@@ -1545,8 +1545,13 @@ async function runAdminChecks() {
         const card = document.querySelector('.gate__card');
         const ccs = card ? getComputedStyle(card) : null;
         const panels = ['.toolbar', '.table-wrap', '.tile'].map((s) => document.querySelector(s)).filter(Boolean).map((el) => getComputedStyle(el).backgroundColor);
+        let mode = null;
+        if (canvas) {
+          try { mode = canvas.getContext('2d') ? '2d' : (canvas.getContext('webgl2') ? 'webgl2' : '?'); } catch (e) { mode = 'err'; }
+        }
         return {
-          host: !!host, ready: !!(host && host.dataset.ready === 'true'), canvas: !!canvas,
+          host: !!host, ready: !!(host && host.dataset.ready === 'true'), canvas: !!canvas, mode,
+          ascii: !!(window.__bgAscii && window.__bgAscii.cols > 0 && window.__bgAscii.rows > 0 && window.__bgAscii.glyphs >= 8),
           pos: hs && hs.position, z: hs && hs.zIndex, pe: hs && hs.pointerEvents, aria: host && host.getAttribute('aria-hidden'),
           opacity: cs && cs.opacity, frames: f1 - f0,
           cardBlur: !!(ccs && /blur\(/.test(ccs.backdropFilter || ccs.webkitBackdropFilter || '')),
@@ -1573,15 +1578,15 @@ async function runAdminChecks() {
       await delay(500);
       const flatInfo = await flat.evaluate(() => ({ canvas: !!document.querySelector('#page-bg canvas'), frames: window.__bgFrames || 0 }));
       shaderDetail = { login, admin, rm, flatInfo };
-      shaderOk = login.canvas && login.ready && login.frames >= 5 && login.pos === 'fixed' && login.z === '0' && login.pe === 'none' && login.aria === 'true' && login.cardBlur && login.overflow === 0
-        && admin.canvas && admin.ready && admin.frames >= 5 && admin.pos === 'fixed' && admin.pe === 'none' && admin.panelsTranslucent && admin.overflow === 0
-        && rm.canvas && rm.ready && rm.frames === 0 && rm.opacity === '0.86'
+      shaderOk = login.canvas && login.mode === '2d' && login.ascii && login.ready && login.frames >= 5 && login.pos === 'fixed' && login.z === '0' && login.pe === 'none' && login.aria === 'true' && login.cardBlur && login.overflow === 0
+        && admin.canvas && admin.mode === '2d' && admin.ascii && admin.ready && admin.frames >= 5 && admin.pos === 'fixed' && admin.pe === 'none' && admin.panelsTranslucent && admin.overflow === 0
+        && rm.canvas && rm.ascii && rm.ready && rm.frames === 0 && rm.opacity === '0.86'
         && !flatInfo.canvas && flatInfo.frames === 0;
       await sp.close(); await flat.close();
     } catch (e) { shaderDetail = { error: e.message }; }
     finally { if (shaderCtx) await shaderCtx.close().catch(() => {}); }
-    add('A6h', 'animated shader plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage', shaderOk, JSON.stringify(shaderDetail), [],
-      'sign-in + admin: #page-bg is fixed/inert/aria-hidden with a WebGL canvas drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 frames at opacity .86; ?bg=0 appends no canvas');
+    add('A6h', 'animated ASCII background plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage', shaderOk, JSON.stringify(shaderDetail), [],
+      'sign-in + admin: #page-bg is fixed/inert/aria-hidden with a 2D ASCII canvas (window.__bgAscii grid, 16 glyphs) drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 extra frames at opacity .86; ?bg=0 appends no canvas');
 
     /* ---------- A7/A8: create + validation ---------- */
     const newBtn = (await visibleHandle(page, '#btn-new')) || (await textControl(page, /new course|add course|create course/i, { root: 'body' }));

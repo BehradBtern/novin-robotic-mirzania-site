@@ -62,10 +62,11 @@ body {
 }
 
 /* ---------- animated background plane ----------
-   Same WebGL wash as the public site, courses page and admin panel
-   (assets/js/bg-gradient.js fills #page-bg). The sign-in card floats as a
-   frosted pane over it; the veil keeps the quiet footer links readable.
-   Reduced motion draws one static frame; ?bg=0 keeps the flat stage. */
+   Same ASCII gradient wash as the public site, courses page and admin panel
+   (assets/js/bg-gradient-ascii.js fills #page-bg). The sign-in card floats as
+   a frosted pane over it; the veil keeps the quiet footer links readable.
+   Reduced motion draws one static frame; ?bg=0 keeps the flat stage and
+   ?bg=gl brings back the WebGL shader. */
 .page-bg {
   position: fixed;
   inset: 0;

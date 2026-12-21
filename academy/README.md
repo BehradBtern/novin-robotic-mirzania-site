@@ -193,10 +193,13 @@ no plaintext credential or secret is in git.
   refused with a clear message. Import accepts files up to 8 MB (a pretty-printed 500-course export
   is about 2.6 MB); Export falls back to compact JSON if the pretty text would ever exceed that.
 - **Skip link** jumps straight to the course list; the Reset button keeps a visible border.
-- **Animated background**: the sign-in page and admin panel run the same WebGL shader wash as the
-  public site behind their content. The sign-in card is frosted glass over it and the admin's
-  panels are translucent panes; a dark veil keeps text readable. Under reduced motion it draws one
-  static frame, and `?bg=0` returns the flat stage colour.
+- **Animated background**: the sign-in page and admin panel run the same animated ASCII gradient
+  wash as the public site behind their content: every character cell samples the original
+  shader's swirl/wave field and prints a monospace ASCII glyph whose density and teal tint follow
+  the wash (bright cloud of dense glyphs, dark troughs fading to bare ink). The sign-in card is
+  frosted glass over it and the admin's panels are translucent panes; a dark veil keeps text
+  readable. Under reduced motion it draws one static frame, `?bg=0` returns the flat stage
+  colour, and `?bg=gl` swaps in the original WebGL shader (`/assets/js/bg-gradient.js`).
 - **Editor dialog**: every field in the data contract, inline validation tied with
   `aria-describedby` / `aria-invalid`, focus moves to the first invalid field, unsaved-changes
   confirm, focus returns to the trigger. New courses get a unique `crs_<slug>` id. Below 620px
@@ -246,8 +249,8 @@ ephemeral QA credentials in memory). It writes:
 It includes server-gate, login-hardening, lockout, session-integrity, middleware-parity and
 source-hygiene checks (A19–A24) alongside the public-page and admin editing checks, plus checks for
 the visibility filter, all six sort keys and their direction toggle, one-click row toggles, bulk
-selection and bulk actions, Undo, keyboard shortcuts and Copy JSON (A6b–A6g), and the shader plane
-behind the sign-in page and admin panel incl. reduced motion and `?bg=0` (A6h).
+selection and bulk actions, Undo, keyboard shortcuts and Copy JSON (A6b–A6g), and the animated
+ASCII background plane behind the sign-in page and admin panel incl. reduced motion and `?bg=0` (A6h).
 
 A separate human-style probe walks every control in the panel through real clicks, typing and file
 choices on desktop and phone (`node qa/probes/admin-probe.mjs` while a local server runs on

@@ -348,14 +348,22 @@ headers: Array.from(document.querySelectorAll('header')).filter((h) => !h.closes
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, zones };
         });
         await shot(pg, 'd/hero-places-' + w + 'x' + h + '.png');
-        const scan = tealScan(path.join(EVIDENCE, 'd', 'hero-places-' + w + 'x' + h + '.png'), d.zones);
+        /* the pixel scan isolates the logo mark and the overlay rows from page
+           decoration: hide the animated plane for the scan shot only (the
+           background wash is on-brand teal and, drawn in ASCII, its bright
+           glyph strokes are easy to mistake for the mark), while the evidence
+           shot above keeps the plane visible */
+        await pg.evaluate(() => { const b = document.getElementById('page-bg'); if (b) b.style.visibility = 'hidden'; });
+        await delay(160);
+        await shot(pg, 'd/hero-places-scan-' + w + 'x' + h + '.png');
+        const scan = tealScan(path.join(EVIDENCE, 'd', 'hero-places-scan-' + w + 'x' + h + '.png'), d.zones);
         rows.push({ vp: w + 'x' + h, n: d.n, minOp: d.minOp, flagsOk: d.flagsOk, minGap: d.minGap, lefts: d.lefts, band: d.band, overflow: d.overflow, scan });
         await pg.close();
       }
       const EXP = { '1440x900': [205, 349, 440, 314, 164], '1280x800': [182, 311, 391, 279, 146] };
       const stepOk = rows.every((r) => r.lefts.length === 5 && r.lefts.every((x, i) => Math.abs(x - EXP[r.vp][i]) <= 8));
       const ok = rows.every((r) => r.n === 5 && r.minOp >= 0.95 && r.flagsOk && r.scan && r.scan.hits === 0 && r.scan.minGap >= 8 && r.band === 0 && r.overflow <= 1);
-      add('d', 'international places overlay (rows fanned to the logo contour, per-line alignment)', ok && stepOk ? PASS : FAIL, JSON.stringify(rows), 'at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan clear of the mark, standalone section gone', ['evidence/d/hero-places-1440x900.png', 'evidence/d/hero-places-1280x800.png']);
+      add('d', 'international places overlay (rows fanned to the logo contour, per-line alignment)', ok && stepOk ? PASS : FAIL, JSON.stringify(rows), 'at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan of the overlay with the decorative background plane hidden is clear of the mark, standalone section gone', ['evidence/d/hero-places-1440x900.png', 'evidence/d/hero-places-1280x800.png', 'evidence/d/hero-places-scan-1440x900.png', 'evidence/d/hero-places-scan-1280x800.png']);
 
       const offs = [];
       for (const qv of [0.24, 0.58, 0.88]) {

@@ -17,9 +17,10 @@
 .m-lightbox[hidden] { display: none; }
 
 /* ---------------- animated shader plane ----------------
-   The same WebGL gradient that washes behind the desktop logo stage, pinned
-   to the viewport behind the whole phone page (bg-gradient.js fills this host
-   when .is-mobile is set). Decorative and inert: it never takes a tap. */
+   The same gradient wash that swirls behind the desktop logo stage, pinned
+   to the viewport behind the whole phone page and drawn in ASCII characters
+   (bg-gradient-ascii.js fills this host when .is-mobile is set). Decorative
+   and inert: it never takes a tap. */
 .m-bg {
   position: fixed;
   inset: 0;

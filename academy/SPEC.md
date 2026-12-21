@@ -284,11 +284,15 @@ Single-page local-first admin. Must deliver:
    or when a dialog is open), `Ctrl/⌘+S` or `Ctrl/⌘+Enter` saves the course editor, `Esc` closes
    the open dialog or cancels a confirmation; the footer "Keyboard shortcuts" button opens a
    dialog listing them (focus returns to the button on close).
-9. Background plane: the sign-in page and admin panel load the public site's WebGL shader
-   (`/assets/js/bg-gradient.js` filling `#page-bg`: fixed, full-viewport, inert, aria-hidden).
+9. Background plane: the sign-in page and admin panel load the public site's animated ASCII
+   gradient plane (`/assets/js/bg-gradient-ascii.js` filling `#page-bg`: fixed, full-viewport,
+   inert, aria-hidden, a 2D canvas drawing monospace ASCII glyphs whose density and teal tint
+   follow the same swirl/wave luminance field as the original WebGL shader in
+   `/assets/js/bg-gradient.js`).
    The sign-in card is a frosted pane over it; admin tiles, bars, table, cards and states are
    translucent panes over the wash, with a dark veil keeping text at 4.5:1 or better even over
-   the brightest frame. Reduced motion draws one static frame; `?bg=0` keeps the flat stage colour.
+   the brightest frame. Reduced motion draws one static frame; `?bg=0` keeps the flat stage
+   colour and `?bg=gl` swaps the plane back to the original WebGL shader.
 10. Responsive 390 → 1440 with no horizontal page overflow; all controls labelled; focus visible;
    modal keyboard-operable; contrast >= 4.5:1 for body text; reduced-motion respected. Below
    620px the course editor fills the screen (100vw × 100dvh, no outline gap) with its own

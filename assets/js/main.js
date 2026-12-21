@@ -910,7 +910,7 @@
   function wake() {
     if (qaMode || reduced) return;
     /* The background wash runs at its own steady cadence while the page
-       scrolls (see bg-gradient.js); it never holds a frame. */
+       scrolls (see bg-gradient-ascii.js); it never holds a frame. */
     if (running) return;
     /* the sequence has docked and the visitor is past the hero: gallery and
        footer scrolling have nothing to animate, so leave the loop asleep */

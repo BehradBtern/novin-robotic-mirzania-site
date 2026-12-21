@@ -81,12 +81,12 @@ body {
 }
 
 /* ---------- animated background plane ----------
-   Same WebGL wash as the public site and the courses page
-   (assets/js/bg-gradient.js fills #page-bg). The stage runs fixed behind
+   Same ASCII gradient wash as the public site and the courses page
+   (assets/js/bg-gradient-ascii.js fills #page-bg). The stage runs fixed behind
    the whole admin; panels are translucent panes over it and the dark veil
    keeps free text (headings, summary line, footer) at 4.5:1 or better even
    over the brightest frame. Reduced motion draws one static frame; ?bg=0
-   keeps the flat stage colour. */
+   keeps the flat stage colour and ?bg=gl brings back the WebGL shader. */
 .page-bg {
   position: fixed;
   inset: 0;
