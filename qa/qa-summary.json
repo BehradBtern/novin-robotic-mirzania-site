@@ -5,10 +5,10 @@
     "puppeteer": "25.12.0",
     "chrome": "Chrome/159.0.8154.108",
     "edge": "Edg/159.0.4402.55",
-    "generatedAt": "2026-12-21T08:30:17.436Z",
-    "sha": "2544433"
+    "generatedAt": "2026-12-21T13:15:10.529Z",
+    "sha": "7a8fd09"
   },
-  "generatedAt": "2026-12-21T08:30:17.436Z",
+  "generatedAt": "2026-12-21T13:15:10.529Z",
   "counts": {
     "PASS": 36,
     "FAIL": 0,
@@ -130,7 +130,7 @@
       "id": "c",
       "entry": "founder phase: binary rain (0/1) active; no guide/hologram elements",
       "status": "PASS",
-      "value": "{\"mtxOp\":1,\"lit\":7698,\"band\":0}",
+      "value": "{\"mtxOp\":1,\"lit\":7380,\"band\":0}",
       "threshold": "rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM",
       "evidence": [
         "evidence/b/founder-rain.png"
@@ -364,7 +364,7 @@
       "id": "i",
       "entry": "CLS + frame cadence (headless)",
       "status": "INFO",
-      "value": "{\"cls\":0,\"frameMedianMs\":7,\"frameP95Ms\":13.9}",
+      "value": "{\"cls\":0,\"frameMedianMs\":7,\"frameP95Ms\":13.8}",
       "threshold": "informational only",
       "evidence": [],
       "note": ""

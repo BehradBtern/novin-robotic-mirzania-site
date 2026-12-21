@@ -1,15 +1,15 @@
 {
   "verdict": "READY",
-  "pass": 65,
+  "pass": 71,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-21T08:30:08.494Z",
+  "generatedAt": "2026-12-21T13:07:56.049Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/courses.html\",\"academy/css/academy.css\",\"academy/js/courses.js\",\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/academy-qa.mjs\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -220,6 +220,59 @@
       "repro": "serve categories \"  Robotics  \", \"  Vision  \", \"__proto__\", \"toString\" and startDate 2026-02-30; chips trim to 4 categories, \"__proto__\" shows its 2 cards, \"Vision\" shows both padded and plain, and no March date appears"
     },
     {
+      "area": "G1",
+      "criterion": "Liquid Glass source contract: pane with rim-dim + sheen + teal settle layers, plain blur then SVG-lens backdrop-filter (#lg-lens scale 136 / #lg-lens-deep scale 176 over a 640x400 RGB squircle lens map), masked ::before frost (blur var(--frost-blur) 14px, saturate 155%, brightness 0.93, opacity 0.92) with pointer pool, conic 1px ::after rim, featured thicker (1.5px / 16px), @property pointer vars + 260ms glide, 4 fallback media blocks, preload, icon-free generator, no innerHTML, no external URLs",
+      "status": "PASS",
+      "detail": "{\"radiusToken\":true,\"blurToken\":true,\"rimToken\":true,\"squircle\":true,\"rimDimLayer\":true,\"sheenLayer\":true,\"veilLayer\":true,\"plainBlurBeforeLens\":true,\"lensLift\":true,\"featuredThicker\":true,\"frostLayer\":true,\"frostMask\":true,\"frostOpacity\":true,\"pool\":true,\"rimRing\":true,\"pointerProps\":true,\"pointerVars\":true,\"litState\":true,\"fallbackNoBackdrop\":true,\"fallbackReducedTransparency\":true,\"fallbackContrastMore\":true,\"fallbackForcedColors\":true,\"reducedMotion\":true,\"preloadLens\":true,\"lensFilter\":true,\"lensMap\":true,\"lensDisplace\":true,\"lensAsset\":true,\"lensGenerator\":true,\"noInnerHtml\":true,\"pointerTracking\":true,\"noExternal\":true}",
+      "evidence": [
+        "academy/assets/liquid-glass-lens.png",
+        "tools/make-liquid-glass-lens.py"
+      ],
+      "repro": "inspect academy/css/academy.css, academy/courses.html, tools/make-liquid-glass-lens.py, academy/js/courses.js and the lens PNG header"
+    },
+    {
+      "area": "G2",
+      "criterion": "rendered Liquid Glass material: all 5 cards compute a lens url() (featured uses #lg-lens-deep + 1.5px blur + 16px frost, regular #lg-lens + 1.2px blur + 14px frost) with saturate(1.7) brightness(1.12) contrast(1.05), rim-dim + sheen + teal settle background layers, squircle radius (>=30px), isolate, 6 inset + 4 outer shadows, masked ::before frost (opacity 0.92, opaque to 68%, gone by 97%, leaving a clear lensed rim band) carrying the pool, and a 1px conic masked ::after rim; #lg-lens scale 136, #lg-lens-deep scale 176, lens map fetched",
+      "status": "PASS",
+      "detail": "{\"count\":5,\"filterScale\":\"136\",\"deepScale\":\"176\",\"filterHref\":\"/academy/assets/liquid-glass-lens.png\",\"lensFetched\":true,\"supportsLens\":true,\"shape\":[{\"featured\":true,\"backdrop\":true,\"layers\":true,\"radius\":true,\"squircle\":true,\"isolate\":true,\"shadow\":true,\"before\":true,\"after\":true},{\"featured\":false,\"backdrop\":true,\"layers\":true,\"radius\":true,\"squircle\":true,\"isolate\":true,\"shadow\":true,\"before\":true,\"after\":true},{\"featured\":false,\"backdrop\":true,\"layers\":true,\"radius\":true,\"squircle\":true,\"isolate\":true,\"shadow\":true,\"before\":true,\"after\":true},{\"featured\":false,\"backdrop\":true,\"layers\":true,\"radius\":true,\"squircle\":true,\"isolate\":true,\"shadow\":true,\"before\":true,\"after\":true},{\"featured\":false,\"backdrop\":true,\"layers\":true,\"radius\":true,\"squircle\":true,\"isolate\":true,\"shadow\":true,\"before\":true,\"after\":true}]}",
+      "evidence": [
+        "academy/assets/liquid-glass-lens.png"
+      ],
+      "repro": "load /academy/courses.html at 1440 and read computed styles + performance entries"
+    },
+    {
+      "area": "G3",
+      "criterion": "pointer moves the card light: hovering the featured card adds .card--lit (::before opacity 0.92 -> 0.97) and sets --lg-x/--lg-y in px that follow the pointer, gliding the caustic pool and rim glint (260ms); leaving the grid clears the light; keyboard focus on the details summary lights the card the same way",
+      "status": "PASS",
+      "detail": "{\"moved\":{\"x\":\"198px\",\"y\":\"146px\",\"lit\":1,\"litIsFirst\":true,\"beforeOpacity\":\"0.97\"},\"moved2\":{\"x\":\"594px\",\"y\":\"294px\"},\"left\":{\"lit\":0,\"beforeOpacity\":\"0.92\"},\"focused\":{\"before\":\"0.97\",\"border\":\"rgba(200, 242, 250, 0.38)\"}}",
+      "evidence": [],
+      "repro": "move the mouse over the first card, then to another point, then out of the grid; focus the first card details summary"
+    },
+    {
+      "area": "G3b",
+      "criterion": "prefers-reduced-motion keeps the light still: pointer movement adds no .card--lit, sets no --lg-x, and the card keeps transform none",
+      "status": "PASS",
+      "detail": "{\"lit\":0,\"transform\":\"none\",\"x\":\"\"}",
+      "evidence": [],
+      "repro": "emulate prefers-reduced-motion: reduce, hover the first card"
+    },
+    {
+      "area": "G4",
+      "criterion": "Liquid Glass fallbacks: prefers-reduced-transparency -> solid opaque gradient, no backdrop filter and unmasked ::before without blur, quieter sheen (0.4); prefers-contrast: more -> #12171A solid, no blur, #93B0B5 crisp border, no soft pool, crisp rim; forced-colors -> Canvas, no blur/shadow/pseudos",
+      "status": "PASS",
+      "detail": "{\"rtOk\":true,\"cmOk\":true,\"fcOk\":true,\"rt\":{\"backdrop\":\"none\",\"beforeBackdrop\":\"none\",\"bgImage\":\"linear-gradient(160deg, rgb(34, 42, 46) 0%, rgb(31, 34, 37) 46%, rgb(25, 30, 33) 100%)\",\"beforeOpacity\":\"0.4\",\"mq\":{\"reducedTransparency\":true,\"contrastMore\":false,\"forcedColors\":false}},\"cm\":{\"backdrop\":\"none\",\"bgColor\":\"rgb(18, 23, 26)\",\"border\":\"rgb(147, 176, 181)\",\"beforeDisplay\":\"none\",\"mq\":{\"reducedTransparency\":false,\"contrastMore\":true,\"forcedColors\":false}},\"fc\":{\"backdrop\":\"none\",\"bgColor\":\"rgb(0, 0, 0)\",\"border\":\"rgb(255, 255, 255)\",\"beforeDisplay\":\"none\",\"afterDisplay\":\"none\",\"shadow\":\"none\",\"mq\":{\"reducedTransparency\":false,\"contrastMore\":false,\"forcedColors\":true}}}",
+      "evidence": [],
+      "repro": "emulate each media feature through CDP Emulation.setEmulatedMedia and read the first card computed styles"
+    },
+    {
+      "area": "G5",
+      "criterion": "Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#E3EAEB body, #D6DFE1 labels, #8FE6EC accent)",
+      "status": "PASS",
+      "detail": "{\"nodes\":288,\"fails\":0,\"worst\":[{\"key\":\"tablet-0\",\"text\":\"01\",\"cls\":\"card__index\",\"size\":12,\"need\":4.5,\"ratio\":6.31,\"variant\":\"rest\",\"bg\":[44,82,88]},{\"key\":\"phone-0\",\"text\":\"01\",\"cls\":\"card__index\",\"size\":12,\"need\":4.5,\"ratio\":6.54,\"variant\":\"glint-tl\",\"bg\":[46,79,86]},{\"key\":\"desktop-2\",\"text\":\"03\",\"cls\":\"card__index\",\"size\":12,\"need\":4.5,\"ratio\":6.56,\"variant\":\"glint-tl\",\"bg\":[34,80,90]},{\"key\":\"phone-0\",\"text\":\"In focus\",\"cls\":\"card__flag\",\"size\":11,\"need\":4.5,\"ratio\":6.63,\"variant\":\"glint-tl\",\"bg\":[40,75,81]},{\"key\":\"desktop-0\",\"text\":\"In focus\",\"cls\":\"card__flag\",\"size\":11,\"need\":4.5,\"ratio\":6.85,\"variant\":\"rest\",\"bg\":[27,74,81]},{\"key\":\"desktop-3\",\"text\":\"04\",\"cls\":\"card__index\",\"size\":12,\"need\":4.5,\"ratio\":6.86,\"variant\":\"rest\",\"bg\":[33,77,86]}]}",
+      "evidence": [],
+      "repro": "render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y glints, take the brightest sampled background pixel under each text rect and compare with the computed text colour"
+    },
+    {
       "area": "A1",
       "criterion": "unauthenticated navigation to the admin is redirected to the server-backed sign-in page (no client passcode gate or demo code)",
       "status": "PASS",
@@ -243,7 +296,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797845345.755604},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T09:29:05.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T09:29:05.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797862014.108213},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T14:06:54.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T14:06:54.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -359,7 +412,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-21T08:29:37.473Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-21T13:07:25.381Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
@@ -549,7 +602,7 @@
       "area": "C2",
       "criterion": "rendered text contrast on the public page (4.5:1 body, 3:1 large)",
       "status": "PASS",
-      "detail": "{\"samples\":9,\"fails\":[]}",
+      "detail": "{\"samples\":8,\"fails\":[]}",
       "evidence": [
         "qa/evidence/academy/contrast-public.json"
       ],

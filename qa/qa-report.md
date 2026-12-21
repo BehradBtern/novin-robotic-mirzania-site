@@ -1,6 +1,6 @@
 # QA report � logo-sequence site (v1.3.6 round)
 
-- Revision: `2544433` · generated 2026-12-21T08:30:17.436Z
+- Revision: `7a8fd09` · generated 2026-12-21T13:15:10.529Z
 - Environment: win32 x64 · Node v26.15.1 · puppeteer-core 25.12.0
 - Chrome: Chrome/159.0.8154.108 · Edge: Edg/159.0.4402.55
 - Method: puppeteer-core only; local CSP-mirror server; deterministic states via `?qa=`;
@@ -21,7 +21,7 @@
 | c | enlarged state (right edge): half clipped, exact 45-degree pose, no overflow | PASS | [{"vp":"1280x800","visFrac":0.497,"markCx":1282.6,"spin":360,"overflow":0,"ok":true},{"vp":"1440x900","visFrac":0.497,"markCx":1443,"spin":360,"overflow":0,"ok":true},{"vp":"1920x1080","visFrac":0.497,"markCx":1923.5,"spin":360,"overflow":0,"ok":true}] | visible width fraction 0.42-0.58 at max size; centre on the right edge ±5; spin 360±1 (exact 45-degree diamond pose); scrollWidth overflow 0 | evidence/b/halfclip-audit.json<br>evidence/b/bigright-1440x900.png |
 | c | big left: half clipped at the left edge, 45-degree pose | PASS | [{"vp":"1280x800","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1440x900","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true},{"vp":"1920x1080","ogGone":0,"visFrac":0.5,"markCx":0,"spin":270,"overflow":0,"ok":true}] | visible fraction 0.42-0.58 with the centre on the left edge; spin 270±1 (45-degree pose); overflow 0; OG overlay gone | evidence/b/bigleft-audit.json<br>evidence/b/bigleft-1440x900.png |
 | c | mid-sweep: the big mark crosses the middle, fully on screen | PASS | {"mcx":722.1,"spin":315} | at p=0.77 the big mark sits between the edges, centred vertically | evidence/b/sweep-1440x900.png |
-| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":7698,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
+| c | founder phase: binary rain (0/1) active; no guide/hologram elements | PASS | {"mtxOp":1,"lit":7380,"band":0} | rain visible during the founder text (opacity ~1, lit pixels > 40); no diagram elements remain in the DOM | evidence/b/founder-rain.png |
 | c | founder phase: rain morph-out is a smooth partial fade | PASS | {"mtxOp":0.5} | at p=0.545 the rain is mid-fade (0.03 < opacity < 0.97) | � |
 | c | spin phase: no rain (the effect lives with the founder text) | PASS | {"mtxOp":0} | at p=0.24 the rain is off (opacity <= 0.03) | � |
 | d | international places overlay (rows fanned to the logo contour, per-line alignment) | PASS | [{"vp":"1440x900","n":5,"minOp":1,"flagsOk":true,"minGap":-265,"lefts":[205,349,440,314,164],"band":0,"overflow":0,"scan":{"zones":[{"left":301,"edge":186,"gap":115,"hits":0},{"left":445,"edge":331,"gap":114,"hits":0},{"left":536,"edge":428,"gap":108,"hits":0},{"left":410,"edge":308,"gap":102,"hits":0},{"left":260,"edg | at p=0.696 (1440/1280): 5 rows fully visible, flags loaded, row left edges match the per-line contour fan (+-8px), pixel-scan of the overlay with the decorative background plane hidden is clear of the mark, standalone section gone | evidence/d/hero-places-1440x900.png<br>evidence/d/hero-places-1280x800.png<br>evidence/d/hero-places-scan-1440x900.png<br>evidence/d/hero-places-scan-1280x800.png |
@@ -42,7 +42,7 @@
 | o | desktop scroll morph: each text hand-off cross-morphs (sharp copy + static blurred twin); filters removed at rest | PASS | {"sideMid":{"left":{"O":0.1,"F":"none"},"softLeft":{"O":0.216,"F":"blur(5px)"},"right":{"O":0.1,"F":"none"},"softRight":{"O":0.216,"F":"blur(5px)"}},"sideSharp":{"left":"none","right":"none","softLeftO":0},"handoff1":{"side":{"O":0.1,"F":"none"},"soft":{"O":0.216,"F":"blur(5px)"},"rows":[{"n":"International plac","O":0 | at p=0.40 both side columns are mid-fade: the sharp copy has filter none and its blurred twin is >0.5px, the two opacities adding up to the column weight; at p=0.47 the sharp copy is fully opaque and the twin is off; at p=0.615 the side columns are mid-hand-off with the twin carrying the blur AND at least one country row is 0.15-0.75 opaque with filter none; at p=0.80 the gallery section is 0.15-0.75 opaque while at least one country row is still mid-staircase and sharp; at p=0.864 both gallery heading lines are on stage, each sharp copy unfiltered with its blurred twin >0.5px, the four opacities adding up to 1.0, sharing one grid cell while the hint and carousel hold their position; at p=0.90 the settled line is sharp and the outgoing line and twins are hidden; at p=0.65 every row is settled and sharp; the twins keep one baked blur value at every sample and no sharp text ever picks up a filter; no url(#threshold) filter is ever applied | evidence/o/morph-side-1440.png<br>evidence/o/morph-handoff1-1440.png<br>evidence/o/morph-handoff2-1440.png<br>evidence/o/morph-title-1440.png |
 | h | reduced motion: signature drawn statically; big mark stays removed | PASS | {"hasClass":true,"sigLayers":3,"sigContent":"NOVIN ROBOTIC MIRZANIA","sigDash":0,"endmark":0,"overflow":0} | reduced class on; signature 3 layers with dashoffset 0; no endmark; no overflow | evidence/h/reduced-1440-full.png |
 | i | perf: zero errors, local-only | PASS | {"consoleErrors":0,"pageErrors":0,"failed":0,"hosts":{"localhost:8123":33},"resources":33,"transferBytes":933407} | 0 errors; localhost-only; no failed requests | evidence/i/perf.json |
-| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":7,"frameP95Ms":13.9} | informational only | � |
+| i | CLS + frame cadence (headless) | INFO | {"cls":0,"frameMedianMs":7,"frameP95Ms":13.8} | informational only | � |
 | j | resize mid-sequence | PASS | {"p":[0.55,0.61875],"spin":192.1219889322917,"expSpin":192.1} | state re-renders consistently after resize | � |
 | j | fling (wheel bursts) | PASS | {"p":1,"mapP":1} | end state == mapping ±0.002 | � |
 | j | reload mid-sequence | PASS | {"scrollY":1080,"p":0.5,"mapP":0.5} | deterministic restore | � |
@@ -57,7 +57,7 @@
 - OBSERVED: 0
 - NOT PERFORMED: 0
 
-## Evidence files (1370)
+## Evidence files (1381)
 
 - `qa/evidence/a/intro-1280x800.png`
 - `qa/evidence/a/intro-1440x900.png`
@@ -80,6 +80,17 @@
 - `qa/evidence/academy/contrast.json`
 - `qa/evidence/academy/export-sample.json`
 - `qa/evidence/academy/git-state.json`
+- `qa/evidence/academy/glass-cards-bottom.png`
+- `qa/evidence/academy/glass-cards-top.png`
+- `qa/evidence/academy/glass-featured-tl.png`
+- `qa/evidence/academy/glass-glint.png`
+- `qa/evidence/academy/glass-lens-off.png`
+- `qa/evidence/academy/glass-lens-on.png`
+- `qa/evidence/academy/glass-material-frost.png`
+- `qa/evidence/academy/glass-material-nofrost.png`
+- `qa/evidence/academy/glass-phone-card.png`
+- `qa/evidence/academy/liquid-glass-audit.json`
+- `qa/evidence/academy/liquid-glass-fidelity.json`
 - `qa/evidence/academy/public-1440x900-full.png`
 - `qa/evidence/academy/public-1440x900.png`
 - `qa/evidence/academy/public-390x844-full.png`
