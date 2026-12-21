@@ -3,13 +3,13 @@
   "pass": 65,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-21T05:49:07.587Z",
+  "generatedAt": "2026-12-21T07:42:12.213Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/admin/admin.css\",\"academy/admin/index.html\",\"academy/admin/login.css\",\"academy/admin/login.html\",\"qa/academy-qa.mjs\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/admin/admin.css\",\"academy/admin/index.html\",\"academy/admin/login.css\",\"academy/admin/login.html\",\"academy/courses.html\",\"academy/css/academy.css\",\"assets/css/mobile.css\",\"assets/js/main.js\",\"index.html\",\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/academy-qa.mjs\"],\"mainModified\":[\"assets/css/mobile.css\",\"assets/js/main.js\",\"index.html\"],\"missingMod\":[\"assets/css/style.css\",\"content.js\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -243,7 +243,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797835688.321333},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T06:48:08.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T06:48:08.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1797842470.645871},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T08:41:10.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-21T08:41:10.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -349,17 +349,17 @@
     },
     {
       "area": "A6h",
-      "criterion": "animated shader plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage",
+      "criterion": "animated ASCII background plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage",
       "status": "PASS",
-      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":18,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
+      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
       "evidence": [],
-      "repro": "sign-in + admin: #page-bg is fixed/inert/aria-hidden with a WebGL canvas drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 frames at opacity .86; ?bg=0 appends no canvas"
+      "repro": "sign-in + admin: #page-bg is fixed/inert/aria-hidden with a 2D ASCII canvas (window.__bgAscii grid, 16 glyphs) drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 extra frames at opacity .86; ?bg=0 appends no canvas"
     },
     {
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-21T05:48:38.790Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-21T07:41:41.729Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
