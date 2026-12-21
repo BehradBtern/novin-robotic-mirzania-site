@@ -1530,6 +1530,59 @@ async function runAdminChecks() {
     add('A6g', 'Copy JSON copies the full 8-course courses.json envelope to the clipboard and confirms it in a toast', copyOk, JSON.stringify(copyDetail), [],
       'click Copy JSON → toast “Copied courses.json to the clipboard — 8 courses.”; the clipboard text parses as the courses envelope with 8 courses');
 
+    // A6h: animated shader plane on the sign-in page + admin panel
+    let shaderOk = false, shaderDetail = {};
+    let shaderCtx = null;
+    try {
+      const shaderInfoOf = (pg) => pg.evaluate(async () => {
+        const host = document.getElementById('page-bg');
+        const canvas = host && host.querySelector('canvas');
+        const hs = host ? getComputedStyle(host) : null;
+        const cs = canvas ? getComputedStyle(canvas) : null;
+        const f0 = window.__bgFrames || 0;
+        await new Promise((r) => setTimeout(r, 650));
+        const f1 = window.__bgFrames || 0;
+        const card = document.querySelector('.gate__card');
+        const ccs = card ? getComputedStyle(card) : null;
+        const panels = ['.toolbar', '.table-wrap', '.tile'].map((s) => document.querySelector(s)).filter(Boolean).map((el) => getComputedStyle(el).backgroundColor);
+        return {
+          host: !!host, ready: !!(host && host.dataset.ready === 'true'), canvas: !!canvas,
+          pos: hs && hs.position, z: hs && hs.zIndex, pe: hs && hs.pointerEvents, aria: host && host.getAttribute('aria-hidden'),
+          opacity: cs && cs.opacity, frames: f1 - f0,
+          cardBlur: !!(ccs && /blur\(/.test(ccs.backdropFilter || ccs.webkitBackdropFilter || '')),
+          panelsTranslucent: panels.length === 3 && panels.every((c) => /^rgba\(.*0\.\d+\)$/.test(c)),
+          overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth)
+        };
+      });
+      shaderCtx = await browser.createBrowserContext();
+      const sp = await shaderCtx.newPage();
+      await sp.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+      await sp.goto(BASE + '/academy/admin/login', { waitUntil: 'domcontentloaded' });
+      await sp.waitForSelector('#gate-form', { timeout: 10000 });
+      await delay(700);
+      const login = await shaderInfoOf(sp);
+      const admin = await shaderInfoOf(page);
+      await sp.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await sp.reload({ waitUntil: 'domcontentloaded' });
+      await sp.waitForSelector('#gate-form', { timeout: 10000 });
+      await delay(700);
+      const rm = await shaderInfoOf(sp);
+      const flat = await shaderCtx.newPage();
+      await flat.goto(BASE + '/academy/admin/login?bg=0', { waitUntil: 'domcontentloaded' });
+      await flat.waitForSelector('#gate-form', { timeout: 10000 });
+      await delay(500);
+      const flatInfo = await flat.evaluate(() => ({ canvas: !!document.querySelector('#page-bg canvas'), frames: window.__bgFrames || 0 }));
+      shaderDetail = { login, admin, rm, flatInfo };
+      shaderOk = login.canvas && login.ready && login.frames >= 5 && login.pos === 'fixed' && login.z === '0' && login.pe === 'none' && login.aria === 'true' && login.cardBlur && login.overflow === 0
+        && admin.canvas && admin.ready && admin.frames >= 5 && admin.pos === 'fixed' && admin.pe === 'none' && admin.panelsTranslucent && admin.overflow === 0
+        && rm.canvas && rm.ready && rm.frames === 0 && rm.opacity === '0.86'
+        && !flatInfo.canvas && flatInfo.frames === 0;
+      await sp.close(); await flat.close();
+    } catch (e) { shaderDetail = { error: e.message }; }
+    finally { if (shaderCtx) await shaderCtx.close().catch(() => {}); }
+    add('A6h', 'animated shader plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage', shaderOk, JSON.stringify(shaderDetail), [],
+      'sign-in + admin: #page-bg is fixed/inert/aria-hidden with a WebGL canvas drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 frames at opacity .86; ?bg=0 appends no canvas');
+
     /* ---------- A7/A8: create + validation ---------- */
     const newBtn = (await visibleHandle(page, '#btn-new')) || (await textControl(page, /new course|add course|create course/i, { root: 'body' }));
     let createOk = false, validationOk = false, focusOk = false, overCapOk = false, createId = null;

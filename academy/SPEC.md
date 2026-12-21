@@ -284,7 +284,12 @@ Single-page local-first admin. Must deliver:
    or when a dialog is open), `Ctrl/⌘+S` or `Ctrl/⌘+Enter` saves the course editor, `Esc` closes
    the open dialog or cancels a confirmation; the footer "Keyboard shortcuts" button opens a
    dialog listing them (focus returns to the button on close).
-9. Responsive 390 → 1440 with no horizontal page overflow; all controls labelled; focus visible;
+9. Background plane: the sign-in page and admin panel load the public site's WebGL shader
+   (`/assets/js/bg-gradient.js` filling `#page-bg`: fixed, full-viewport, inert, aria-hidden).
+   The sign-in card is a frosted pane over it; admin tiles, bars, table, cards and states are
+   translucent panes over the wash, with a dark veil keeping text at 4.5:1 or better even over
+   the brightest frame. Reduced motion draws one static frame; `?bg=0` keeps the flat stage colour.
+10. Responsive 390 → 1440 with no horizontal page overflow; all controls labelled; focus visible;
    modal keyboard-operable; contrast >= 4.5:1 for body text; reduced-motion respected. Below
    620px the course editor fills the screen (100vw × 100dvh, no outline gap) with its own
    scrolling body and pinned footer.
@@ -296,7 +301,7 @@ Single-page local-first admin. Must deliver:
 - [ ] Filter chips (category when the running set supports it, otherwise level), Enquire links, details expander, progress bars and empty/error/retry states work.
 - [ ] Auth: unauthenticated `/academy/admin/` redirects to `/academy/admin/login`; admin assets/APIs return 401 (including encoded/dot-segment variants); wrong credentials and unknown users both get the same generic 401 without a cookie; valid credentials set an HttpOnly, SameSite=Strict session cookie (Secure on HTTPS); tampered/expired/forged tokens are refused; cross-origin login/logout get 403; five failures lock sign-in (429 + Retry-After); sign out clears the cookie and revisiting redirects to sign-in.
 - [ ] `/academy/admin/` (signed in): create → edit → duplicate → delete round-trips; validation errors are announced and block saving; state survives reload; export contains the edited set; import rejects malformed files and accepts a valid export; reset restores seed.
-- [ ] `/academy/admin/` controls: search (all fields), status + visibility filters, six sort keys with direction toggle, one-click Publish/Hide and Feature/Unfeature, row + header + bulk-bar selection, bulk status/Publish/Hide/Feature/Unfeature/Delete/Clear, single-level Undo for every mutation, Copy JSON, Keyboard shortcuts dialog, `/` `N` `Ctrl+S` `Enter` `Esc`; focus returns after every dialog and Undo.
+- [ ] `/academy/admin/` controls: search (all fields), status + visibility filters, six sort keys with direction toggle, one-click Publish/Hide and Feature/Unfeature, row + header + bulk-bar selection, bulk status/Publish/Hide/Feature/Unfeature/Delete/Clear, single-level Undo for every mutation, Copy JSON, Keyboard shortcuts dialog, `/` `N` `Ctrl+S` `Enter` `Esc`; focus returns after every dialog and Undo; the animated shader plane runs behind the sign-in card and admin panels (one static frame under reduced motion, `?bg=0` opts out).
 - [ ] No console errors or failed requests on either page at 390 and 1440; no horizontal overflow; keyboard-only path works for every control; focus returns after dialogs close.
 - [ ] Contrast audit passes for text/controls; reduced-motion leaves pages static.
 - [ ] Screenshots captured for Lens at 1440x900 and 390x844 for both pages.

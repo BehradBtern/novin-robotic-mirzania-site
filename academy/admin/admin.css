@@ -80,6 +80,43 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* ---------- animated background plane ----------
+   Same WebGL wash as the public site and the courses page
+   (assets/js/bg-gradient.js fills #page-bg). The stage runs fixed behind
+   the whole admin; panels are translucent panes over it and the dark veil
+   keeps free text (headings, summary line, footer) at 4.5:1 or better even
+   over the brightest frame. Reduced motion draws one static frame; ?bg=0
+   keeps the flat stage colour. */
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 12% 0%, #1E3C41 0%, rgba(23, 25, 27, 0) 62%),
+    radial-gradient(70% 60% at 100% 88%, #17303555 0%, rgba(23, 25, 27, 0) 60%),
+    var(--stage);
+}
+.page-bg canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.72;
+}
+.page-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(115% 85% at 50% 4%, rgba(23, 25, 27, 0.46) 0%, rgba(23, 25, 27, 0.42) 45%, rgba(23, 25, 27, 0.52) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-bg canvas { opacity: 0.86; }
+}
+
+/* the app sits on the plane */
+.app { position: relative; z-index: 1; }
+
 img { max-width: 100%; }
 h1, h2, h3, p, ul, ol, dl, dd, fieldset, legend { margin: 0; }
 fieldset { padding: 0; border: 0; min-width: 0; }
@@ -258,7 +295,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(23, 25, 27, 0.9);
+  background: rgba(23, 25, 27, 0.84);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--hairline);
@@ -343,7 +380,8 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   border: 1px solid rgba(231, 201, 139, 0.4);
   border-left: 3px solid var(--warn);
   border-radius: 10px;
-  background: rgba(231, 201, 139, 0.07);
+  background-color: rgba(23, 25, 27, 0.78);
+  background-image: linear-gradient(0deg, rgba(231, 201, 139, 0.07), rgba(231, 201, 139, 0.07));
   color: var(--ink-2);
   font-size: 1rem;
   line-height: 1.5;
@@ -372,7 +410,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   gap: 1px;
   min-width: 0;
   padding: 10px 14px 11px;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.8);
   border: 1px solid var(--hairline);
   border-radius: 8px;
 }
@@ -412,7 +450,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   align-items: flex-end;
   gap: 10px 12px;
   padding: 12px 14px 14px;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.84);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
 }
@@ -444,7 +482,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   gap: 8px 12px;
   margin-top: 12px;
   padding: 10px 14px;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.88);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
 }
@@ -485,7 +523,8 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   gap: 10px 14px;
   margin-top: 12px;
   padding: 9px 12px 9px 15px;
-  background: rgba(86, 193, 201, 0.07);
+  background-color: rgba(23, 25, 27, 0.78);
+  background-image: linear-gradient(0deg, rgba(86, 193, 201, 0.07), rgba(86, 193, 201, 0.07));
   border: 1px solid rgba(86, 193, 201, 0.32);
   border-left: 3px solid var(--accent);
   border-radius: 9px;
@@ -529,7 +568,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
 /* ------------------------------------------------------------------- table */
 
 .table-wrap {
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.82);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
   overflow: hidden;
@@ -545,7 +584,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
 .ctable th {
   padding: 12px 10px;
   text-align: left;
-  background: #1B1E21;
+  background: rgba(27, 30, 33, 0.9);
   border-bottom: 1px solid var(--hairline);
   font-size: 0.78rem;
   font-weight: 700;
@@ -583,7 +622,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
 .checkhit:hover { background: rgba(255, 255, 255, 0.05); }
 .ctable tbody tr:last-child td { border-bottom: 0; }
 .ctable tbody tr { transition: background-color 0.15s var(--ease); }
-.ctable tbody tr:hover { background: #23272B; }
+.ctable tbody tr:hover { background: rgba(255, 255, 255, 0.045); }
 
 /* Inline so the Featured tag can sit on the same line as the title; the
    meta line below is a block and always starts a new line. */
@@ -697,7 +736,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   gap: 12px;
   min-width: 0;
   padding: 16px 16px 10px;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.86);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
 }
@@ -735,7 +774,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   margin-top: 4px;
   padding: 36px 22px 34px;
   text-align: center;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.84);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
 }
@@ -749,7 +788,7 @@ a { color: var(--accent-hover); text-underline-offset: 3px; }
   align-items: flex-start;
   gap: 10px;
   padding: 24px 22px 26px;
-  background: var(--surface);
+  background: rgba(31, 34, 37, 0.84);
   border: 1px solid rgba(224, 104, 94, 0.45);
   border-radius: var(--radius);
 }

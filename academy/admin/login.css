@@ -61,6 +61,38 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* ---------- animated background plane ----------
+   Same WebGL wash as the public site, courses page and admin panel
+   (assets/js/bg-gradient.js fills #page-bg). The sign-in card floats as a
+   frosted pane over it; the veil keeps the quiet footer links readable.
+   Reduced motion draws one static frame; ?bg=0 keeps the flat stage. */
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 70% at 12% 0%, #1E3C41 0%, rgba(23, 25, 27, 0) 62%),
+    radial-gradient(70% 60% at 100% 88%, #17303555 0%, rgba(23, 25, 27, 0) 60%),
+    var(--stage);
+}
+.page-bg canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.72;
+}
+.page-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(115% 85% at 50% 4%, rgba(23, 25, 27, 0.46) 0%, rgba(23, 25, 27, 0.42) 45%, rgba(23, 25, 27, 0.52) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-bg canvas { opacity: 0.86; }
+}
+
 img { max-width: 100%; }
 h1, p { margin: 0; }
 button, input { font-family: inherit; }
@@ -188,6 +220,7 @@ input[aria-invalid="true"]:focus { outline-color: #FF9E94; }
 
 .gate {
   position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -208,9 +241,12 @@ input[aria-invalid="true"]:focus { outline-color: #FF9E94; }
 .gate__inner { width: min(470px, 100%); margin-inline: auto; }
 .gate__card {
   padding: clamp(26px, 5vw, 42px);
-  background: linear-gradient(180deg, rgba(32, 35, 38, 0.94), rgba(27, 30, 33, 0.94));
-  border: 1px solid var(--hairline);
+  background: linear-gradient(180deg, rgba(30, 34, 38, 0.86), rgba(25, 28, 32, 0.9));
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
 }
 .gate__brand { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
 .gate__mark { width: 44px; height: 44px; flex: none; }
