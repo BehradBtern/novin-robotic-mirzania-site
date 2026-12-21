@@ -10,6 +10,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/cormorant-garamond-var-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-var.woff2" crossorigin>
+  <link rel="preload" as="image" href="/academy/assets/liquid-glass-lens.png">
   <link rel="stylesheet" href="/academy/css/academy.css">
   <script src="/academy/js/courses.js" defer></script>
   <script src="/assets/js/bg-gradient-ascii.js" defer></script>
@@ -17,6 +18,20 @@
 <body>
   <a class="skip-link" href="#main">Skip to courses</a>
   <div class="page-bg" id="page-bg" aria-hidden="true"></div>
+
+  <!-- Liquid Glass lens maps for the course cards: the card rim refracts the
+       ASCII backdrop through a squircle-aligned displacement map (shared
+       #lg-lens; the larger featured card uses the deeper #lg-lens-deep). -->
+  <svg class="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="lg-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage href="/academy/assets/liquid-glass-lens.png" result="map" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="136" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="lg-lens-deep" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage href="/academy/assets/liquid-glass-lens.png" result="map" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="176" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
 
   <header class="masthead">
     <div class="shell masthead__inner">

@@ -398,6 +398,7 @@
   /* ---------- render ---------- */
 
   function renderCards() {
+    clearLit();
     var list = running.filter(matchesFilter);
 
     var animate = firstPaint;
@@ -554,6 +555,49 @@
         showError();
       });
   }
+
+  /* ---------- Liquid Glass light tracking ---------- */
+
+  /* The cards are a regular Liquid Glass material: a fine pointer glides the
+     caustic pool across the frosted well and the glint around the rim through
+     --lg-x / --lg-y. Coarse pointers and reduced motion keep the still sheen. */
+  var litCard = null;
+  var finePointer = window.matchMedia
+    ? window.matchMedia("(hover: hover) and (pointer: fine)")
+    : null;
+  var calmMotion = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+
+  function clearLit() {
+    if (litCard) litCard.classList.remove("card--lit");
+    litCard = null;
+  }
+
+  function moveLit(event) {
+    if (calmMotion && calmMotion.matches) return;
+    if (finePointer && !finePointer.matches) return;
+    var target = event.target;
+    var card = target && target.closest
+      ? target.closest("#grid .card")
+      : null;
+    if (!card) {
+      clearLit();
+      return;
+    }
+    if (card !== litCard) {
+      clearLit();
+      litCard = card;
+      card.classList.add("card--lit");
+    }
+    var rect = card.getBoundingClientRect();
+    card.style.setProperty("--lg-x", Math.round(event.clientX - rect.left) + "px");
+    card.style.setProperty("--lg-y", Math.round(event.clientY - rect.top) + "px");
+  }
+
+  grid.addEventListener("pointermove", moveLit, { passive: true });
+  grid.addEventListener("pointerleave", clearLit, { passive: true });
+  grid.addEventListener("pointercancel", clearLit, { passive: true });
 
   load();
 })();

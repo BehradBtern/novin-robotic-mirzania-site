@@ -354,7 +354,7 @@ async function runPublicChecks() {
     const EXPECT_MOD = ['assets/css/mobile.css', 'assets/css/style.css', 'assets/js/main.js', 'content.js', 'index.html'];
     /* QA's own outputs are tracked too; a re-run refreshes them without being a main-site edit. */
     const QA_FILES = ['qa/academy-qa.mjs', 'qa/academy-qa-report.md', 'qa/academy-qa-summary.json'];
-    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'assets/js/bg-gradient-ascii.js' || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
+    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'tools/make-liquid-glass-lens.py' || p === 'qa/liquid-glass-fidelity.py' || p === 'qa/liquid-glass-fidelity.md' || p === 'assets/js/bg-gradient-ascii.js' || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
     const untracked = [];
     const modified = [];
     const unexpected = [];
@@ -699,7 +699,8 @@ async function runPublicChecks() {
 
   try {
     /* ---------- P21: key-facts typography pass (Lens's fine-print item) ---------- */
-    const INK1 = 'rgb(242, 245, 245)', INK2 = 'rgb(184, 196, 198)', INK3 = 'rgb(155, 168, 170)';
+    /* the Liquid Glass cards lift their secondary ink locally so labels stay AA on the clearer pane */
+const INK1 = 'rgb(242, 245, 245)', INK2 = 'rgb(227, 234, 235)', INK3 = 'rgb(214, 223, 225)';
     const readFacts = async (pg) => {
       await delay(400);
       return pg.evaluate(() => {
@@ -2348,6 +2349,333 @@ async function runAuthSecurityChecks() {
   } catch (e) { add('A24', 'shipped-source hygiene', false, 'exception: ' + e.message, [], ''); }
 }
 
+/* --------------------- Liquid Glass course cards ---------------------- */
+/* G1-G5: the course cards are Apple-style regular Liquid Glass built as one
+   material in two optical layers: the pane bends the backdrop through a shared
+   SVG lens filter (#lg-lens / #lg-lens-deep + liquid-glass-lens.png) with only
+   a light blur, and a masked ::before frosts the text well while leaving the
+   lensed rim clear; a rim-dim layer on the pane keeps the clear band legible for
+   the small corner labels; specular light lives in ::before and a 1px conic rim
+   in ::after; a fine pointer moves the caustic pool and rim glint through
+   --lg-x / --lg-y; reduced-transparency / contrast / forced-colors /
+   no-backdrop engines get solid fallbacks; and real pixel-sampled contrast
+   stays >= 4.5:1 across pointer glints at 1440/768/390. */
+async function runGlassChecks() {
+  const css = fs.readFileSync(path.join(ROOT, 'academy/css/academy.css'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'academy/courses.html'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'academy/js/courses.js'), 'utf8');
+  const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const audit = {};
+
+  /* ---------- G1: source contract (material tokens, lens filter, asset) ---------- */
+  try {
+    const lensFile = path.join(ROOT, 'academy/assets/liquid-glass-lens.png');
+    const lensExists = fs.existsSync(lensFile);
+    let lensW = 0, lensH = 0, lensBytes = 0, lensColor = 0;
+    if (lensExists) {
+      const buf = fs.readFileSync(lensFile);
+      lensBytes = buf.length;
+      if (buf.slice(1, 4).toString('latin1') === 'PNG') { lensW = buf.readUInt32BE(16); lensH = buf.readUInt32BE(20); lensColor = buf[25]; }
+    }
+    const plainIdx = cssCode.indexOf('backdrop-filter: blur(var(--glass-blur)) saturate(');
+    const lensIdx = cssCode.indexOf('backdrop-filter: url("#lg-lens") blur(var(--glass-blur))');
+    const deepIdx = cssCode.indexOf('backdrop-filter: url("#lg-lens-deep") blur(var(--glass-blur))');
+    const beforeBlock = (cssCode.match(/\.card::before\s*\{[^}]*\}/g) || []).join('\n');
+    const featuredBlock = (cssCode.match(/\.card--featured\s*\{[^}]*\}/g) || []).join('\n');
+    const src = {
+      radiusToken: /--card-radius:\s*clamp\(/.test(cssCode),
+      blurToken: /--glass-blur:\s*1\.2px/.test(cssCode),
+      rimToken: /--glass-rim:\s*rgba\(/.test(cssCode),
+      squircle: /corner-shape:\s*squircle/.test(cssCode),
+      rimDimLayer: /background:\s*\n\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*rgba\(8, 23, 30, 0\) 0%,\s*rgba\(8, 23, 30, 0\.05\) 64%,\s*\n\s*rgba\(8, 23, 30, 0\.20\) 88%,\s*rgba\(7, 21, 28, 0\.38\) 100%\)/.test(cssCode),
+      sheenLayer: /linear-gradient\(152deg,\s*\n\s*rgba\(214, 246, 252, 0\.115\) 0%/.test(cssCode),
+      veilLayer: /linear-gradient\(158deg,\s*\n\s*rgba\(11, 30, 37, 0\.40\) 0%,\s*rgba\(8, 23, 30, 0\.46\) 55%,\s*rgba\(6, 18, 24, 0\.52\) 100%\)/.test(cssCode),
+      plainBlurBeforeLens: plainIdx >= 0 && lensIdx > plainIdx,
+      lensLift: /url\("#lg-lens"\) blur\(var\(--glass-blur\)\) saturate\(170%\) brightness\(1\.12\) contrast\(1\.05\)/.test(cssCode),
+      featuredThicker: /--glass-blur:\s*1\.5px/.test(featuredBlock) && /--frost-blur:\s*16px/.test(featuredBlock) && /url\("#lg-lens-deep"\)/.test(featuredBlock),
+      frostLayer: /--frost-blur:\s*14px/.test(cssCode) && /backdrop-filter:\s*blur\(var\(--frost-blur\)\) saturate\(155%\) brightness\(0\.93\)/.test(beforeBlock),
+      frostMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.20\) 89%, transparent 97%\)/.test(beforeBlock) && /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.20\) 89%, transparent 97%\)/.test(beforeBlock),
+      frostOpacity: /\.card::before\s*\{[^}]*opacity:\s*0\.92/.test(cssCode),
+      pool: /radial-gradient\(300px circle at var\(--lg-x\) var\(--lg-y\),/.test(beforeBlock),
+      rimRing: /mask-composite:\s*exclude/.test(cssCode) && /conic-gradient\(from 0deg at 50% 50%,/.test(cssCode),
+      pointerProps: /@property --lg-x \{ syntax: "<length-percentage>"; inherits: false; initial-value: 22%; \}/.test(cssCode) && /@property --lg-y \{ syntax: "<length-percentage>"; inherits: false; initial-value: 2%; \}/.test(cssCode),
+      pointerVars: /radial-gradient\(340px circle at var\(--lg-x\) var\(--lg-y\),/.test(cssCode) && /--lg-x 260ms/.test(cssCode) && /--lg-y 260ms/.test(cssCode),
+      litState: /\.card--lit::before \{ opacity: 0\.97; \}/.test(cssCode),
+      fallbackNoBackdrop: /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/.test(cssCode),
+      fallbackReducedTransparency: /@media \(prefers-reduced-transparency: reduce\)/.test(cssCode),
+      fallbackContrastMore: /@media \(prefers-contrast: more\)/.test(cssCode),
+      fallbackForcedColors: /@media \(forced-colors: active\)/.test(cssCode),
+      reducedMotion: /@media \(prefers-reduced-motion: reduce\)/.test(cssCode),
+      preloadLens: /<link rel="preload" as="image" href="\/academy\/assets\/liquid-glass-lens\.png">/.test(html),
+      lensFilter: /<filter id="lg-lens"[^>]*>/.test(html) && /<filter id="lg-lens-deep"[^>]*>/.test(html),
+      lensMap: (html.match(/<feImage href="\/academy\/assets\/liquid-glass-lens\.png"/g) || []).length === 2,
+      lensDisplace: /<feDisplacementMap in="SourceGraphic" in2="map" scale="136" xChannelSelector="R" yChannelSelector="G"\/>/.test(html) && /<feDisplacementMap in="SourceGraphic" in2="map" scale="176" xChannelSelector="R" yChannelSelector="G"\/>/.test(html),
+      lensAsset: lensExists && lensW === 640 && lensH === 400 && lensColor === 2 && lensBytes > 4000 && lensBytes < 40000,
+      lensGenerator: fs.existsSync(path.join(ROOT, 'tools/make-liquid-glass-lens.py')) && /BAND = 0\.17/.test(fs.readFileSync(path.join(ROOT, 'tools/make-liquid-glass-lens.py'), 'utf8')),
+      noInnerHtml: !/\.innerHTML\b/.test(js),
+      pointerTracking: /pointermove/.test(js) && /pointerleave/.test(js) && /card--lit/.test(js) && /--lg-x/.test(js) && /hover: hover\) and \(pointer: fine\)/.test(js),
+      noExternal: !/https?:\/\//.test(cssCode + '\n' + js + '\n' + html.replace(/<!--[\s\S]*?-->/g, ''))
+    };
+    const ok = Object.values(src).every(Boolean);
+    audit.g1 = src;
+    add('G1', 'Liquid Glass source contract: pane with rim-dim + sheen + teal settle layers, plain blur then SVG-lens backdrop-filter (#lg-lens scale 136 / #lg-lens-deep scale 176 over a 640x400 RGB squircle lens map), masked ::before frost (blur var(--frost-blur) 14px, saturate 155%, brightness 0.93, opacity 0.92) with pointer pool, conic 1px ::after rim, featured thicker (1.5px / 16px), @property pointer vars + 260ms glide, 4 fallback media blocks, preload, icon-free generator, no innerHTML, no external URLs', ok,
+      JSON.stringify(src), ['academy/assets/liquid-glass-lens.png', 'tools/make-liquid-glass-lens.py'],
+      'inspect academy/css/academy.css, academy/courses.html, tools/make-liquid-glass-lens.py, academy/js/courses.js and the lens PNG header');
+  } catch (e) { add('G1', 'Liquid Glass source contract', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- G2: rendered material at 1440 ---------- */
+  try {
+    const p = await newPage({ w: 1440, h: 900 });
+    await p.waitForSelector('#grid .card', { timeout: 20000 });
+    await delay(1100);
+    const mat = await p.evaluate(() => {
+      const cards = [...document.querySelectorAll('#grid .card')];
+      const read = (card) => {
+        const cs = getComputedStyle(card);
+        const b = getComputedStyle(card, '::before');
+        const a = getComputedStyle(card, '::after');
+        return {
+          featured: card.classList.contains('card--featured'),
+          backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
+          bg: cs.backgroundImage,
+          radius: parseFloat(cs.borderRadius) || 0,
+          corner: cs.cornerShape,
+          isolation: cs.isolation,
+          shadow: cs.boxShadow,
+          beforeContent: b.content, beforeOpacity: parseFloat(b.opacity), beforeBg: b.backgroundImage,
+          beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeMask: b.maskImage || b.webkitMaskImage || '',
+          afterContent: a.content, afterBg: a.backgroundImage, afterMask: a.maskComposite || a.webkitMaskComposite || '', afterPad: parseFloat(a.paddingTop) || 0
+        };
+      };
+      const fd = document.querySelector('#lg-lens feDisplacementMap');
+      const fdDeep = document.querySelector('#lg-lens-deep feDisplacementMap');
+      const fi = document.querySelector('#lg-lens feImage');
+      const res = performance.getEntriesByType('resource').map((e) => e.name);
+      return {
+        count: cards.length,
+        cards: cards.map(read),
+        filterScale: fd ? fd.getAttribute('scale') : null,
+        deepScale: fdDeep ? fdDeep.getAttribute('scale') : null,
+        filterHref: fi ? (fi.getAttribute('href') || fi.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '') : '',
+        lensFetched: res.some((u) => u.includes('/academy/assets/liquid-glass-lens.png')),
+        supportsLens: CSS.supports('backdrop-filter', 'url("#lg-lens") blur(2px)')
+      };
+    });
+    const shape = mat.cards.map((c) => {
+      const shadows = c.shadow.split(/,(?=\s*(?:rgba?\(|#[0-9a-f]{3,8}))/i).length;
+      const lens = c.featured ? '#lg-lens-deep' : '#lg-lens';
+      const blur = c.featured ? 'blur(1.5px)' : 'blur(1.2px)';
+      const frost = c.featured ? 'blur(16px)' : 'blur(14px)';
+      return {
+        featured: c.featured,
+        backdrop: c.backdrop.includes('url("' + lens + '")') && c.backdrop.includes(blur) && /saturate\(1\.7\)/.test(c.backdrop) && /brightness\(1\.12\)/.test(c.backdrop) && /contrast\(1\.05\)/.test(c.backdrop),
+        layers: /^radial-gradient\(50% 50%, rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.05\) 64%, rgba\(8, 23, 30, 0\.2\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(c.bg) && /linear-gradient\(152deg, rgba\(214, 246, 252, 0\.11[45]\) 0%/.test(c.bg) && /rgba\(6, 17, 23, 0\.3\) 100%\)/.test(c.bg) && /rgba\(7, 18, 24, 0\.33\) 100%\)/.test(c.bg),
+        radius: c.radius >= 30,
+        squircle: c.corner === 'superellipse(2)',
+        isolate: c.isolation === 'isolate',
+        shadow: shadows >= 10 && (c.shadow.match(/inset/g) || []).length >= 6,
+        before: c.beforeContent === '""' && c.beforeOpacity === 0.92 && /^radial-gradient\(300px at 22% 2%, rgba\(226, 248, 252, 0\.075\) 0%/.test(c.beforeBg) && /linear-gradient\(rgba\(226, 248, 252, 0\.08\) 0%/.test(c.beforeBg) && /radial-gradient\(120% 70% at 50% 116%, rgba\(74, 190, 208, 0\.09\) 0%/.test(c.beforeBg) && /linear-gradient\(158deg, rgba\(11, 30, 37, 0\.4\) 0%, rgba\(8, 23, 30, 0\.46\) 55%, rgba\(6, 18, 24, 0\.52\) 100%\)/.test(c.beforeBg) && c.beforeBackdrop.includes(frost) && /saturate\(1\.55\)/.test(c.beforeBackdrop) && /brightness\(0\.93\)/.test(c.beforeBackdrop) && /radial-gradient\(50% 50%, rgb\(0, 0, 0\) 0%, rgb\(0, 0, 0\) 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.2\) 89%, rgba\(0, 0, 0, 0\) 97%\)/.test(c.beforeMask),
+        after: c.afterContent === '""' && /radial-gradient\(340px at 22% 2%, rgb\(255, 255, 255\) 0%/.test(c.afterBg) && /conic-gradient\(rgba\(255, 255, 255, 0\.6\) 0deg,/.test(c.afterBg) && /rgba\(150, 232, 244, 0\.38\) 182deg/.test(c.afterBg) && /exclude/.test(c.afterMask) && c.afterPad === 1
+      };
+    });
+    const allOk = shape.every((s) => s.backdrop && s.layers && s.radius && s.squircle && s.isolate && s.shadow && s.before && s.after);
+    const ok = mat.count === 5 && allOk && mat.filterScale === '136' && mat.deepScale === '176' && /\/academy\/assets\/liquid-glass-lens\.png$/.test(mat.filterHref) && mat.lensFetched && mat.supportsLens && shape.filter((s) => s.featured).length === 1;
+    audit.g2 = { count: mat.count, filterScale: mat.filterScale, deepScale: mat.deepScale, filterHref: mat.filterHref, lensFetched: mat.lensFetched, supportsLens: mat.supportsLens, shape, sample: mat.cards[0] };
+    add('G2', 'rendered Liquid Glass material: all 5 cards compute a lens url() (featured uses #lg-lens-deep + 1.5px blur + 16px frost, regular #lg-lens + 1.2px blur + 14px frost) with saturate(1.7) brightness(1.12) contrast(1.05), rim-dim + sheen + teal settle background layers, squircle radius (>=30px), isolate, 6 inset + 4 outer shadows, masked ::before frost (opacity 0.92, opaque to 68%, gone by 97%, leaving a clear lensed rim band) carrying the pool, and a 1px conic masked ::after rim; #lg-lens scale 136, #lg-lens-deep scale 176, lens map fetched', ok,
+      JSON.stringify({ count: mat.count, filterScale: mat.filterScale, deepScale: mat.deepScale, filterHref: mat.filterHref, lensFetched: mat.lensFetched, supportsLens: mat.supportsLens, shape }),
+      ['academy/assets/liquid-glass-lens.png'], 'load /academy/courses.html at 1440 and read computed styles + performance entries');
+    await p.close();
+  } catch (e) { add('G2', 'rendered Liquid Glass material', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- G3: pointer light tracking, keyboard focus, reduced motion ---------- */
+  try {
+    const p = await newPage({ w: 1440, h: 900 });
+    await p.waitForSelector('#grid .card', { timeout: 20000 });
+    await delay(1000);
+    await p.evaluate(() => { const c = document.querySelectorAll('#grid .card')[0]; window.scrollTo(0, Math.round(c.getBoundingClientRect().top + window.scrollY - 105)); });
+    await delay(350);
+    const box = await p.evaluate(() => { const r = document.querySelectorAll('#grid .card')[0].getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await p.mouse.move(Math.round(box.x + box.w * 0.25), Math.round(box.y + box.h * 0.3));
+    await delay(560);
+    const moved = await p.evaluate(() => {
+      const c = document.querySelectorAll('#grid .card')[0];
+      return { x: c.style.getPropertyValue('--lg-x'), y: c.style.getPropertyValue('--lg-y'), lit: document.querySelectorAll('#grid .card--lit').length, litIsFirst: c.classList.contains('card--lit'), beforeOpacity: getComputedStyle(c, '::before').opacity };
+    });
+    await p.mouse.move(Math.round(box.x + box.w * 0.75), Math.round(box.y + box.h * 0.6));
+    await delay(560);
+    const moved2 = await p.evaluate(() => { const c = document.querySelectorAll('#grid .card')[0]; return { x: c.style.getPropertyValue('--lg-x'), y: c.style.getPropertyValue('--lg-y') }; });
+    await p.mouse.move(4, 4);
+    await delay(560);
+    const left = await p.evaluate(() => { const c = document.querySelectorAll('#grid .card')[0]; return { lit: document.querySelectorAll('#grid .card--lit').length, beforeOpacity: getComputedStyle(c, '::before').opacity }; });
+    await p.evaluate(() => document.querySelector('#grid .card .card__details summary').focus());
+    await delay(560);
+    const focused = await p.evaluate(() => { const el = document.activeElement; const c = el && el.closest ? el.closest('.card') : null; return c ? { before: getComputedStyle(c, '::before').opacity, border: getComputedStyle(c).borderTopColor } : null; });
+    const px = (v) => /^\d+px$/.test(v);
+    const ok = moved.lit === 1 && moved.litIsFirst && px(moved.x) && px(moved.y) && moved.beforeOpacity === '0.97' &&
+      Math.abs(parseInt(moved2.x) - parseInt(moved.x)) > 20 && Math.abs(parseInt(moved2.y) - parseInt(moved.y)) > 20 &&
+      left.lit === 0 && left.beforeOpacity === '0.92' && !!focused && focused.before === '0.97';
+    audit.g3 = { moved, moved2, left, focused };
+    add('G3', 'pointer moves the card light: hovering the featured card adds .card--lit (::before opacity 0.92 -> 0.97) and sets --lg-x/--lg-y in px that follow the pointer, gliding the caustic pool and rim glint (260ms); leaving the grid clears the light; keyboard focus on the details summary lights the card the same way', ok,
+      JSON.stringify(audit.g3), [], 'move the mouse over the first card, then to another point, then out of the grid; focus the first card details summary');
+    await p.close();
+
+    const pr = await newPage({ w: 1440, h: 900, reduced: true });
+    await pr.waitForSelector('#grid .card', { timeout: 20000 });
+    await delay(900);
+    const rb = await pr.evaluate(() => { const r = document.querySelectorAll('#grid .card')[0].getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await pr.mouse.move(Math.round(rb.x + rb.w * 0.3), Math.round(rb.y + rb.h * 0.3));
+    await delay(160);
+    const rm = await pr.evaluate(() => { const c = document.querySelectorAll('#grid .card')[0]; return { lit: document.querySelectorAll('.card--lit').length, transform: getComputedStyle(c).transform, x: c.style.getPropertyValue('--lg-x') }; });
+    await pr.close();
+    audit.g3.reducedMotion = rm;
+    add('G3b', 'prefers-reduced-motion keeps the light still: pointer movement adds no .card--lit, sets no --lg-x, and the card keeps transform none', rm.lit === 0 && rm.transform === 'none' && rm.x === '',
+      JSON.stringify(rm), [], 'emulate prefers-reduced-motion: reduce, hover the first card');
+  } catch (e) { add('G3', 'pointer light / focus / reduced motion', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- G4: system-preference fallbacks ---------- */
+  try {
+    const probe = async (features) => {
+      const p = await newPage({ w: 1440, h: 900 });
+      await p.waitForSelector('#grid .card', { timeout: 20000 });
+      const client = await p.createCDPSession();
+      await client.send('Emulation.setEmulatedMedia', { features });
+      await delay(500);
+      const r = await p.evaluate(() => {
+        const c = document.querySelector('#grid .card');
+        const cs = getComputedStyle(c), b = getComputedStyle(c, '::before'), a = getComputedStyle(c, '::after');
+        return {
+          backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '', bgColor: cs.backgroundColor, bgImage: cs.backgroundImage, border: cs.borderTopColor, shadow: cs.boxShadow,
+          beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeDisplay: b.display, beforeOpacity: b.opacity, beforeMask: b.maskImage || b.webkitMaskImage || '',
+          afterDisplay: a.display, afterBg: a.backgroundImage,
+          mq: {
+            reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches,
+            contrastMore: matchMedia('(prefers-contrast: more)').matches,
+            forcedColors: matchMedia('(forced-colors: active)').matches
+          }
+        };
+      });
+      await p.close();
+      return r;
+    };
+    const rt = await probe([{ name: 'prefers-reduced-transparency', value: 'reduce' }]);
+    const cm = await probe([{ name: 'prefers-contrast', value: 'more' }]);
+    const fc = await probe([{ name: 'forced-colors', value: 'active' }]);
+    const rtOk = rt.mq.reducedTransparency && rt.backdrop === 'none' && rt.beforeBackdrop === 'none' && rt.beforeMask === 'none' && /^linear-gradient\(160deg, rgb\(/.test(rt.bgImage) && !/rgba\(/.test(rt.bgImage) && rt.beforeOpacity === '0.4';
+    const cmOk = cm.mq.contrastMore && cm.backdrop === 'none' && cm.bgColor === 'rgb(18, 23, 26)' && cm.border === 'rgb(147, 176, 181)' && cm.beforeDisplay === 'none' && /linear-gradient/.test(cm.afterBg);
+    const fcOk = fc.mq.forcedColors && fc.backdrop === 'none' && fc.beforeDisplay === 'none' && fc.afterDisplay === 'none' && fc.shadow === 'none';
+    audit.g4 = { rt, cm, fc };
+    add('G4', 'Liquid Glass fallbacks: prefers-reduced-transparency -> solid opaque gradient, no backdrop filter and unmasked ::before without blur, quieter sheen (0.4); prefers-contrast: more -> #12171A solid, no blur, #93B0B5 crisp border, no soft pool, crisp rim; forced-colors -> Canvas, no blur/shadow/pseudos', rtOk && cmOk && fcOk,
+      JSON.stringify({ rtOk, cmOk, fcOk, rt: { backdrop: rt.backdrop, beforeBackdrop: rt.beforeBackdrop, bgImage: rt.bgImage.slice(0, 150), beforeOpacity: rt.beforeOpacity, mq: rt.mq }, cm: { backdrop: cm.backdrop, bgColor: cm.bgColor, border: cm.border, beforeDisplay: cm.beforeDisplay, mq: cm.mq }, fc: { backdrop: fc.backdrop, bgColor: fc.bgColor, border: fc.border, beforeDisplay: fc.beforeDisplay, afterDisplay: fc.afterDisplay, shadow: fc.shadow, mq: fc.mq } }),
+      [], 'emulate each media feature through CDP Emulation.setEmulatedMedia and read the first card computed styles');
+  } catch (e) { add('G4', 'Liquid Glass fallbacks', false, 'exception: ' + e.message, [], ''); }
+
+  /* ---------- G5: pixel-sampled contrast audit of the real glass ---------- */
+  try {
+    const auditPage = await browser.newPage();
+    await auditPage.goto('about:blank');
+    const VARIANTS = [['rest', null], ['glint-tl', ['22%', '16%']], ['glint-tr', ['78%', '16%']], ['glint-bl', ['22%', '84%']], ['glint-br', ['78%', '84%']]];
+    const rows = [];
+    for (const [vp, w, h, mobile] of [['desktop', 1440, 900, false], ['tablet', 768, 1024, false], ['phone', 390, 844, true]]) {
+      const p = await browser.newPage();
+      await p.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+      await p.goto(PUBLIC_URL, { waitUntil: 'networkidle2', timeout: 45000 });
+      await p.waitForSelector('#grid .card', { timeout: 20000 });
+      await delay(900);
+      const count = await p.evaluate(() => document.querySelectorAll('#grid .card').length);
+      for (let i = 0; i < count; i++) {
+        await p.evaluate((idx) => { const c = document.querySelectorAll('#grid .card')[idx]; const r = c.getBoundingClientRect(); window.scrollTo(0, Math.round(r.top + window.scrollY - Math.max(20, (window.innerHeight - r.height) / 2))); }, i);
+        await delay(480);
+        const data = await p.evaluate((idx) => {
+          const card = document.querySelectorAll('#grid .card')[idx];
+          const cr = card.getBoundingClientRect();
+          const items = [];
+          const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+          let n;
+          while ((n = walker.nextNode())) {
+            const text = n.textContent.replace(/\s+/g, ' ').trim();
+            if (text.length < 2) continue;
+            const el = n.parentElement;
+            if (!el) continue;
+            if (el.closest('details:not([open])') && !el.closest('summary')) continue;
+            const cs = getComputedStyle(el);
+            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            const rects = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 2).map((r) => ({ x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }));
+            if (!rects.length) continue;
+            const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(cs.color);
+            if (!m) continue;
+            items.push({ text: text.slice(0, 32), cls: String(el.className || el.tagName || '').slice(0, 32), fg: [+m[1], +m[2], +m[3]], size: parseFloat(cs.fontSize), weight: +cs.fontWeight || 400, rects });
+          }
+          return { items };
+        }, i);
+        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { c.dataset.prevVis = c.style.visibility; c.style.visibility = 'hidden'; }); }, i);
+        const worst = new Map();
+        for (const [vname, pos] of VARIANTS) {
+          await p.evaluate((idx, pos) => {
+            const card = document.querySelectorAll('#grid .card')[idx];
+            if (pos) { card.style.setProperty('--lg-x', pos[0]); card.style.setProperty('--lg-y', pos[1]); card.classList.add('card--lit'); }
+            else { card.style.removeProperty('--lg-x'); card.style.removeProperty('--lg-y'); card.classList.remove('card--lit'); }
+          }, i, pos);
+          await delay(400);
+          const rect = await p.evaluate((idx) => { const r = document.querySelectorAll('#grid .card')[idx].getBoundingClientRect(); return { x: Math.floor(r.x + window.scrollX), y: Math.floor(r.y + window.scrollY), width: Math.ceil(r.width) + 1, height: Math.ceil(r.height) + 1 }; }, i);
+          // software-rendered lensed backdrop-filter needs a warm-up frame before it settles
+          await p.screenshot({ clip: rect, captureBeyondViewport: false });
+          await delay(180);
+          const b64 = await p.screenshot({ clip: rect, captureBeyondViewport: false, encoding: 'base64' });
+          const res = await auditPage.evaluate(async (b64, items) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const cv = document.createElement('canvas');
+            cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0);
+            const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+            const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+            const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+            return items.map((it) => {
+              let maxL = 0, mp = [0, 0, 0];
+              for (const rc of it.rects) {
+                const x0 = Math.max(0, Math.floor(rc.x)), y0 = Math.max(0, Math.floor(rc.y));
+                const x1 = Math.min(cv.width - 1, Math.ceil(rc.x + rc.w)), y1 = Math.min(cv.height - 1, Math.ceil(rc.y + rc.h));
+                for (let yy = y0; yy <= y1; yy++) {
+                  for (let xx = x0; xx <= x1; xx++) {
+                    const k = (yy * cv.width + xx) * 4;
+                    const L = lum(d[k], d[k + 1], d[k + 2]);
+                    if (L > maxL) { maxL = L; mp = [d[k], d[k + 1], d[k + 2]]; }
+                  }
+                }
+              }
+              const fl = lum(it.fg[0], it.fg[1], it.fg[2]);
+              const hi = Math.max(fl, maxL), lo = Math.min(fl, maxL);
+              return { ratio: (hi + 0.05) / (lo + 0.05), bg: mp };
+            });
+          }, b64, data.items);
+          res.forEach((r, j) => { const prev = worst.get(j); if (!prev || r.ratio < prev.ratio) worst.set(j, { ratio: r.ratio, bg: r.bg, variant: vname }); });
+        }
+        data.items.forEach((it, j) => {
+          const w0 = worst.get(j);
+          const large = it.size >= 24 || (it.size >= 18.66 && it.weight >= 700);
+          rows.push({ key: vp + '-' + i, text: it.text, cls: it.cls, size: it.size, need: large ? 3 : 4.5, ratio: +w0.ratio.toFixed(2), variant: w0.variant, bg: w0.bg });
+        });
+        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { c.style.visibility = c.dataset.prevVis || ''; delete c.dataset.prevVis; }); card.style.removeProperty('--lg-x'); card.style.removeProperty('--lg-y'); card.classList.remove('card--lit'); }, i);
+      }
+      await p.close();
+    }
+    await auditPage.close();
+    const fails = rows.filter((r) => r.ratio < r.need);
+    rows.sort((a, b) => a.ratio - b.ratio);
+    audit.g5 = { nodes: rows.length, fails: fails.length, worst: rows.slice(0, 8), all: rows };
+    add('G5', 'Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#E3EAEB body, #D6DFE1 labels, #8FE6EC accent)', fails.length === 0 && rows.length >= 250,
+      JSON.stringify({ nodes: rows.length, fails: fails.length, worst: rows.slice(0, 6) }), [], 'render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y glints, take the brightest sampled background pixel under each text rect and compare with the computed text colour');
+    if (fails.length) audit.g5.failRows = fails.slice(0, 20);
+  } catch (e) { add('G5', 'Liquid Glass contrast audit', false, 'exception: ' + e.message, [], ''); }
+
+  try { fs.writeFileSync(path.join(EV, 'liquid-glass-audit.json'), JSON.stringify(audit, null, 2)); } catch (e) {}
+}
+
+
 /* ============================== main =============================== */
 async function waitForBuild(maxMs = 180000) {
   const need = ['academy/courses.html', 'academy/css/academy.css', 'academy/js/courses.js', 'academy/admin/index.html', 'academy/admin/admin.css', 'academy/admin/admin.js'];
@@ -2377,6 +2705,7 @@ try {
 
     await runPublicChecks();
     await runPublicStates();
+    await runGlassChecks();
     if ((process.env.ACADEMY_QA_ONLY || '') !== 'public') { await runAdminChecks(); await runAuthSecurityChecks(); await runAdminCapacityCheck(); }
     await runContrast();
   }

@@ -125,8 +125,9 @@ Tokens come from `assets/css/style.css` / `content.js`:
   main site contact section (`/index.html#contact` on desktop, `/index.html#m-contact` on phones)
   — the same next step as each card's Enquire link. No studio credit or Hangout type remains.
 - Mood: dark stage, restrained teal glow, cinematic calm, lots of space, hairline borders, no
-  loud gradients, no rounded-pill clutter (8–12px radius max), no drop-shadow stacks. The main
-  site is a scroll-driven showpiece; these pages are quieter siblings: editorial, legible, calm.
+  loud gradients, no rounded-pill clutter (8–12px radius max outside the Liquid Glass course cards
+  below), no generic drop-shadow stacks. The main site is a scroll-driven showpiece; these pages
+  are quieter siblings: editorial, legible, calm.
 - Subtle motion only (fade/rise on load or hover, <= 250ms), all disabled under
   `prefers-reduced-motion: reduce`. No canvas / parallax required.
 - Brand assets: `assets/logo/logo-wordmark.svg`, `assets/logo/logo-mark.svg`, `assets/favicon.svg`.
@@ -178,6 +179,67 @@ Must deliver:
 7. Works without JS errors, no horizontal overflow at 390 / 768 / 1440, keyboard-operable
    filters/details, visible focus, heading order h1 -> h2 -> h3, `lang="en"`, meta description,
    theme-color `#17191B`. Linked from the main site, so indexable (no `robots noindex`).
+
+### Liquid Glass course cards (Apple "regular" material, dark tint)
+
+The course cards are the one deliberate exception to the quiet flat-panel rule: each card is a
+translucent Liquid Glass pane floating over the animated ASCII stage, tuned against Apple's WWDC25
+Liquid Glass frames (session 219 "Meet Liquid Glass", HIG Materials) as a dark-tinted regular
+material, while every ink token still passes WCAG AA on real pixels.
+
+- **Tokens** (`:root` in `academy/css/academy.css`): `--card-radius: clamp(26px, 2.9vw, 38px)`,
+  `--glass-blur: 1.2px`, `--glass-rim: rgba(255,255,255,0.20)`; on `.card` itself
+  `--frost-blur: 14px`. The featured card overrides `--glass-blur: 1.5px` and `--frost-blur: 16px`
+  (a bigger surface reads thicker). `corner-shape: squircle` on the card and inherited by both
+  pseudo-elements; `isolation: isolate` keeps the stack local.
+- **Lensed pane** (`.card`): background layers, top to bottom: a rim-dim gradient
+  (`radial-gradient(ellipse 50% 50% at 50% 50%, rgba(8,23,30,0) 0%, rgba(8,23,30,.05) 64%,
+  rgba(8,23,30,.20) 88%, rgba(7,21,28,.38) 100%)`), a cool top-left sheen
+  (`linear-gradient(152deg, rgba(214,246,252,.115) …)`), the teal settle gradient and the dimming
+  veil (`linear-gradient(158deg, rgba(11,30,37,.40) 0%, rgba(8,23,30,.46) 55%,
+  rgba(6,18,24,.52) 100%)`). Backdrop filter, in this order:
+  `blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05)` (plain declaration, the
+  progressive fallback for engines that reject an SVG filter function) and then
+  `url("#lg-lens") blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05)`
+  (Chromium bends the backdrop through the edge lens before lightly softening it). Ten shadows:
+  six inset highlights/bevels/teal counter-glow plus four outer contact and ambient drops.
+- **Lens** (`academy/courses.html` + `academy/assets/liquid-glass-lens.png`): two inline SVG filters
+  (hidden `.glass-defs`): `<filter id="lg-lens">` (scale 136, regular cards) and
+  `<filter id="lg-lens-deep">` (scale 176, featured card), each `<feImage>` → the 640×400 RGB
+  squircle-edge displacement map → `<feDisplacementMap xChannelSelector="R" yChannelSelector="G">`.
+  The map keeps the pane centre neutral at `(128,128,128)` and ramps the displacement only inside a
+  17% edge band following superellipse exponent N=5 (`tools/make-liquid-glass-lens.py`). The PNG is
+  preloaded in `<head>`. Everything is inline/self-hosted; no external requests.
+- **Frosted text well + light**: `.card::before` (z-index -1, under the content) runs a second blur
+  `blur(var(--frost-blur)) saturate(155%) brightness(0.93)` masked by
+  `radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, #000 68%, rgba(0,0,0,.62) 79%,
+  rgba(0,0,0,.20) 89%, transparent 97%)`, so the centre frosts while a clear lensed rim band stays
+  all around the pane. Its background paints the pointer-tracked caustic pool (300px), top-edge scatter, teal bottom bounce
+  and the dimming veil; resting opacity 0.92. `.card::after` (z-index 1) is the 1px rim: a conic
+  gradient hairline (specular arc top-left, teal bounce below) plus a 340px pointer-tracked
+  hotspot, masked to the ring with `mask-composite: exclude`.
+- **Pointer / focus**: `academy/js/courses.js` delegates `pointermove` / `pointerleave` /
+  `pointercancel` on `#grid`, sets `--lg-x` / `--lg-y` (px within the card) and toggles
+  `.card--lit` (which raises `::before` opacity from 0.92 to 0.97), gated by
+  `(hover: hover) and (pointer: fine)` and skipped under `prefers-reduced-motion: reduce`.
+  `--lg-x` / `--lg-y` are registered with `@property` (`<length-percentage>`, initial 22% / 2%) and
+  glide over 260ms. Keyboard focus inside a card (`:focus-within`) lights the same material.
+  `clearLit()` runs on every re-render and `pointerleave`.
+- **Contrast**: cards override `--ink-2: #E3EAEB`, `--ink-3: #D6DFE1` and `--accent: #8FE6EC`
+  locally (global tokens untouched). QA check G5 samples the real rendered glass (children hidden,
+  warm-up frame per sample) at rest and under four pointer-glint positions at 1440 / 768 / 390 and
+  holds every visible text box to 4.5:1 (3:1 large).
+- **Fallbacks**: `@supports not (backdrop-filter…)` → opaque gradient, unmasked quiet `::before`;
+  `prefers-reduced-transparency: reduce` → solid gradient, no blur on pane or `::before`, unmasked
+  `::before` opacity 0.4; `prefers-contrast: more` → `#12171A` solid, no blur, `#93B0B5` crisp
+  border, no soft pool, crisp rim; `forced-colors: active` → Canvas / CanvasText, no
+  blur/shadow/pseudos; `prefers-reduced-motion: reduce` → no lift, no pointer light.
+- QA: `qa/academy-qa.mjs` checks G1–G5 lock the source contract, computed material, pointer/focus,
+  system fallbacks and the pixel contrast audit; evidence lands in
+  `qa/evidence/academy/liquid-glass-audit.json`. The WWDC25-anchored fidelity rubric
+  (`qa/liquid-glass-fidelity.py`, documented in `qa/liquid-glass-fidelity.md`) measures the rendered
+  material against session 219 frames and scores the final round **93.0 / 100** (threshold 85;
+  metrics in `qa/evidence/academy/liquid-glass-fidelity.json`).
 
 ## Admin authentication
 

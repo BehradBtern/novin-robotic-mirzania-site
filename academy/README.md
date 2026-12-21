@@ -86,6 +86,52 @@ call to action (replacing the old studio credit).
   two-column grid at every width.
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
+## Liquid Glass course cards
+
+The course cards are rendered as Apple-style **Liquid Glass** (WWDC25 / iOS 26, the "regular"
+material in dark tint) floating over the animated ASCII stage. One sheet of glass, built in two
+optical layers:
+
+- **Lensed pane** — `.card` bends the backdrop through a shared SVG lens filter
+  (`#lg-lens`, `<feImage>` → 640×400 squircle-edge displacement map → `<feDisplacementMap
+  scale="136">`) and only lightly softens it (`blur(1.2px) saturate(170%) brightness(1.12)
+  contrast(1.05)`), so the halftone dots stay crisp, compress and curve as they cross the rim. The
+  map (`academy/assets/liquid-glass-lens.png`, 16 KB, preloaded, reproducible with
+  `tools/make-liquid-glass-lens.py`) is neutral across the pane and ramps only inside an edge band
+  that follows the CSS squircle: `corner-shape: squircle`, `--card-radius: clamp(26px, 2.9vw, 38px)`.
+- **Frosted text well** — `.card::before` is a second, stronger blur (`blur(14px) saturate(155%)
+  brightness(0.93)`) masked to the centre of the card (`radial-gradient(ellipse 50% 50% …)`,
+  opaque to 68%, fading through 62% at 79% and 20% at 89%, gone by 97%), so the centre reads as a
+  calm frosted surface while a clear lensed rim band stays all around. It carries the teal dimming veil, top-edge scatter, bottom bounce and the
+  pointer-tracked caustic pool. On the pane itself a rim-dim gradient keeps the clear band and
+  corners deep enough for the small labels. The featured card is thicker: `--glass-blur: 1.5px`,
+  `--frost-blur: 16px`, `#lg-lens-deep` (scale 176), more light scatter and a longer shadow.
+- **Specular rim** — `.card::after` is a 1px conic hairline rim (bright specular arc at the lit
+  top-left corner, quiet right side, teal counter-reflection below) plus a pointer-tracked hotspot,
+  masked to the ring with `mask-composite: exclude`; layered inset highlights and contact/ambient
+  drops float the card off the stage.
+- **Pointer + keyboard** — `academy/js/courses.js` tracks a fine hover pointer over the grid
+  (`--lg-x` / `--lg-y`, `.card--lit`), with the properties registered via `@property` so the pool
+  and rim glint glide over 260ms; hover and keyboard `:focus-within` light the card too; all of it
+  is skipped under `prefers-reduced-motion: reduce`. Ink tokens are lifted locally on the cards
+  (`--ink-2: #E3EAEB`, `--ink-3: #D6DFE1`, `--accent: #8FE6EC`); the pixel-sampled contrast audit
+  holds every text node to WCAG AA across rest + four pointer glints at 1440 / 768 / 390 (worst
+  node ≈ 6.3:1).
+- **Fallbacks** — no `backdrop-filter` → opaque gradient; `prefers-reduced-transparency: reduce` →
+  solid material, no blur, unmasked quiet sheen; `prefers-contrast: more` → `#12171A` solid, no
+  blur, `#93B0B5` crisp border, no soft pool; `forced-colors: active` → system Canvas / CanvasText,
+  no blur/shadow/pseudos.
+
+Anchored on Apple's WWDC25 session 219 frames and the HIG Materials guidance (translucency, rim
+lensing, specular edge, light scatter, darker tinted regular material, thicker larger surfaces).
+Check G1–G5 in `qa/academy-qa.mjs` locks the contract; the compact audit output is
+`qa/evidence/academy/liquid-glass-audit.json`. The WWDC25-anchored visual rubric
+`qa/liquid-glass-fidelity.py` (criteria, measurements and residual gaps in
+`qa/liquid-glass-fidelity.md`, output `qa/evidence/academy/liquid-glass-fidelity.{json}`) scores the
+final round **93.0 / 100** (threshold 85): clear lensed rim band at 99.6% detail transmission, frosted
+well attenuating 43% of backdrop detail while retaining 45% modulation, neutral pane centre (0.03
+level leak), specular rim peak at sRGB 251.
+
 ## Admin authentication & security model
 
 The admin panel no longer has a client-side passcode or unlock flag. Authentication is enforced
