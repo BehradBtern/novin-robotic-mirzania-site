@@ -65,9 +65,13 @@
       ink: [14, 18, 20],
       /* sparse to dense monospace glyphs; the leading space is the blank cell */
       ramp: " .,:;-+=*xoaX#%&@",
-      /* glyph tints, deep teal to bright brand cyan (same hue as the wash) */
-      tints: [[34, 80, 86], [47, 102, 108], [60, 123, 131], [73, 145, 153],
-        [86, 167, 175], [99, 188, 198], [112, 210, 220], [125, 232, 242]],
+      /* glyph tints, deep teal to brand cyan (same hue as the wash), pulled
+         down to about .81 of the brand lift from the ink floor. The WebGL
+         plane is dimmed on screen by its .86 canvas opacity and the dark
+         ::after veil; these tints land its mean luminance (31-41) so the
+         printed frame reads as dark as the smooth shader, not brighter */
+      tints: [[30, 68, 74], [41, 86, 92], [51, 103, 110], [62, 121, 128],
+        [72, 138, 146], [83, 156, 164], [93, 173, 182], [104, 191, 200]],
       /* how the wash maps onto the ramp: composed luminance (0-255) below yLo
          stays bare ink, yHi asks for the densest glyph; gamma bends density
          and tint so mid-tones open up the way the smooth shader does */
