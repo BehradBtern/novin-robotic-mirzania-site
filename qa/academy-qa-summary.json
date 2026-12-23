@@ -3,13 +3,13 @@
   "pass": 71,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-23T08:20:57.896Z",
+  "generatedAt": "2026-12-23T16:10:12.215Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/courses.html\",\"academy/css/academy.css\",\"academy/js/courses.js\",\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/academy-qa.mjs\",\"qa/liquid-glass-fidelity.md\",\"qa/liquid-glass-fidelity.py\",\"qa/qa-log.md\",\"qa/qa-report.md\",\"qa/qa-summary.json\"],\"deleted\":[\"academy/assets/liquid-glass-lens.png\",\"tools/make-liquid-glass-lens.py\"],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"qa/academy-qa-report.md\",\"qa/academy-qa-summary.json\",\"qa/qa-log.md\",\"qa/qa-report.md\",\"qa/qa-summary.json\"],\"deleted\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -243,7 +243,7 @@
       "area": "G3",
       "criterion": "pointer moves the card light: hovering the featured card adds .card--lit (::before opacity 0.92 -> 0.97) and sets --lg-x/--lg-y in px that follow the pointer, gliding the caustic pool and rim glint (260ms); leaving the grid clears the light; keyboard focus on the details summary lights the card the same way",
       "status": "PASS",
-      "detail": "{\"moved\":{\"x\":\"198px\",\"y\":\"147px\",\"lit\":1,\"litIsFirst\":true,\"beforeOpacity\":\"0.97\"},\"moved2\":{\"x\":\"594px\",\"y\":\"295px\"},\"left\":{\"lit\":0,\"beforeOpacity\":\"0.92\"},\"focused\":{\"before\":\"0.97\",\"border\":\"rgba(200, 242, 250, 0.38)\"}}",
+      "detail": "{\"moved\":{\"x\":\"198px\",\"y\":\"146px\",\"lit\":1,\"litIsFirst\":true,\"beforeOpacity\":\"0.97\"},\"moved2\":{\"x\":\"594px\",\"y\":\"295px\"},\"left\":{\"lit\":0,\"beforeOpacity\":\"0.92\"},\"focused\":{\"before\":\"0.97\",\"border\":\"rgba(200, 242, 250, 0.38)\"}}",
       "evidence": [],
       "repro": "move the mouse over the first card, then to another point, then out of the grid; focus the first card details summary"
     },
@@ -267,7 +267,7 @@
       "area": "G5",
       "criterion": "Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#EAF0F1 body, #E0E8EA labels, #B4F4F8 accent)",
       "status": "PASS",
-      "detail": "{\"nodes\":288,\"fails\":0,\"worst\":[{\"key\":\"phone-0\",\"text\":\"In focus\",\"cls\":\"card__flag\",\"size\":11,\"need\":4.5,\"ratio\":5.54,\"variant\":\"glint-tl\",\"bg\":[32,100,111]},{\"key\":\"phone-0\",\"text\":\"Foundations\",\"cls\":\"card__cat\",\"size\":11,\"need\":4.5,\"ratio\":5.61,\"variant\":\"glint-tl\",\"bg\":[33,103,115]},{\"key\":\"desktop-3\",\"text\":\"Software & Vision\",\"cls\":\"card__cat\",\"size\":11,\"need\":4.5,\"ratio\":5.66,\"variant\":\"glint-tl\",\"bg\":[25,103,113]},{\"key\":\"tablet-0\",\"text\":\"01\",\"cls\":\"card__index\",\"size\":12,\"need\":4.5,\"ratio\":5.7,\"variant\":\"glint-bl\",\"bg\":[39,96,106]},{\"key\":\"desktop-3\",\"text\":\"Robot Vision with OpenCV\",\"cls\":\"card__title\",\"size\":26.4,\"need\":3,\"ratio\":5.86,\"variant\":\"glint-tl\",\"bg\":[42,103,111]},{\"key\":\"desktop-2\",\"text\":\"Electronics\",\"cls\":\"card__cat\",\"size\":11,\"need\":4.5,\"ratio\":5.88,\"variant\":\"glint-bl\",\"bg\":[28,100,111]}]}",
+      "detail": "{\"nodes\":288,\"fails\":0,\"worst\":[{\"key\":\"tablet-0\",\"text\":\"In focus\",\"cls\":\"card__flag\",\"size\":11,\"need\":4.5,\"ratio\":5.39,\"variant\":\"glint-tl\",\"bg\":[30,102,114]},{\"key\":\"desktop-3\",\"text\":\"Software & Vision\",\"cls\":\"card__cat\",\"size\":11,\"need\":4.5,\"ratio\":5.61,\"variant\":\"glint-tl\",\"bg\":[31,103,116]},{\"key\":\"desktop-0\",\"text\":\"In focus\",\"cls\":\"card__flag\",\"size\":11,\"need\":4.5,\"ratio\":5.81,\"variant\":\"glint-tl\",\"bg\":[23,97,109]},{\"key\":\"desktop-3\",\"text\":\"Robot Vision with OpenCV\",\"cls\":\"card__title\",\"size\":26.4,\"need\":3,\"ratio\":5.85,\"variant\":\"glint-bl\",\"bg\":[42,103,113]},{\"key\":\"desktop-1\",\"text\":\"Aerial Systems\",\"cls\":\"card__cat\",\"size\":11,\"need\":4.5,\"ratio\":5.89,\"variant\":\"glint-br\",\"bg\":[28,100,110]},{\"key\":\"desktop-3\",\"text\":\"Give your robot eyes: calibratio\",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":5.9,\"variant\":\"glint-tr\",\"bg\":[39,99,109]}]}",
       "evidence": [],
       "repro": "render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y glints, take the brightest sampled background pixel under each text rect and compare with the computed text colour"
     },
@@ -295,7 +295,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1798017595.242504},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-23T09:19:55.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-23T09:19:55.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1798045753.027725},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-23T17:09:13.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-23T17:09:13.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -403,7 +403,7 @@
       "area": "A6h",
       "criterion": "animated ASCII background plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage",
       "status": "PASS",
-      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
+      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":18,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
       "evidence": [],
       "repro": "sign-in + admin: #page-bg is fixed/inert/aria-hidden with a 2D ASCII canvas (window.__bgAscii grid, 16 glyphs) drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 extra frames at opacity .86; ?bg=0 appends no canvas"
     },
@@ -411,7 +411,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-23T08:20:26.979Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-23T16:09:43.678Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],
