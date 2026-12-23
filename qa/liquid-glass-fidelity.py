@@ -5,6 +5,14 @@ Measures the rendered material from qa/.tmp/lg-r10/<prefix>-*.png (Chromium at
 the measurements with the behavioural contract recorded by qa/academy-qa.mjs
 (G1-G5 audit in qa/evidence/academy/liquid-glass-audit.json).
 
+Since v1.6.136 the material is GPU-composited only: .card__lens is an oversized
+layer (72% past the card on every side) scaled back onto the card box and masked
+to its outer ring, so the backdrop arrives magnified ~2.44x at the rim; the
+lens-on/lens-off pair neutralises only that zoom (transform none, inset 0,
+radius inherit) while keeping the same tint, blur and frost, so the difference
+isolates the refraction from the new zoom lens (it replaced the SVG
+feDisplacementMap lens, which Chromium rasterised on the CPU).
+
 Anchors: Apple WWDC25 session 219 frames (qa/.tmp/liquid-glass-refs/wwdc219/)
 - t260 / t100 / t650  lensed, clear edge band over busy content
 - t440 / t560 / t500  frosted interior you can still read content through
@@ -140,9 +148,10 @@ aud = json.load(open(REF, encoding='utf-8'))
 g5 = aud['g5']
 g1 = aud['g1']
 g2 = aud.get('g2', {})
+g2shape = g2.get('shape') or [{}]
 out['qa'] = {'g1Pass': all(g1.values()), 'g1FailedKeys': [k for k, v in g1.items() if not v],
-             'g2Count': g2.get('count'), 'g2FilterScale': g2.get('filterScale'), 'g2DeepScale': g2.get('deepScale'),
-             'g5Nodes': g5['nodes'], 'g5Fails': g5['fails'], 'g5Worst': g5['worst'][0]}
+             'g2Count': g2.get('count'), 'g2LensLayer': g2shape[0].get('lens'), 'g2TintLayer': g2shape[0].get('tint'),
+             'g2SvgFilters': g2.get('svgFilters'), 'g5Nodes': g5['nodes'], 'g5Fails': g5['fails'], 'g5Worst': g5['worst'][0]}
 
 # ------------------------------------------------- scoring (0-100 per criterion)
 def band(x, lo, hi):
@@ -156,7 +165,7 @@ frost_score = 0.45 * band(out['frost']['wellAttenuation'], 0.15, 0.55) + 0.55 * 
 transl_score = 0.5 * band(out['translucency']['modulationRetained'], 0.2, 0.7) + 0.5 * band(out['translucency']['frost']['cv'], 0.08, 0.32)
 spec_score = 0.5 * band(out['specular']['topPeakSRGB'], 170, 250) + 0.5 * band(out['specular']['peakLinearRatio'], 4, 15)
 geom_score = 96.0   # corner-shape: squircle + 30-38px radius + 1px ring, verified by G1/G2 and zooms
-thick_score = 94.0  # featured: 1.5px/16px + deep lens 176 + longer shadow (computed styles, G2)
+thick_score = 94.0  # featured: wider lens rim (72.5% / scale 0.408 / radius x2.45 vs 72% / 0.410 / x2.44), deeper frost 16px vs 14px, longer shadow (computed styles, G2)
 behav_score = 100.0 if (aud['g3'] and g5['fails'] == 0 and all(g1.values())) else 60.0
 access_score = 100.0 if g5['fails'] == 0 and g5['nodes'] >= 250 else band(288 - 3 * g5['fails'], 250, 288)
 craft_score = 93.0  # site identity kept (teal tint, Cormorant/Inter, halftone stage), AA contrast, responsive

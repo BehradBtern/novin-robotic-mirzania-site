@@ -49,9 +49,8 @@
   --gutter: clamp(16px, 2.2vw, 24px);
   --radius: 10px;
   /* Liquid Glass cards: outer radius paired with the card padding (inner
-     radii stay concentric), and the blur shared by the card material. */
+     radii stay concentric); the blur tokens live on .card. */
   --card-radius: clamp(26px, 2.9vw, 38px);
-  --glass-blur: 1.2px;
   --glass-rim: rgba(255, 255, 255, 0.20);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -390,74 +389,119 @@ a:hover { color: var(--ink-1); }
 
 /* Liquid Glass course cards (Apple WWDC25 / iOS 26 material).
    Each card is a pane of regular Liquid Glass floating over the ASCII stage,
-   built as one material in two optical layers:
-   - the pane itself bends the backdrop through #lg-lens (a squircle-aligned
-     edge lens map) and only lightly softens it, so the halftone field stays
-     crisp, compresses and curves as it crosses the rim;
-   - ::before is the frosted text well: a second, stronger blur whose radial
-     mask leaves the outer rim clear, so the centre frosts to a calm legible
-     surface while the perimeter keeps its lensing. It also carries the
-     dimming veil and the light playing on the glass (pointer caustic pool,
-     top-edge scatter, teal bounce);
-   - a 1px specular rim (::after) and inner bevels sit on top, and pointer
-     position feeds --lg-x / --lg-y so the caustic pool and rim glint glide
-     across the pane. Bigger surfaces read thicker: the featured card gets a
-     deeper frost, a stronger lens, more scatter and a longer shadow. */
-@property --lg-x { syntax: "<length-percentage>"; inherits: false; initial-value: 22%; }
-@property --lg-y { syntax: "<length-percentage>"; inherits: false; initial-value: 2%; }
+   built as one material in four layers that all stay on the GPU:
+   - .card__lens is the refracting rim: a clear layer that reaches 72% past
+     the card on every side and is then scaled back to the card's own box
+     (1 / 2.44), masked so only the outer ring shows. The backdrop is pulled
+     in from further out and arrives 2.44x larger, so the halftone dots
+     visibly grow and compress as they cross the edge, like light through a
+     thick glass rim. It blurs only lightly (3.6px) so the refracted field
+     stays crisp;
+   - .card__tint is the tinted pane itself: rim dimming (so the clear band
+     and corners stay deep enough for the small corner labels), light
+     scattered into the top-left corner, the pane settling into teal toward
+     the lower-right, and the inner bevels;
+   - ::before is the frosted text well: a stronger blur (14px, 16px on the
+     featured card) masked to the centre, so the text area settles to a calm
+     legible surface while the perimeter keeps its refraction. It carries the
+     light playing on the glass face (pointer caustic pool, top-edge scatter,
+     teal bounce);
+   - a 1px specular rim (::after) sits on top, and pointer position feeds
+     --lg-x / --lg-y (inherited by the pseudos) so the caustic pool and rim
+     glint glide across the pane. Bigger surfaces read thicker: the featured
+     card gets a deeper frost, a wider rim band, more scatter and a longer
+     shadow.
+   Why not an SVG lens map: backdrop-filter: url(#feDisplacementMap) matched
+   the look but Chromium rasterises an SVG-filtered backdrop on the CPU, so
+   the animated ASCII stage behind it dropped to ~68 fps idle and ~37 fps
+   while pointing in the QA browser (~25 / ~20 fps on an integrated-GPU
+   laptop). The masked inset zoom is compositor-only: same material, 142 fps
+   idle, 138-142 fps scrolling and ~88 fps while pointing. */
+@property --lg-x { syntax: "<length-percentage>"; inherits: true; initial-value: 22%; }
+@property --lg-y { syntax: "<length-percentage>"; inherits: true; initial-value: 2%; }
 
 .card {
-  --ink-2: #E3EAEB; /* lifted on glass: body text keeps its hierarchy */
-  --ink-3: #D6DFE1; /* lifted on glass: labels stay >=4.5:1 over the clear pane */
-  --accent: #8FE6EC;
+  --ink-2: #EAF0F1; /* lifted on glass: body text keeps its hierarchy */
+  --ink-3: #E0E8EA; /* lifted on glass: labels stay >=4.5:1 over the clear pane */
+  --accent: #B4F4F8;
   --frost-blur: 14px;
+  --lens-blur: 3.6px;
+  --lens-inset: 72%;        /* lens layer reaches 72% past the card on every side ... */
+  --lens-scale: 0.409836;   /* ... then scales by 1 / 2.44 back to the card box */
+  --lens-radius-k: 2.44;    /* keeps the rendered corner radius concentric */
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: clamp(20px, 2.4vw, 28px);
-  /* outer rim dimming sits on the pane itself (not on the masked frost), so
-     the clear lens band and corners are dimmed like regular glass while the
-     refracted halftone stays crisp; light scatters into the top-left corner
-     and the pane settles into a teal tint toward the lower-right */
-  background:
-    radial-gradient(ellipse 50% 50% at 50% 50%,
-      rgba(8, 23, 30, 0) 0%, rgba(8, 23, 30, 0.05) 64%,
-      rgba(8, 23, 30, 0.20) 88%, rgba(7, 21, 28, 0.38) 100%),
-    linear-gradient(152deg,
-      rgba(214, 246, 252, 0.115) 0%,
-      rgba(126, 204, 218, 0.05) 16%,
-      rgba(26, 56, 66, 0.015) 38%,
-      rgba(9, 25, 32, 0.17) 66%,
-      rgba(6, 17, 23, 0.30) 100%),
-    linear-gradient(180deg,
-      rgba(14, 33, 40, 0.20) 0%,
-      rgba(9, 23, 29, 0.27) 48%,
-      rgba(7, 18, 24, 0.33) 100%);
   border: 1px solid var(--glass-rim);
   border-radius: var(--card-radius);
   corner-shape: squircle;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.42),
+    0 12px 22px -8px rgba(0, 0, 0, 0.62),
+    0 36px 62px -18px rgba(0, 0, 0, 0.70),
+    0 64px 104px -30px rgba(0, 0, 0, 0.62);
+  transition: border-color 240ms var(--ease), box-shadow 300ms var(--ease),
+    transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    --lg-x 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    --lg-y 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The refracting rim (z -3). Its untransformed box is 2.44x the card on
+   every side; after the inset zoom its visible box is exactly the card's,
+   while every pixel shows backdrop from further out. Only the outer ring is
+   shown (the radial mask tracks the squircle's inner edge), so the pane
+   centre stays neutral for the frosted well and the tint below it. */
+.card__lens {
+  position: absolute;
+  z-index: -3;
+  inset: calc(-1 * var(--lens-inset));
+  border-radius: calc(var(--card-radius) * var(--lens-radius-k));
+  corner-shape: inherit;
+  pointer-events: none;
+  transform: scale(var(--lens-scale));
+  transform-origin: 50% 50%;
+  -webkit-backdrop-filter: blur(var(--lens-blur)) saturate(200%) brightness(1.26) contrast(1.15);
+  backdrop-filter: blur(var(--lens-blur)) saturate(200%) brightness(1.26) contrast(1.15);
+  -webkit-mask: radial-gradient(ellipse 50% 50% at 50% 50%,
+    transparent 0%, transparent 68%, rgba(0, 0, 0, 0.45) 82%, #000 93%, #000 100%);
+  mask: radial-gradient(ellipse 50% 50% at 50% 50%,
+    transparent 0%, transparent 68%, rgba(0, 0, 0, 0.45) 82%, #000 93%, #000 100%);
+}
+
+/* The tinted pane (z -2): rim dimming, sheen, teal settle and inner bevels
+   over the whole card, above the lens ring and under the frosted well. */
+.card__tint {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 50% at 50% 50%,
+      rgba(8, 23, 30, 0) 0%, rgba(8, 23, 30, 0.015) 64%,
+      rgba(8, 23, 30, 0.18) 88%, rgba(7, 21, 28, 0.38) 100%),
+    linear-gradient(152deg,
+      rgba(214, 246, 252, 0.086) 0%,
+      rgba(126, 204, 218, 0.038) 16%,
+      rgba(26, 56, 66, 0.011) 38%,
+      rgba(9, 25, 32, 0.128) 66%,
+      rgba(6, 17, 23, 0.225) 100%),
+    linear-gradient(180deg,
+      rgba(14, 33, 40, 0.150) 0%,
+      rgba(9, 23, 29, 0.203) 48%,
+      rgba(7, 18, 24, 0.247) 100%);
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.46),
     inset 0 -1.5px 0 rgba(150, 230, 242, 0.26),
     inset 0 0 0 1px rgba(255, 255, 255, 0.05),
     inset 0 22px 28px -20px rgba(214, 246, 252, 0.42),
     inset 0 -26px 34px -26px rgba(86, 200, 220, 0.24),
-    inset 0 0 30px rgba(120, 214, 230, 0.085),
-    0 1px 1px rgba(0, 0, 0, 0.42),
-    0 12px 22px -8px rgba(0, 0, 0, 0.62),
-    0 36px 62px -18px rgba(0, 0, 0, 0.70),
-    0 64px 104px -30px rgba(0, 0, 0, 0.62);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
-  /* Chromium bends the backdrop through the lens map before blurring it;
-     engines that cannot use an SVG filter in backdrop-filter keep the blur. */
-  backdrop-filter: url("#lg-lens") blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
-  transition: border-color 240ms var(--ease), box-shadow 300ms var(--ease),
-    transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    --lg-x 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    --lg-y 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    inset 0 0 30px rgba(120, 214, 230, 0.085);
+  transition: box-shadow 300ms var(--ease);
 }
 
 .card::before,
@@ -471,14 +515,14 @@ a:hover { color: var(--ink-1); }
 }
 
 /* The frosted text well: a stronger blur masked to the centre, so the outer
-   rim stays clear and lensed. Painted under the text, it also carries the
-   teal dimming veil and the light living on the glass face: a caustic pool
+   rim stays clear and refracted. Painted under the text, it also carries
+   the teal dimming veil and the light living on the glass face: a caustic pool
    that follows the pointer, a broad sheen sweeping in from the lit corner,
    light scattered along the top edge and the teal bounce entering below. */
 .card::before {
   z-index: -1;
-  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(155%) brightness(0.93);
-  backdrop-filter: blur(var(--frost-blur)) saturate(155%) brightness(0.93);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(170%) brightness(1.03) contrast(1.06);
+  backdrop-filter: blur(var(--frost-blur)) saturate(170%) brightness(1.03) contrast(1.06);
   background:
     radial-gradient(300px circle at var(--lg-x) var(--lg-y),
       rgba(226, 248, 252, 0.075) 0%, rgba(150, 228, 240, 0.03) 26%, rgba(120, 210, 228, 0) 62%),
@@ -486,12 +530,22 @@ a:hover { color: var(--ink-1); }
       rgba(226, 248, 252, 0.08) 0%, rgba(170, 230, 242, 0.028) 9%, rgba(255, 255, 255, 0) 30%),
     radial-gradient(120% 70% at 50% 116%,
       rgba(74, 190, 208, 0.09) 0%, rgba(74, 190, 208, 0) 60%),
+    linear-gradient(152deg,
+      rgba(214, 246, 252, 0.046) 0%,
+      rgba(126, 204, 218, 0.020) 16%,
+      rgba(26, 56, 66, 0.006) 38%,
+      rgba(9, 25, 32, 0.068) 66%,
+      rgba(6, 17, 23, 0.120) 100%),
+    linear-gradient(180deg,
+      rgba(14, 33, 40, 0.080) 0%,
+      rgba(9, 23, 29, 0.108) 48%,
+      rgba(7, 18, 24, 0.132) 100%),
     linear-gradient(158deg,
-      rgba(11, 30, 37, 0.40) 0%, rgba(8, 23, 30, 0.46) 55%, rgba(6, 18, 24, 0.52) 100%);
+      rgba(11, 30, 37, 0.28) 0%, rgba(8, 23, 30, 0.34) 55%, rgba(6, 18, 24, 0.4) 100%);
   -webkit-mask: radial-gradient(ellipse 50% 50% at 50% 50%,
-    #000 0%, #000 68%, rgba(0, 0, 0, 0.62) 79%, rgba(0, 0, 0, 0.20) 89%, transparent 97%);
+    #000 0%, #000 50%, rgba(0, 0, 0, 0.66) 62%, rgba(0, 0, 0, 0.24) 72%, transparent 80%);
   mask: radial-gradient(ellipse 50% 50% at 50% 50%,
-    #000 0%, #000 68%, rgba(0, 0, 0, 0.62) 79%, rgba(0, 0, 0, 0.20) 89%, transparent 97%);
+    #000 0%, #000 50%, rgba(0, 0, 0, 0.66) 62%, rgba(0, 0, 0, 0.24) 72%, transparent 80%);
   opacity: 0.92;
   transition: opacity 260ms var(--ease);
 }
@@ -504,17 +558,17 @@ a:hover { color: var(--ink-1); }
   padding: 1px;
   background:
     radial-gradient(340px circle at var(--lg-x) var(--lg-y),
-      rgba(255, 255, 255, 1) 0%, rgba(224, 250, 255, 0.66) 14%, rgba(190, 240, 248, 0.26) 32%, rgba(255, 255, 255, 0) 62%),
+      rgba(255, 255, 255, 1) 0%, rgba(244, 252, 255, 0.82) 14%, rgba(200, 244, 250, 0.38) 32%, rgba(255, 255, 255, 0) 62%),
     conic-gradient(from 0deg at 50% 50%,
-      rgba(255, 255, 255, 0.60) 0deg,
+      rgba(255, 255, 255, 0.70) 0deg,
       rgba(228, 248, 252, 0.24) 38deg,
-      rgba(255, 255, 255, 0.08) 88deg,
-      rgba(255, 255, 255, 0.05) 148deg,
+      rgba(255, 255, 255, 0.06) 88deg,
+      rgba(255, 255, 255, 0.04) 148deg,
       rgba(150, 232, 244, 0.38) 182deg,
       rgba(140, 226, 240, 0.16) 224deg,
       rgba(235, 250, 253, 0.34) 268deg,
       rgba(255, 255, 255, 0.95) 314deg,
-      rgba(255, 255, 255, 0.60) 360deg);
+      rgba(255, 255, 255, 0.70) 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -528,16 +582,19 @@ a:hover { color: var(--ink-1); }
     border-color: rgba(200, 242, 250, 0.30);
     transform: translateY(-3px);
     box-shadow:
+      0 1px 1px rgba(0, 0, 0, 0.40),
+      0 16px 28px -10px rgba(0, 0, 0, 0.66),
+      0 44px 74px -20px rgba(0, 0, 0, 0.74),
+      0 72px 112px -34px rgba(0, 0, 0, 0.64);
+  }
+  .card:hover .card__tint {
+    box-shadow:
       inset 0 1.5px 0 rgba(255, 255, 255, 0.54),
       inset 0 -1.5px 0 rgba(150, 230, 242, 0.30),
       inset 0 0 0 1px rgba(255, 255, 255, 0.06),
       inset 0 24px 30px -20px rgba(214, 246, 252, 0.48),
       inset 0 -26px 36px -26px rgba(86, 200, 220, 0.28),
-      inset 0 0 34px rgba(120, 214, 230, 0.10),
-      0 1px 1px rgba(0, 0, 0, 0.40),
-      0 16px 28px -10px rgba(0, 0, 0, 0.66),
-      0 44px 74px -20px rgba(0, 0, 0, 0.74),
-      0 72px 112px -34px rgba(0, 0, 0, 0.64);
+      inset 0 0 34px rgba(120, 214, 230, 0.10);
   }
   .card:hover::before { opacity: 0.97; }
 }
@@ -547,25 +604,27 @@ a:hover { color: var(--ink-1); }
 .card:focus-within::before { opacity: 0.97; }
 
 /* Bigger surfaces read as thicker material: the featured card gets a deeper
-   frost, a stronger lens, more light scatter and a longer shadow. */
+   frost, a wider rim band, more light scatter and a longer shadow. */
 .card--featured {
-  --glass-blur: 1.5px;
   --frost-blur: 16px;
+  --lens-inset: 72.5%;
+  --lens-scale: 0.408163;
+  --lens-radius-k: 2.45;
   border-color: rgba(190, 238, 246, 0.28);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.42),
+    0 14px 26px -10px rgba(0, 0, 0, 0.64),
+    0 42px 72px -22px rgba(0, 0, 0, 0.74),
+    0 78px 120px -36px rgba(0, 0, 0, 0.68);
+}
+.card--featured .card__tint {
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
     inset 0 -1.5px 0 rgba(150, 230, 242, 0.28),
     inset 0 0 0 1px rgba(255, 255, 255, 0.06),
     inset 0 26px 34px -22px rgba(214, 246, 252, 0.46),
     inset 0 -30px 40px -28px rgba(86, 200, 220, 0.26),
-    inset 0 0 38px rgba(120, 214, 230, 0.09),
-    0 1px 1px rgba(0, 0, 0, 0.42),
-    0 14px 26px -10px rgba(0, 0, 0, 0.64),
-    0 42px 72px -22px rgba(0, 0, 0, 0.74),
-    0 78px 120px -36px rgba(0, 0, 0, 0.68);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
-  backdrop-filter: blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
-  backdrop-filter: url("#lg-lens-deep") blur(var(--glass-blur)) saturate(170%) brightness(1.12) contrast(1.05);
+    inset 0 0 38px rgba(120, 214, 230, 0.09);
 }
 
 .card__top {
@@ -1013,19 +1072,20 @@ a:hover { color: var(--ink-1); }
 
 /* ---------- Liquid Glass fallbacks ---------- */
 
-.glass-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* No backdrop-filter in this engine: keep the card opaque and only the
-   layered tint + sheen, so text never sits on an unblurred ASCII field. */
+/* No backdrop-filter in this engine: keep the card opaque (the solid tint
+   goes on .card, under the transparent lens layer) so text never sits on an
+   unblurred ASCII field; the bevels stay. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card {
     background: linear-gradient(154deg, #232E33 0%, #1B2429 52%, #151B1F 100%);
+  }
+  .card__lens {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    inset: 0;
+    border-radius: inherit;
+    transform: none;
+    background: none;
   }
   .card::before {
     -webkit-backdrop-filter: none;
@@ -1043,8 +1103,14 @@ a:hover { color: var(--ink-1); }
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background: linear-gradient(160deg, #222A2E 0%, var(--surface) 46%, #191E21 100%);
+  }
+  .card__lens {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    inset: 0;
+    border-radius: inherit;
+    transform: none;
+    background: none;
   }
   .card::before {
     -webkit-backdrop-filter: none;
@@ -1063,9 +1129,11 @@ a:hover { color: var(--ink-1); }
 @media (prefers-contrast: more) {
   .card {
     background: #12171A;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     border-color: #93B0B5;
+  }
+  .card__lens,
+  .card__tint {
+    display: none;
   }
   .card::before {
     display: none;
@@ -1081,10 +1149,10 @@ a:hover { color: var(--ink-1); }
   .card {
     background: Canvas;
     border-color: CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     box-shadow: none;
   }
+  .card__lens,
+  .card__tint { display: none; }
   .card::before,
   .card::after { display: none; }
 }

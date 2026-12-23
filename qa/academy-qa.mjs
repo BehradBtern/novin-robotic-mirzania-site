@@ -353,16 +353,22 @@ async function runPublicChecks() {
     const lines = status.split(/\r?\n/).filter(Boolean);
     const EXPECT_MOD = ['assets/css/mobile.css', 'assets/css/style.css', 'assets/js/main.js', 'content.js', 'index.html'];
     /* QA's own outputs are tracked too; a re-run refreshes them without being a main-site edit. */
-    const QA_FILES = ['qa/academy-qa.mjs', 'qa/academy-qa-report.md', 'qa/academy-qa-summary.json'];
-    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'tools/make-liquid-glass-lens.py' || p === 'qa/liquid-glass-fidelity.py' || p === 'qa/liquid-glass-fidelity.md' || p === 'assets/js/bg-gradient-ascii.js' || p === 'qa/academy-qa.mjs' || p === 'qa/academy-qa-report.md' || p === 'qa/academy-qa-summary.json' || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
+    const QA_FILES = ['qa/academy-qa.mjs', 'qa/academy-qa-report.md', 'qa/academy-qa-summary.json', 'qa/liquid-glass-fidelity.py', 'qa/liquid-glass-fidelity.md', 'qa/perf-liquid-glass.mjs', 'qa/qa-log.md', 'qa/qa-report.md', 'qa/qa-summary.json'];
+    const allowedUntracked = (p) => p === 'academy/' || p.startsWith('academy/') || p === 'qa/perf-liquid-glass.mjs' || p === 'assets/js/bg-gradient-ascii.js' || QA_FILES.includes(p) || p.startsWith('qa/evidence/') || p.startsWith('qa/.tmp/') || p === 'qa/';
     const untracked = [];
     const modified = [];
+    const deleted = [];
     const unexpected = [];
+    /* files this round removes on purpose (all part of the academy glass rework) */
+    const ALLOWED_DEL = ['academy/assets/liquid-glass-lens.png', 'tools/make-liquid-glass-lens.py'];
     for (const l of lines) {
       const p = l.slice(3).trim().replace(/^"|"$/g, '').replace(/\\/g, '/');
       if (l.startsWith('??')) {
         untracked.push(p);
         if (!allowedUntracked(p)) unexpected.push(l);
+      } else if (l.slice(0, 2).includes('D')) {
+        deleted.push(p);
+        if (!ALLOWED_DEL.includes(p)) unexpected.push(l);
       } else {
         modified.push(p);
         if ((!EXPECT_MOD.includes(p) && !QA_FILES.includes(p) && !p.startsWith('academy/')) || !l.startsWith(' M')) unexpected.push(l);
@@ -393,7 +399,7 @@ async function runPublicChecks() {
     const liveOk = Object.values(liveChecks).every(Boolean);
     const ok = unexpected.length === 0 && mainScopeOk && liveOk;
     add('E1', 'main-site wiring is limited to the closing "See what\'s in session" CTA (desktop stage + phone footer); no old credit or Hangout left', ok,
-      JSON.stringify({ modified, mainModified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
+      JSON.stringify({ modified, deleted, mainModified, missingMod, unexpected, liveChecks }), ['git status --porcelain', 'git diff'],
       'any main-site edits are confined to index.html, content.js, assets/js/main.js, assets/css/style.css and assets/css/mobile.css; both CTA links point at academy/courses.html; the old credit strings and Hangout font-face are gone');
     fs.writeFileSync(path.join(EV, 'git-state.json'), JSON.stringify({ status, diffStat, modified, untracked, liveChecks }, null, 2));
   } catch (e) { add('E1', 'main-site wiring limited to the closing CTA', false, 'exception: ' + e.message, [], ''); }
@@ -700,7 +706,7 @@ async function runPublicChecks() {
   try {
     /* ---------- P21: key-facts typography pass (Lens's fine-print item) ---------- */
     /* the Liquid Glass cards lift their secondary ink locally so labels stay AA on the clearer pane */
-const INK1 = 'rgb(242, 245, 245)', INK2 = 'rgb(227, 234, 235)', INK3 = 'rgb(214, 223, 225)';
+const INK1 = 'rgb(242, 245, 245)', INK2 = 'rgb(234, 240, 241)', INK3 = 'rgb(224, 232, 234)';
     const readFacts = async (pg) => {
       await delay(400);
       return pg.evaluate(() => {
@@ -2351,15 +2357,16 @@ async function runAuthSecurityChecks() {
 
 /* --------------------- Liquid Glass course cards ---------------------- */
 /* G1-G5: the course cards are Apple-style regular Liquid Glass built as one
-   material in two optical layers: the pane bends the backdrop through a shared
-   SVG lens filter (#lg-lens / #lg-lens-deep + liquid-glass-lens.png) with only
-   a light blur, and a masked ::before frosts the text well while leaving the
-   lensed rim clear; a rim-dim layer on the pane keeps the clear band legible for
-   the small corner labels; specular light lives in ::before and a 1px conic rim
-   in ::after; a fine pointer moves the caustic pool and rim glint through
-   --lg-x / --lg-y; reduced-transparency / contrast / forced-colors /
-   no-backdrop engines get solid fallbacks; and real pixel-sampled contrast
-   stays >= 4.5:1 across pointer glints at 1440/768/390. */
+   material in four compositor-only layers (no SVG displacement filter, which
+   Chromium rasterises on the CPU): .card__lens is an oversized, masked rim layer
+   scaled back onto the card so the backdrop is magnified through the edge like
+   a thick glass rim; .card__tint carries the rim-dim, sheen, teal settle and
+   inner bevels; a masked ::before frosts the text well while leaving the lensed
+   rim clear and carries the pointer caustic pool; a 1px conic ::after ring is
+   the specular rim; a fine pointer moves the light through --lg-x / --lg-y;
+   reduced-transparency / contrast / forced-colors / no-backdrop engines get
+   solid fallbacks; and real pixel-sampled contrast stays >= 4.5:1 across
+   pointer glints at 1440/768/390. */
 async function runGlassChecks() {
   const css = fs.readFileSync(path.join(ROOT, 'academy/css/academy.css'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'academy/courses.html'), 'utf8');
@@ -2367,60 +2374,64 @@ async function runGlassChecks() {
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const audit = {};
 
-  /* ---------- G1: source contract (material tokens, lens filter, asset) ---------- */
+  /* ---------- G1: source contract (material layers, GPU-only lens, no SVG filter) ---------- */
   try {
     const lensFile = path.join(ROOT, 'academy/assets/liquid-glass-lens.png');
-    const lensExists = fs.existsSync(lensFile);
-    let lensW = 0, lensH = 0, lensBytes = 0, lensColor = 0;
-    if (lensExists) {
-      const buf = fs.readFileSync(lensFile);
-      lensBytes = buf.length;
-      if (buf.slice(1, 4).toString('latin1') === 'PNG') { lensW = buf.readUInt32BE(16); lensH = buf.readUInt32BE(20); lensColor = buf[25]; }
-    }
-    const plainIdx = cssCode.indexOf('backdrop-filter: blur(var(--glass-blur)) saturate(');
-    const lensIdx = cssCode.indexOf('backdrop-filter: url("#lg-lens") blur(var(--glass-blur))');
-    const deepIdx = cssCode.indexOf('backdrop-filter: url("#lg-lens-deep") blur(var(--glass-blur))');
-    const beforeBlock = (cssCode.match(/\.card::before\s*\{[^}]*\}/g) || []).join('\n');
-    const featuredBlock = (cssCode.match(/\.card--featured\s*\{[^}]*\}/g) || []).join('\n');
+    const toolFile = path.join(ROOT, 'tools/make-liquid-glass-lens.py');
+    const blockOf = (sel) => (cssCode.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{[^}]*\\}', 'g')) || []).join('\n');
+    const lensBlock = blockOf('.card__lens');
+    const tintBlock = blockOf('.card__tint');
+    const beforeBlock = blockOf('.card::before');
+    const afterBlock = blockOf('.card::after');
+    const featuredBlock = blockOf('.card--featured');
     const src = {
       radiusToken: /--card-radius:\s*clamp\(/.test(cssCode),
-      blurToken: /--glass-blur:\s*1\.2px/.test(cssCode),
       rimToken: /--glass-rim:\s*rgba\(/.test(cssCode),
       squircle: /corner-shape:\s*squircle/.test(cssCode),
-      rimDimLayer: /background:\s*\n\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*rgba\(8, 23, 30, 0\) 0%,\s*rgba\(8, 23, 30, 0\.05\) 64%,\s*\n\s*rgba\(8, 23, 30, 0\.20\) 88%,\s*rgba\(7, 21, 28, 0\.38\) 100%\)/.test(cssCode),
-      sheenLayer: /linear-gradient\(152deg,\s*\n\s*rgba\(214, 246, 252, 0\.115\) 0%/.test(cssCode),
-      veilLayer: /linear-gradient\(158deg,\s*\n\s*rgba\(11, 30, 37, 0\.40\) 0%,\s*rgba\(8, 23, 30, 0\.46\) 55%,\s*rgba\(6, 18, 24, 0\.52\) 100%\)/.test(cssCode),
-      plainBlurBeforeLens: plainIdx >= 0 && lensIdx > plainIdx,
-      lensLift: /url\("#lg-lens"\) blur\(var\(--glass-blur\)\) saturate\(170%\) brightness\(1\.12\) contrast\(1\.05\)/.test(cssCode),
-      featuredThicker: /--glass-blur:\s*1\.5px/.test(featuredBlock) && /--frost-blur:\s*16px/.test(featuredBlock) && /url\("#lg-lens-deep"\)/.test(featuredBlock),
-      frostLayer: /--frost-blur:\s*14px/.test(cssCode) && /backdrop-filter:\s*blur\(var\(--frost-blur\)\) saturate\(155%\) brightness\(0\.93\)/.test(beforeBlock),
-      frostMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.20\) 89%, transparent 97%\)/.test(beforeBlock) && /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.20\) 89%, transparent 97%\)/.test(beforeBlock),
+      /* the CPU-rasterised SVG displacement lens is gone: no url(#lg-lens) in
+         CSS, no filter defs / preload / map PNG in HTML, asset and generator removed */
+      noSvgLens: !/url\(["']?#lg-lens/.test(cssCode) && !/glass-defs|feDisplacementMap|feImage|lg-lens-deep|lg-lens"/.test(html) &&
+        !/liquid-glass-lens\.png/.test(css + html + js) && !fs.existsSync(lensFile) && !fs.existsSync(toolFile),
+      lensTokens: /--lens-inset:\s*72%/.test(cssCode) && /--lens-scale:\s*0\.409836/.test(cssCode) && /--lens-radius-k:\s*2\.44/.test(cssCode) && /--lens-blur:\s*3\.6px/.test(cssCode),
+      lensLayer: /position:\s*absolute/.test(lensBlock) && /z-index:\s*-3/.test(lensBlock) && /inset:\s*calc\(-1 \* var\(--lens-inset\)\)/.test(lensBlock) &&
+        /border-radius:\s*calc\(var\(--card-radius\) \* var\(--lens-radius-k\)\)/.test(lensBlock) && /transform:\s*scale\(var\(--lens-scale\)\)/.test(lensBlock) &&
+        /transform-origin:\s*50% 50%/.test(lensBlock) && /corner-shape:\s*inherit/.test(lensBlock) && /pointer-events:\s*none/.test(lensBlock),
+      lensBackdrop: /-webkit-backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(200%\) brightness\(1\.26\) contrast\(1\.15\)/.test(lensBlock) &&
+        /(?<!-webkit-)backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(200%\) brightness\(1\.26\) contrast\(1\.15\)/.test(lensBlock),
+      lensMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*transparent 0%, transparent 68%, rgba\(0, 0, 0, 0\.45\) 82%, #000 93%, #000 100%\)/.test(lensBlock) &&
+        /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*transparent 0%, transparent 68%, rgba\(0, 0, 0, 0\.45\) 82%, #000 93%, #000 100%\)/.test(lensBlock),
+      tintLayer: /position:\s*absolute/.test(tintBlock) && /inset:\s*0/.test(tintBlock) && /z-index:\s*-2/.test(tintBlock) && /corner-shape:\s*inherit/.test(tintBlock) && /pointer-events:\s*none/.test(tintBlock),
+      tintRimDim: /radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.015\) 64%,\s*\n\s*rgba\(8, 23, 30, 0\.18\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(tintBlock),
+      tintSheen: /linear-gradient\(152deg,\s*\n\s*rgba\(214, 246, 252, 0\.086\) 0%,\s*\n\s*rgba\(126, 204, 218, 0\.038\) 16%,/.test(tintBlock),
+      tintSettle: /linear-gradient\(180deg,\s*\n\s*rgba\(14, 33, 40, 0\.150\) 0%,\s*\n\s*rgba\(9, 23, 29, 0\.203\) 48%,\s*\n\s*rgba\(7, 18, 24, 0\.247\) 100%\)/.test(tintBlock),
+      tintBevels: /inset 0 1\.5px 0 rgba\(255, 255, 255, 0\.46\),\s*\n\s*inset 0 -1\.5px 0 rgba\(150, 230, 242, 0\.26\)/.test(tintBlock) &&
+        /inset 0 22px 28px -20px rgba\(214, 246, 252, 0\.42\)/.test(tintBlock) && /inset 0 -26px 34px -26px rgba\(86, 200, 220, 0\.24\)/.test(tintBlock) &&
+        /inset 0 0 30px rgba\(120, 214, 230, 0\.085\)/.test(tintBlock),
+      featuredThicker: /--frost-blur:\s*16px/.test(featuredBlock) && /--lens-inset:\s*72\.5%/.test(featuredBlock) && /--lens-scale:\s*0\.408163/.test(featuredBlock) && /--lens-radius-k:\s*2\.45/.test(featuredBlock),
+      frostLayer: /--frost-blur:\s*14px/.test(cssCode) && /backdrop-filter:\s*blur\(var\(--frost-blur\)\) saturate\(170%\) brightness\(1\.03\) contrast\(1\.06\)/.test(beforeBlock),
+      frostMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, transparent 80%\)/.test(beforeBlock) &&
+        /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, transparent 80%\)/.test(beforeBlock),
       frostOpacity: /\.card::before\s*\{[^}]*opacity:\s*0\.92/.test(cssCode),
       pool: /radial-gradient\(300px circle at var\(--lg-x\) var\(--lg-y\),/.test(beforeBlock),
-      rimRing: /mask-composite:\s*exclude/.test(cssCode) && /conic-gradient\(from 0deg at 50% 50%,/.test(cssCode),
-      pointerProps: /@property --lg-x \{ syntax: "<length-percentage>"; inherits: false; initial-value: 22%; \}/.test(cssCode) && /@property --lg-y \{ syntax: "<length-percentage>"; inherits: false; initial-value: 2%; \}/.test(cssCode),
-      pointerVars: /radial-gradient\(340px circle at var\(--lg-x\) var\(--lg-y\),/.test(cssCode) && /--lg-x 260ms/.test(cssCode) && /--lg-y 260ms/.test(cssCode),
+      rimRing: /mask-composite:\s*exclude/.test(afterBlock) && /conic-gradient\(from 0deg at 50% 50%,/.test(afterBlock),
+      pointerProps: /@property --lg-x \{ syntax: "<length-percentage>"; inherits: true; initial-value: 22%; \}/.test(cssCode) && /@property --lg-y \{ syntax: "<length-percentage>"; inherits: true; initial-value: 2%; \}/.test(cssCode),
+      pointerVars: /radial-gradient\(340px circle at var\(--lg-x\) var\(--lg-y\),/.test(afterBlock) && /--lg-x 260ms/.test(cssCode) && /--lg-y 260ms/.test(cssCode),
       litState: /\.card--lit::before \{ opacity: 0\.97; \}/.test(cssCode),
       fallbackNoBackdrop: /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/.test(cssCode),
       fallbackReducedTransparency: /@media \(prefers-reduced-transparency: reduce\)/.test(cssCode),
       fallbackContrastMore: /@media \(prefers-contrast: more\)/.test(cssCode),
       fallbackForcedColors: /@media \(forced-colors: active\)/.test(cssCode),
       reducedMotion: /@media \(prefers-reduced-motion: reduce\)/.test(cssCode),
-      preloadLens: /<link rel="preload" as="image" href="\/academy\/assets\/liquid-glass-lens\.png">/.test(html),
-      lensFilter: /<filter id="lg-lens"[^>]*>/.test(html) && /<filter id="lg-lens-deep"[^>]*>/.test(html),
-      lensMap: (html.match(/<feImage href="\/academy\/assets\/liquid-glass-lens\.png"/g) || []).length === 2,
-      lensDisplace: /<feDisplacementMap in="SourceGraphic" in2="map" scale="136" xChannelSelector="R" yChannelSelector="G"\/>/.test(html) && /<feDisplacementMap in="SourceGraphic" in2="map" scale="176" xChannelSelector="R" yChannelSelector="G"\/>/.test(html),
-      lensAsset: lensExists && lensW === 640 && lensH === 400 && lensColor === 2 && lensBytes > 4000 && lensBytes < 40000,
-      lensGenerator: fs.existsSync(path.join(ROOT, 'tools/make-liquid-glass-lens.py')) && /BAND = 0\.17/.test(fs.readFileSync(path.join(ROOT, 'tools/make-liquid-glass-lens.py'), 'utf8')),
+      lensElements: /el\("span", "card__lens"\)/.test(js) && /el\("span", "card__tint"\)/.test(js) && /lens\.setAttribute\("aria-hidden", "true"\)/.test(js) && /tint\.setAttribute\("aria-hidden", "true"\)/.test(js),
       noInnerHtml: !/\.innerHTML\b/.test(js),
       pointerTracking: /pointermove/.test(js) && /pointerleave/.test(js) && /card--lit/.test(js) && /--lg-x/.test(js) && /hover: hover\) and \(pointer: fine\)/.test(js),
       noExternal: !/https?:\/\//.test(cssCode + '\n' + js + '\n' + html.replace(/<!--[\s\S]*?-->/g, ''))
     };
     const ok = Object.values(src).every(Boolean);
     audit.g1 = src;
-    add('G1', 'Liquid Glass source contract: pane with rim-dim + sheen + teal settle layers, plain blur then SVG-lens backdrop-filter (#lg-lens scale 136 / #lg-lens-deep scale 176 over a 640x400 RGB squircle lens map), masked ::before frost (blur var(--frost-blur) 14px, saturate 155%, brightness 0.93, opacity 0.92) with pointer pool, conic 1px ::after rim, featured thicker (1.5px / 16px), @property pointer vars + 260ms glide, 4 fallback media blocks, preload, icon-free generator, no innerHTML, no external URLs', ok,
-      JSON.stringify(src), ['academy/assets/liquid-glass-lens.png', 'tools/make-liquid-glass-lens.py'],
-      'inspect academy/css/academy.css, academy/courses.html, tools/make-liquid-glass-lens.py, academy/js/courses.js and the lens PNG header');
+    add('G1', 'Liquid Glass source contract, GPU-only material: no SVG displacement filter anywhere (no #lg-lens / #lg-lens-deep, no feImage/feDisplacementMap, no preload, 640x400 lens PNG and its generator removed); .card__lens is a compositor-only refracting rim (inset -1 * 72% / 72.5% featured, scale 0.409836 / 0.408163, radius x2.44 / x2.45, radial mask clear to 68% then solid by 93%, backdrop blur 3.6px saturate 200% brightness 1.26 contrast 1.15); .card__tint pane carries rim-dim + sheen + teal settle gradients and inner bevels; masked ::before frost (blur var(--frost-blur) 14px / 16px, saturate 170%, brightness 1.03, contrast 1.06, opacity 0.92, clear from 80%) with pointer pool; conic 1px ::after rim; @property pointer vars inherit:true + 260ms glide; 4 fallback media blocks; lens + tint spans injected with aria-hidden; no innerHTML, no external URLs', ok,
+      JSON.stringify(src), ['academy/css/academy.css', 'academy/courses.html', 'academy/js/courses.js'],
+      'inspect academy/css/academy.css, academy/courses.html and academy/js/courses.js; confirm the old lens asset and generator are absent');
   } catch (e) { add('G1', 'Liquid Glass source contract', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- G2: rendered material at 1440 ---------- */
@@ -2434,6 +2445,8 @@ async function runGlassChecks() {
         const cs = getComputedStyle(card);
         const b = getComputedStyle(card, '::before');
         const a = getComputedStyle(card, '::after');
+        const l = card.querySelector('.card__lens'), t = card.querySelector('.card__tint');
+        const ls = l ? getComputedStyle(l) : null, ts = t ? getComputedStyle(t) : null;
         return {
           featured: card.classList.contains('card--featured'),
           backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
@@ -2442,48 +2455,53 @@ async function runGlassChecks() {
           corner: cs.cornerShape,
           isolation: cs.isolation,
           shadow: cs.boxShadow,
-          beforeContent: b.content, beforeOpacity: parseFloat(b.opacity), beforeBg: b.backgroundImage,
+          lensFirst: card.children[0] === l && card.children[1] === t,
+          lens: ls && { display: ls.display, position: ls.position, z: ls.zIndex, inset: ls.inset, radius: parseFloat(ls.borderRadius) || 0, corner: ls.cornerShape, transform: ls.transform, origin: ls.transformOrigin, backdrop: ls.backdropFilter || ls.webkitBackdropFilter || '', mask: ls.maskImage || ls.webkitMaskImage || '', bg: ls.backgroundImage, shadow: ls.boxShadow },
+          tint: ts && { display: ts.display, z: ts.zIndex, bg: ts.backgroundImage, shadow: ts.boxShadow },
+          beforeContent: b.content, beforeOpacity: parseFloat(b.opacity), beforeBg: b.backgroundImage, beforeZ: b.zIndex,
           beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeMask: b.maskImage || b.webkitMaskImage || '',
-          afterContent: a.content, afterBg: a.backgroundImage, afterMask: a.maskComposite || a.webkitMaskComposite || '', afterPad: parseFloat(a.paddingTop) || 0
+          afterContent: a.content, afterBg: a.backgroundImage, afterMask: a.maskComposite || a.webkitMaskComposite || '', afterPad: parseFloat(a.paddingTop) || 0, afterZ: a.zIndex
         };
       };
-      const fd = document.querySelector('#lg-lens feDisplacementMap');
-      const fdDeep = document.querySelector('#lg-lens-deep feDisplacementMap');
-      const fi = document.querySelector('#lg-lens feImage');
       const res = performance.getEntriesByType('resource').map((e) => e.name);
       return {
         count: cards.length,
         cards: cards.map(read),
-        filterScale: fd ? fd.getAttribute('scale') : null,
-        deepScale: fdDeep ? fdDeep.getAttribute('scale') : null,
-        filterHref: fi ? (fi.getAttribute('href') || fi.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '') : '',
-        lensFetched: res.some((u) => u.includes('/academy/assets/liquid-glass-lens.png')),
-        supportsLens: CSS.supports('backdrop-filter', 'url("#lg-lens") blur(2px)')
+        svgFilters: document.querySelectorAll('#lg-lens, #lg-lens-deep, .glass-defs, svg.glass-defs, feDisplacementMap, feImage').length,
+        lensAssetFetched: res.some((u) => u.includes('liquid-glass-lens.png')),
+        urlBackdropSupported: CSS.supports('backdrop-filter', 'url("#x") blur(2px)')
       };
     });
     const shape = mat.cards.map((c) => {
       const shadows = c.shadow.split(/,(?=\s*(?:rgba?\(|#[0-9a-f]{3,8}))/i).length;
-      const lens = c.featured ? '#lg-lens-deep' : '#lg-lens';
-      const blur = c.featured ? 'blur(1.5px)' : 'blur(1.2px)';
-      const frost = c.featured ? 'blur(16px)' : 'blur(14px)';
+      const blur = c.featured ? 'blur(16px)' : 'blur(14px)';
+      const scale = c.featured ? 'matrix(0.408163,' : 'matrix(0.409836,';
+      const l = c.lens || {}, t = c.tint || {};
       return {
         featured: c.featured,
-        backdrop: c.backdrop.includes('url("' + lens + '")') && c.backdrop.includes(blur) && /saturate\(1\.7\)/.test(c.backdrop) && /brightness\(1\.12\)/.test(c.backdrop) && /contrast\(1\.05\)/.test(c.backdrop),
-        layers: /^radial-gradient\(50% 50%, rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.05\) 64%, rgba\(8, 23, 30, 0\.2\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(c.bg) && /linear-gradient\(152deg, rgba\(214, 246, 252, 0\.11[45]\) 0%/.test(c.bg) && /rgba\(6, 17, 23, 0\.3\) 100%\)/.test(c.bg) && /rgba\(7, 18, 24, 0\.33\) 100%\)/.test(c.bg),
+        noOwnBackdrop: c.backdrop === 'none' && c.bg === 'none',
+        lens: c.lensFirst && l.display !== 'none' && l.position === 'absolute' && l.z === '-3' && l.corner === 'superellipse(2)' && l.transform.startsWith(scale) && l.transform.endsWith(', 0, 0)') && /^-\d+(\.\d+)?px -\d+(\.\d+)?px$/.test(l.inset) && l.radius >= 90 && l.bg === 'none' &&
+          l.backdrop === 'blur(3.6px) saturate(2) brightness(1.26) contrast(1.15)' &&
+          /^radial-gradient\(50% 50%, rgba\(0, 0, 0, 0\) 0%, rgba\(0, 0, 0, 0\) 68%, rgba\(0, 0, 0, 0\.45\) 82%, rgb\(0, 0, 0\) 93%, rgb\(0, 0, 0\) 100%\)$/.test(l.mask),
+        tint: t.display !== 'none' && t.z === '-2' &&
+          /^radial-gradient\(50% 50%, rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.016\) 64%, rgba\(8, 23, 30, 0\.18\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(t.bg) &&
+          /linear-gradient\(152deg, rgba\(214, 246, 252, 0\.086\) 0%, rgba\(126, 204, 218, 0\.04\) 16%/.test(t.bg) &&
+          /rgba\(6, 17, 23, 0\.224\) 100%\)/.test(t.bg) && /rgba\(7, 18, 24, 0\.247\) 100%\)/.test(t.bg) &&
+          (t.shadow.match(/inset/g) || []).length === 6,
         radius: c.radius >= 30,
         squircle: c.corner === 'superellipse(2)',
         isolate: c.isolation === 'isolate',
-        shadow: shadows >= 10 && (c.shadow.match(/inset/g) || []).length >= 6,
-        before: c.beforeContent === '""' && c.beforeOpacity === 0.92 && /^radial-gradient\(300px at 22% 2%, rgba\(226, 248, 252, 0\.075\) 0%/.test(c.beforeBg) && /linear-gradient\(rgba\(226, 248, 252, 0\.08\) 0%/.test(c.beforeBg) && /radial-gradient\(120% 70% at 50% 116%, rgba\(74, 190, 208, 0\.09\) 0%/.test(c.beforeBg) && /linear-gradient\(158deg, rgba\(11, 30, 37, 0\.4\) 0%, rgba\(8, 23, 30, 0\.46\) 55%, rgba\(6, 18, 24, 0\.52\) 100%\)/.test(c.beforeBg) && c.beforeBackdrop.includes(frost) && /saturate\(1\.55\)/.test(c.beforeBackdrop) && /brightness\(0\.93\)/.test(c.beforeBackdrop) && /radial-gradient\(50% 50%, rgb\(0, 0, 0\) 0%, rgb\(0, 0, 0\) 68%, rgba\(0, 0, 0, 0\.62\) 79%, rgba\(0, 0, 0, 0\.2\) 89%, rgba\(0, 0, 0, 0\) 97%\)/.test(c.beforeMask),
-        after: c.afterContent === '""' && /radial-gradient\(340px at 22% 2%, rgb\(255, 255, 255\) 0%/.test(c.afterBg) && /conic-gradient\(rgba\(255, 255, 255, 0\.6\) 0deg,/.test(c.afterBg) && /rgba\(150, 232, 244, 0\.38\) 182deg/.test(c.afterBg) && /exclude/.test(c.afterMask) && c.afterPad === 1
+        shadow: shadows === 4 && (c.shadow.match(/inset/g) || []).length === 0,
+        before: c.beforeContent === '""' && c.beforeOpacity === 0.92 && c.beforeZ === '-1' && /^radial-gradient\(300px at 22% 2%, rgba\(226, 248, 252, 0\.075\) 0%/.test(c.beforeBg) && /linear-gradient\(rgba\(226, 248, 252, 0\.08\) 0%/.test(c.beforeBg) && /radial-gradient\(120% 70% at 50% 116%, rgba\(74, 190, 208, 0\.09\) 0%/.test(c.beforeBg) && /linear-gradient\(158deg, rgba\(11, 30, 37, 0\.28\) 0%, rgba\(8, 23, 30, 0\.34\) 55%, rgba\(6, 18, 24, 0\.4\) 100%\)/.test(c.beforeBg) && c.beforeBackdrop.includes(blur) && /saturate\(1\.7\) brightness\(1\.03\) contrast\(1\.06\)/.test(c.beforeBackdrop) && /radial-gradient\(50% 50%, rgb\(0, 0, 0\) 0%, rgb\(0, 0, 0\) 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, rgba\(0, 0, 0, 0\) 80%\)/.test(c.beforeMask),
+        after: c.afterContent === '""' && c.afterZ === '1' && /radial-gradient\(340px at 22% 2%, rgb\(255, 255, 255\) 0%/.test(c.afterBg) && /conic-gradient\(rgba\(255, 255, 255, 0\.7\) 0deg,/.test(c.afterBg) && /rgba\(150, 232, 244, 0\.38\) 182deg/.test(c.afterBg) && /exclude/.test(c.afterMask) && c.afterPad === 1
       };
     });
-    const allOk = shape.every((s) => s.backdrop && s.layers && s.radius && s.squircle && s.isolate && s.shadow && s.before && s.after);
-    const ok = mat.count === 5 && allOk && mat.filterScale === '136' && mat.deepScale === '176' && /\/academy\/assets\/liquid-glass-lens\.png$/.test(mat.filterHref) && mat.lensFetched && mat.supportsLens && shape.filter((s) => s.featured).length === 1;
-    audit.g2 = { count: mat.count, filterScale: mat.filterScale, deepScale: mat.deepScale, filterHref: mat.filterHref, lensFetched: mat.lensFetched, supportsLens: mat.supportsLens, shape, sample: mat.cards[0] };
-    add('G2', 'rendered Liquid Glass material: all 5 cards compute a lens url() (featured uses #lg-lens-deep + 1.5px blur + 16px frost, regular #lg-lens + 1.2px blur + 14px frost) with saturate(1.7) brightness(1.12) contrast(1.05), rim-dim + sheen + teal settle background layers, squircle radius (>=30px), isolate, 6 inset + 4 outer shadows, masked ::before frost (opacity 0.92, opaque to 68%, gone by 97%, leaving a clear lensed rim band) carrying the pool, and a 1px conic masked ::after rim; #lg-lens scale 136, #lg-lens-deep scale 176, lens map fetched', ok,
-      JSON.stringify({ count: mat.count, filterScale: mat.filterScale, deepScale: mat.deepScale, filterHref: mat.filterHref, lensFetched: mat.lensFetched, supportsLens: mat.supportsLens, shape }),
-      ['academy/assets/liquid-glass-lens.png'], 'load /academy/courses.html at 1440 and read computed styles + performance entries');
+    const allOk = shape.every((s) => s.noOwnBackdrop && s.lens && s.tint && s.radius && s.squircle && s.isolate && s.shadow && s.before && s.after);
+    const ok = mat.count === 5 && allOk && shape.filter((s) => s.featured).length === 1 && mat.svgFilters === 0 && !mat.lensAssetFetched;
+    audit.g2 = { count: mat.count, svgFilters: mat.svgFilters, lensAssetFetched: mat.lensAssetFetched, shape, sample: mat.cards[0] };
+    add('G2', 'rendered Liquid Glass material: all 5 cards render the GPU-only stack in order (.card__lens z -3 -> .card__tint z -2 -> ::before z -1 -> content -> ::after z 1); lens computes scale 0.409836 (featured 0.408163) and the oversized negative inset + radius >= 90px, backdrop blur(3.6px) saturate(2) brightness(1.26) contrast(1.15) and the radial rim-only mask (clear to 68%, solid by 93%), no own background; tint computes the rim-dim + sheen + teal settle gradients and 6 inner bevels; card keeps squircle radius (>=30px), isolate, 4 outer shadows and no own backdrop; ::before frost blur 14px (featured 16px) saturate(1.7) brightness(1.03) contrast(1.06), opacity 0.92, opaque to 50%, gone by 80%, carrying the pool; 1px conic masked ::after rim; no SVG filter nodes in DOM and the old lens PNG is never fetched', ok,
+      JSON.stringify({ count: mat.count, svgFilters: mat.svgFilters, lensAssetFetched: mat.lensAssetFetched, shape }),
+      [], 'load /academy/courses.html at 1440 and read computed styles of .card, .card__lens, .card__tint and both pseudos + resource entries');
     await p.close();
   } catch (e) { add('G2', 'rendered Liquid Glass material', false, 'exception: ' + e.message, [], ''); }
 
@@ -2543,8 +2561,10 @@ async function runGlassChecks() {
       const r = await p.evaluate(() => {
         const c = document.querySelector('#grid .card');
         const cs = getComputedStyle(c), b = getComputedStyle(c, '::before'), a = getComputedStyle(c, '::after');
+        const l = getComputedStyle(c.querySelector('.card__lens')), t = getComputedStyle(c.querySelector('.card__tint'));
         return {
           backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '', bgColor: cs.backgroundColor, bgImage: cs.backgroundImage, border: cs.borderTopColor, shadow: cs.boxShadow,
+          lensDisplay: l.display, lensBackdrop: l.backdropFilter || l.webkitBackdropFilter || '', tintDisplay: t.display,
           beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeDisplay: b.display, beforeOpacity: b.opacity, beforeMask: b.maskImage || b.webkitMaskImage || '',
           afterDisplay: a.display, afterBg: a.backgroundImage,
           mq: {
@@ -2560,12 +2580,12 @@ async function runGlassChecks() {
     const rt = await probe([{ name: 'prefers-reduced-transparency', value: 'reduce' }]);
     const cm = await probe([{ name: 'prefers-contrast', value: 'more' }]);
     const fc = await probe([{ name: 'forced-colors', value: 'active' }]);
-    const rtOk = rt.mq.reducedTransparency && rt.backdrop === 'none' && rt.beforeBackdrop === 'none' && rt.beforeMask === 'none' && /^linear-gradient\(160deg, rgb\(/.test(rt.bgImage) && !/rgba\(/.test(rt.bgImage) && rt.beforeOpacity === '0.4';
-    const cmOk = cm.mq.contrastMore && cm.backdrop === 'none' && cm.bgColor === 'rgb(18, 23, 26)' && cm.border === 'rgb(147, 176, 181)' && cm.beforeDisplay === 'none' && /linear-gradient/.test(cm.afterBg);
-    const fcOk = fc.mq.forcedColors && fc.backdrop === 'none' && fc.beforeDisplay === 'none' && fc.afterDisplay === 'none' && fc.shadow === 'none';
+    const rtOk = rt.mq.reducedTransparency && rt.backdrop === 'none' && rt.lensBackdrop === 'none' && rt.beforeBackdrop === 'none' && rt.beforeMask === 'none' && /^linear-gradient\(160deg, rgb\(/.test(rt.bgImage) && !/rgba\(/.test(rt.bgImage) && rt.beforeOpacity === '0.4';
+    const cmOk = cm.mq.contrastMore && cm.backdrop === 'none' && cm.lensDisplay === 'none' && cm.tintDisplay === 'none' && cm.bgColor === 'rgb(18, 23, 26)' && cm.border === 'rgb(147, 176, 181)' && cm.beforeDisplay === 'none' && /linear-gradient/.test(cm.afterBg);
+    const fcOk = fc.mq.forcedColors && fc.backdrop === 'none' && fc.lensDisplay === 'none' && fc.tintDisplay === 'none' && fc.beforeDisplay === 'none' && fc.afterDisplay === 'none' && fc.shadow === 'none';
     audit.g4 = { rt, cm, fc };
-    add('G4', 'Liquid Glass fallbacks: prefers-reduced-transparency -> solid opaque gradient, no backdrop filter and unmasked ::before without blur, quieter sheen (0.4); prefers-contrast: more -> #12171A solid, no blur, #93B0B5 crisp border, no soft pool, crisp rim; forced-colors -> Canvas, no blur/shadow/pseudos', rtOk && cmOk && fcOk,
-      JSON.stringify({ rtOk, cmOk, fcOk, rt: { backdrop: rt.backdrop, beforeBackdrop: rt.beforeBackdrop, bgImage: rt.bgImage.slice(0, 150), beforeOpacity: rt.beforeOpacity, mq: rt.mq }, cm: { backdrop: cm.backdrop, bgColor: cm.bgColor, border: cm.border, beforeDisplay: cm.beforeDisplay, mq: cm.mq }, fc: { backdrop: fc.backdrop, bgColor: fc.bgColor, border: fc.border, beforeDisplay: fc.beforeDisplay, afterDisplay: fc.afterDisplay, shadow: fc.shadow, mq: fc.mq } }),
+    add('G4', 'Liquid Glass fallbacks: prefers-reduced-transparency -> solid opaque gradient, lens backdrop-filter none, unmasked ::before without blur, quieter sheen (0.4); prefers-contrast: more -> #12171A solid, lens + tint layers removed (display none), no blur, #93B0B5 crisp border, no soft pool, crisp rim; forced-colors -> Canvas, lens + tint + pseudos removed, no blur/shadow', rtOk && cmOk && fcOk,
+      JSON.stringify({ rtOk, cmOk, fcOk, rt: { backdrop: rt.backdrop, lensBackdrop: rt.lensBackdrop, beforeBackdrop: rt.beforeBackdrop, bgImage: rt.bgImage.slice(0, 150), beforeOpacity: rt.beforeOpacity, mq: rt.mq }, cm: { backdrop: cm.backdrop, lensDisplay: cm.lensDisplay, tintDisplay: cm.tintDisplay, bgColor: cm.bgColor, border: cm.border, beforeDisplay: cm.beforeDisplay, mq: cm.mq }, fc: { backdrop: fc.backdrop, lensDisplay: fc.lensDisplay, tintDisplay: fc.tintDisplay, bgColor: fc.bgColor, border: fc.border, beforeDisplay: fc.beforeDisplay, afterDisplay: fc.afterDisplay, shadow: fc.shadow, mq: fc.mq } }),
       [], 'emulate each media feature through CDP Emulation.setEmulatedMedia and read the first card computed styles');
   } catch (e) { add('G4', 'Liquid Glass fallbacks', false, 'exception: ' + e.message, [], ''); }
 
@@ -2609,7 +2629,7 @@ async function runGlassChecks() {
           }
           return { items };
         }, i);
-        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { c.dataset.prevVis = c.style.visibility; c.style.visibility = 'hidden'; }); }, i);
+        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { if (c.classList.contains('card__lens') || c.classList.contains('card__tint')) return; c.dataset.prevVis = c.style.visibility; c.style.visibility = 'hidden'; }); }, i);
         const worst = new Map();
         for (const [vname, pos] of VARIANTS) {
           await p.evaluate((idx, pos) => {
@@ -2659,7 +2679,7 @@ async function runGlassChecks() {
           const large = it.size >= 24 || (it.size >= 18.66 && it.weight >= 700);
           rows.push({ key: vp + '-' + i, text: it.text, cls: it.cls, size: it.size, need: large ? 3 : 4.5, ratio: +w0.ratio.toFixed(2), variant: w0.variant, bg: w0.bg });
         });
-        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { c.style.visibility = c.dataset.prevVis || ''; delete c.dataset.prevVis; }); card.style.removeProperty('--lg-x'); card.style.removeProperty('--lg-y'); card.classList.remove('card--lit'); }, i);
+        await p.evaluate((idx) => { const card = document.querySelectorAll('#grid .card')[idx]; [...card.children].forEach((c) => { if (c.dataset.prevVis === undefined) return; c.style.visibility = c.dataset.prevVis || ''; delete c.dataset.prevVis; }); card.style.removeProperty('--lg-x'); card.style.removeProperty('--lg-y'); card.classList.remove('card--lit'); }, i);
       }
       await p.close();
     }
@@ -2667,7 +2687,7 @@ async function runGlassChecks() {
     const fails = rows.filter((r) => r.ratio < r.need);
     rows.sort((a, b) => a.ratio - b.ratio);
     audit.g5 = { nodes: rows.length, fails: fails.length, worst: rows.slice(0, 8), all: rows };
-    add('G5', 'Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#E3EAEB body, #D6DFE1 labels, #8FE6EC accent)', fails.length === 0 && rows.length >= 250,
+    add('G5', 'Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#EAF0F1 body, #E0E8EA labels, #B4F4F8 accent)', fails.length === 0 && rows.length >= 250,
       JSON.stringify({ nodes: rows.length, fails: fails.length, worst: rows.slice(0, 6) }), [], 'render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y glints, take the brightest sampled background pixel under each text rect and compare with the computed text colour');
     if (fails.length) audit.g5.failRows = fails.slice(0, 20);
   } catch (e) { add('G5', 'Liquid Glass contrast audit', false, 'exception: ' + e.message, [], ''); }

@@ -239,6 +239,14 @@
   function buildCard(course, index, animate) {
     var card = el("article", "card" + (course.featured === true ? " card--featured" : "") +
       (animate ? " card--in" : ""));
+    /* refracting glass pane: a rim-only backdrop-blurred lens under the tinted
+       pane, itself under the frosted text well and the content (academy.css) */
+    var lens = el("span", "card__lens");
+    lens.setAttribute("aria-hidden", "true");
+    card.appendChild(lens);
+    var tint = el("span", "card__tint");
+    tint.setAttribute("aria-hidden", "true");
+    card.appendChild(tint);
     var catLabel = labelOf(course.category);
     var levelLabel = labelOf(course.level);
     card.dataset.courseId = course.id || "";
