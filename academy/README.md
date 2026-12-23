@@ -253,10 +253,14 @@ no plaintext credential or secret is in git.
 - **Animated background**: the sign-in page and admin panel run the same animated ASCII gradient
   wash as the public site behind their content: every character cell samples the original
   shader's swirl/wave field and prints a monospace ASCII glyph whose density and teal tint follow
-  the wash (bright cloud of dense glyphs, dark troughs fading to bare ink). The sign-in card is
-  frosted glass over it and the admin's panels are translucent panes; a dark veil keeps text
-  readable. Under reduced motion it draws one static frame, `?bg=0` returns the flat stage
-  colour, and `?bg=gl` swaps in the original WebGL shader (`/assets/js/bg-gradient.js`).
+  the wash (bright cloud of dense glyphs, dark troughs fading to bare ink). Since v1.6.137 the
+  frame is computed on the GPU (offscreen WebGL2: one fragment per cell evaluates the field, a
+  second pass does the tone-LUT -> glyph-atlas lookup) and copied onto the visible 2D canvas with
+  a single `drawImage` per frame; if WebGL2 or the shader is unavailable, or the context is lost,
+  the original per-cell JavaScript renderer takes over (also selectable with `?bg=cpu`). The
+  sign-in card is frosted glass over it and the admin's panels are translucent panes; a dark
+  veil keeps text readable. Under reduced motion it draws one static frame, `?bg=0` returns the
+  flat stage colour, and `?bg=gl` swaps in the original WebGL shader (`/assets/js/bg-gradient.js`).
 - **Editor dialog**: every field in the data contract, inline validation tied with
   `aria-describedby` / `aria-invalid`, focus moves to the first invalid field, unsaved-changes
   confirm, focus returns to the trigger. New courses get a unique `crs_<slug>` id. Below 620px

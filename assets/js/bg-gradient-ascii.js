@@ -2,13 +2,29 @@
    The WebGL plane (assets/js/bg-gradient.js) swirls two value-noise fields
    through six cosine iterations and a checker wave, then blends three colours
    (stage ink, brand teal, deep ink) into soft washes and dark troughs. This
-   script evaluates that same field in JavaScript at every character cell and
-   paints a monospace ASCII glyph on a 2D canvas: the brighter the wash at a
-   cell, the denser and brighter the glyph; dark troughs fall away to bare ink.
+   script evaluates that same field at every character cell and paints a
+   monospace ASCII glyph: the brighter the wash at a cell, the denser and
+   brighter the glyph; dark troughs fall away to bare ink.
+
+   Two renderers produce the same frame on the same visible 2D canvas:
+   - GPU (default, WebGL2): an offscreen WebGL2 canvas runs two tiny shader
+     passes — pass 1 evaluates the shader field once per character cell into
+     a cols x rows colour texture, pass 2 looks up each pixel's glyph tile
+     (tone LUT -> glyph x tint atlas) and composites it over the ink floor.
+     The finished frame is copied onto the visible 2D canvas with a single
+     drawImage. No per-cell JavaScript and no main-thread per-cell canvas
+     blits (~85k trig calls per frame before), so the wash keeps its 30 fps
+     on phones while the page scrolls.
+   - CPU (fallback; also ?bg=cpu): the original plain 2D canvas path — the
+     field is evaluated in JavaScript per cell and only changed glyph tiles
+     are blitted. Used when WebGL2 is unavailable, the context is lost, or
+     the background config is overridden (window.__BG_OVERRIDE) away from the
+     stock checker shape. window.__bgAscii.mode reports "gpu" or "cpu".
+
    Behaviour matches the WebGL plane: ~30 fps, pauses on hidden tabs, inside
    the phone lightbox and once the host scrolls out of view, draws a single
    static frame under prefers-reduced-motion, and leaves the flat stage colour
-   when ?bg=0 (or when 2D canvas is unavailable). No WebGL required. */
+   when ?bg=0 (or when neither canvas context is available). */
 (function () {
   "use strict";
 
@@ -19,7 +35,8 @@
   var host = document.getElementById(mobileHost ? "page-bg-m" : "page-bg") || document.getElementById("page-bg");
   if (!host) return;
   /* support / diagnostics: ?bg=0 keeps the flat stage colour; ?bg=gl hands
-     the plane back to the original WebGL shader (assets/js/bg-gradient.js) */
+     the plane back to the original WebGL shader (assets/js/bg-gradient.js);
+     ?bg=cpu forces the JavaScript-evaluated 2D canvas renderer */
   var bgParam = null;
   try {
     bgParam = new URLSearchParams(window.location.search).get("bg");
@@ -35,15 +52,7 @@
     document.head.appendChild(glScript);
     return;
   }
-
-  var canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  host.appendChild(canvas);
-  var ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) {
-    canvas.remove();
-    return;
-  }
+  var useGpu = bgParam !== "cpu";
 
   var CFG = {
     color1: "#17191B",
@@ -213,6 +222,12 @@
       canvas.width = bw;
       canvas.height = bh;
     }
+    if (gpu && gpu.ok && (gpu.canvas.width !== bw || gpu.canvas.height !== bh)) {
+      /* resize the offscreen WebGL target; pass 1 renders to a texture, so
+         only the default-framebuffer size changes */
+      gpu.canvas.width = bw;
+      gpu.canvas.height = bh;
+    }
     var cw = Math.max(1, Math.round(cellW * scale)), ch = Math.max(1, Math.round(cellH * scale));
     var cols = Math.max(1, Math.floor(W / cellW)), rows = Math.max(1, Math.floor(H / cellH));
     var x0 = Math.round((bw - cols * cw) / 2), y0 = Math.round((bh - rows * ch) / 2);
@@ -235,10 +250,13 @@
       W: W, H: H, scale: scale, cols: cols, rows: rows, cw: cw, ch: ch, x0: x0, y0: y0,
       bu: bu, bv: bv, dbase: dbase, resYd: resY * scale, cellW: cellW, cellH: cellH, fontPx: fontPx,
       /* tile index currently painted in each cell (-2 = never painted) */
-      prev: new Int16Array(n).fill(-2), painted: false
+      prev: new Int16Array(n).fill(-2), painted: false,
+      /* tile index the field asks for this frame (CPU path; GPU path draws directly) */
+      out: new Int16Array(n), lastMode: "cpu"
     };
     if (window.__bgAscii) { window.__bgAscii.cols = cols; window.__bgAscii.rows = rows; }
     buildAtlas();
+    if (gpu) gpuUploadGrid();
   }
 
   function lum(r, g, b) { return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
@@ -318,14 +336,313 @@
     }
   }
 
-  /* ---------- one frame ----------
-     Every cell re-evaluates the shader field, but only cells whose glyph tile
-     changed are repainted: the wash drifts slowly, so most of the grid keeps
-     its glyph from one frame to the next and a frame costs a few hundred
-     blits instead of the whole grid. A cell whose tile stays put is already
-     on screen. */
-  function draw(elapsed) {
-    if (!grid || !lut) return;
+  /* =========================================================================
+     GPU renderer (WebGL2). Pass 1 evaluates the shader field once per cell
+     into a cols x rows RGBA8 texture (premultiplied colour, top-down rows).
+     Pass 2 draws the frame into the offscreen WebGL canvas: every fragment
+     finds its cell, turns the field colour + the stage's radial base into a
+     tone-LUT lookup, fetches the glyph tile from the atlas and composites it
+     over the ink floor. The frame is then copied onto the visible 2D canvas
+     with one drawImage. Same field, LUT and tiles as the CPU path, with the
+     work on the GPU instead of the main thread (8-bit field quantisation can
+     flip the odd LUT-boundary tile; see qa/evidence/mobile-bg/parity.log).
+     ========================================================================= */
+  var GPU_VERT = [
+    "#version 300 es",
+    "layout(location = 0) in vec2 a_pos;",
+    "void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }"
+  ].join("\n");
+
+  /* pass 1 — one fragment per character cell */
+  var GPU_FIELD = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform float u_t;",
+    "uniform vec4 u_grid;",   /* cell w, cell h, x0, y0 in backing-store px */
+    "uniform vec4 u_view;",   /* backing w, backing h, ux span, uy span */
+    "uniform vec2 u_rot;",    /* cos th, sin th */
+    "uniform vec4 u_c1;",     /* premultiplied colour stops (ink, teal, deep) */
+    "uniform vec4 u_c2;",
+    "uniform vec4 u_c3;",
+    "uniform float u_prop;",
+    "uniform float u_dist;",
+    "uniform float u_swirl;",
+    "uniform int u_iters;",
+    "uniform float u_sf;",
+    "uniform float u_e1a;",
+    "uniform float u_e1b;",
+    "uniform float u_e2a;",
+    "uniform float u_e2b;",
+    "out vec4 o_color;",
+    "#define TWO_PI 6.283185307179586",
+    "float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453123); }",
+    "float noise(vec2 p){",
+    "  vec2 i = floor(p); vec2 f = fract(p);",
+    "  float a = rnd(i); float b = rnd(i + vec2(1.0, 0.0));",
+    "  float c = rnd(i + vec2(0.0, 1.0)); float d = rnd(i + vec2(1.0, 1.0));",
+    "  vec2 u = f * f * (3.0 - 2.0 * f);",
+    "  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);",
+    "}",
+    "void main(){",
+    "  float c = floor(gl_FragCoord.x);",
+    "  float r = floor(gl_FragCoord.y);",   /* texel (c, r) = cell row r from the top */
+    "  float nx = (u_grid.z + (c + 0.5) * u_grid.x) / u_view.x;",
+    "  float ny = (u_grid.w + (r + 0.5) * u_grid.y) / u_view.y;",
+    "  float ux = (nx - 0.5) * u_view.z;",
+    "  float uy = (0.5 - ny) * u_view.w;",
+    "  vec2 uv = vec2(u_rot.x * ux - u_rot.y * uy, u_rot.y * ux + u_rot.x * uy) + 0.5;",
+    "  float t = u_t;",
+    "  float n1 = noise(uv + t);",
+    "  float n2 = noise(uv * 2.0 - t);",
+    "  float ang = n1 * TWO_PI;",
+    "  float x = uv.x + u_dist * n2 * cos(ang);",
+    "  float y = uv.y + u_dist * n2 * sin(ang);",
+    "  for (int n = 1; n <= u_iters; n++) {",
+    "    float fn = float(n);",
+    "    x += (u_swirl / fn) * cos(t + fn * 1.5 * y);",
+    "    y += (u_swirl / fn) * cos(t + fn * x);",
+    "  }",
+    "  float shape = 0.5 + 0.5 * sin(x * u_sf) * cos(y * u_sf);",
+    "  float mixer = shape + u_prop;",
+    "  float r1 = smoothstep(u_e1a, u_e1b, mixer);",
+    "  float r2 = smoothstep(u_e2a, u_e2b, mixer);",
+    "  vec3 c12 = u_c1.rgb + (u_c2.rgb - u_c1.rgb) * r1;",
+    "  float a12 = u_c1.a + (u_c2.a - u_c1.a) * r1;",
+    "  vec3 col = c12 + (u_c3.rgb - c12) * r2;",
+    "  float o = a12 + (u_c3.a - a12) * r2;",
+    "  o_color = vec4(col, o);",
+    "}"
+  ].join("\n");
+
+  /* pass 2 — canvas pixels: cell -> tone LUT -> glyph atlas tile */
+  var GPU_TILES = [
+    "#version 300 es",
+    "precision highp float;",
+    "uniform sampler2D u_field;",   /* cols x rows premultiplied colour */
+    "uniform sampler2D u_dbase;",   /* cols x rows CSS radial base luminance */
+    "uniform sampler2D u_lut;",     /* 513 x 1 tone LUT -> tile index */
+    "uniform sampler2D u_atlas;",   /* glyph x tint atlas (rgba, coverage in alpha) */
+    "uniform vec2 u_out;",          /* canvas backing-store size */
+    "uniform vec4 u_cell;",         /* cw, ch, x0, y0 */
+    "uniform vec2 u_gridN;",        /* cols, rows */
+    "uniform float u_ng;",          /* glyphs per tint row */
+    "uniform vec3 u_ink;",
+    "out vec4 o_color;",
+    "void main(){",
+    "  vec2 p = vec2(gl_FragCoord.x, u_out.y - gl_FragCoord.y);",   /* top-down pixel */
+    "  vec2 g = (p - u_cell.zw) / u_cell.xy;",
+    "  if (g.x < 0.0 || g.y < 0.0 || g.x >= u_gridN.x || g.y >= u_gridN.y) { o_color = vec4(u_ink, 1.0); return; }",
+    "  float c = floor(g.x);",
+    "  float r = floor(g.y);",
+    "  ivec2 ci = ivec2(int(c), int(r));",
+    "  vec4 f = texelFetch(u_field, ci, 0);",
+    "  float dbase = texelFetch(u_dbase, ci, 0).r;",
+    "  float Y = 0.2126 * f.r * 255.0 + 0.7152 * f.g * 255.0 + 0.0722 * f.b * 255.0 + (1.0 - f.a) * dbase;",
+    "  int yi = int(clamp(floor(Y * 4.0), 0.0, 512.0));",
+    "  float tile = texelFetch(u_lut, ivec2(yi, 0), 0).r;",
+    "  if (tile < 0.0) { o_color = vec4(u_ink, 1.0); return; }",
+    "  int ti = int(tile + 0.5);",
+    "  float tt = floor(float(ti) / u_ng);",
+    "  float gg = float(ti) - tt * u_ng;",
+    "  vec2 local = p - (u_cell.zw + vec2(c, r) * u_cell.xy);",
+    "  ivec2 ap = ivec2(int(gg * u_cell.x + floor(local.x)), int(tt * u_cell.y + floor(local.y)));",
+    "  vec4 tx = texelFetch(u_atlas, ap, 0);",
+    "  vec3 col = mix(u_ink, tx.rgb, tx.a);",
+    "  o_color = vec4(col, 1.0);",
+    "}"
+  ].join("\n");
+
+  var FIELD_UNIFORMS = ["u_t", "u_grid", "u_view", "u_rot", "u_c1", "u_c2", "u_c3",
+    "u_prop", "u_dist", "u_swirl", "u_iters", "u_sf", "u_e1a", "u_e1b", "u_e2a", "u_e2b"];
+  var TILE_UNIFORMS = ["u_field", "u_dbase", "u_lut", "u_atlas", "u_out", "u_cell", "u_gridN", "u_ng", "u_ink"];
+
+  function gpuCompile(gl, type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; }
+    return s;
+  }
+  function gpuProgram(gl, fragSrc) {
+    var vs = gpuCompile(gl, gl.VERTEX_SHADER, GPU_VERT);
+    var fs = gpuCompile(gl, gl.FRAGMENT_SHADER, fragSrc);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    return prog;
+  }
+
+  function createGpuRenderer() {
+    try {
+      var gc = document.createElement("canvas");
+      gc.setAttribute("aria-hidden", "true");
+      var gl = gc.getContext("webgl2", {
+        alpha: false, antialias: false, depth: false, stencil: false,
+        premultipliedAlpha: false, powerPreference: "low-power"
+      });
+      if (!gl) return null;
+      var fieldProg = gpuProgram(gl, GPU_FIELD);
+      var tileProg = gpuProgram(gl, GPU_TILES);
+      if (!fieldProg || !tileProg) return null;
+      /* one full-screen triangle shared by both passes */
+      var vb = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      var vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      var g = {
+        ok: true, gl: gl, canvas: gc, fieldProg: fieldProg, tileProg: tileProg, vao: vao,
+        Uf: {}, Ut: {}, texAtlas: null, texLut: null, texDbase: null, texField: null, fbo: null,
+        fw: 0, fh: 0, ready: false, ng: 0
+      };
+      var i;
+      for (i = 0; i < FIELD_UNIFORMS.length; i++) g.Uf[FIELD_UNIFORMS[i]] = gl.getUniformLocation(fieldProg, FIELD_UNIFORMS[i]);
+      for (i = 0; i < TILE_UNIFORMS.length; i++) g.Ut[TILE_UNIFORMS[i]] = gl.getUniformLocation(tileProg, TILE_UNIFORMS[i]);
+      gl.useProgram(tileProg);
+      gl.uniform1i(g.Ut.u_field, 0);
+      gl.uniform1i(g.Ut.u_dbase, 1);
+      gl.uniform1i(g.Ut.u_lut, 2);
+      gl.uniform1i(g.Ut.u_atlas, 3);
+      gc.addEventListener("webglcontextlost", function (e) { e.preventDefault(); g.ok = false; });
+      return g;
+    } catch (e) { return null; }
+  }
+
+  /* (re)upload the lookup textures whenever the grid or atlas is rebuilt */
+  function gpuUploadGrid() {
+    var G = grid, g = gpu;
+    if (!g || !g.ok || !G || !atlas || !lut) return;
+    try {
+      var gl = g.gl;
+      function tex(stored, unit) {
+        if (!g[stored]) g[stored] = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, g[stored]);
+        return g[stored];
+      }
+      function params() {
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      }
+      /* glyph atlas (drawn by the 2D canvas above, uploaded once per rebuild) */
+      tex("texAtlas", 3);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+      params();
+      /* tone LUT (512 quarter-levels + 1) as float tile indices */
+      tex("texLut", 2);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      var lf = new Float32Array(lut.length);
+      for (var i = 0; i < lut.length; i++) lf[i] = lut[i];
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, lut.length, 1, 0, gl.RED, gl.FLOAT, lf);
+      params();
+      /* per-cell CSS radial base luminance */
+      tex("texDbase", 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, G.cols, G.rows, 0, gl.RED, gl.FLOAT, G.dbase);
+      params();
+      /* field target */
+      tex("texField", 0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, G.cols, G.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      params();
+      if (!g.fbo) g.fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, g.texField, 0);
+      g.ready = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      g.fw = G.cols; g.fh = G.rows; g.ng = tiles.length ? CFG.ascii.ramp.length - 1 : 1;
+    } catch (e) { g.ok = false; g.ready = false; }
+  }
+
+  function gpuDraw(t, G, m) {
+    var g = gpu;
+    if (!g || !g.ok || !g.ready) return false;
+    try {
+      var gl = g.gl, U = g.Uf, A = CFG.ascii;
+      /* pass 1: shader field, one fragment per cell */
+      gl.bindVertexArray(g.vao);
+      gl.useProgram(g.fieldProg);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, g.fbo);
+      gl.viewport(0, 0, G.cols, G.rows);
+      gl.disable(gl.BLEND);
+      var c1 = m.c1p, c2 = m.c2p, c3 = m.c3p;
+      gl.uniform1f(U.u_t, t);
+      gl.uniform4f(U.u_grid, G.cw, G.ch, G.x0, G.y0);
+      gl.uniform4f(U.u_view, G.W * G.scale, G.H * G.scale, G.W * 0.8 * m.noiseScale, G.H * 0.8 * m.noiseScale);
+      gl.uniform2f(U.u_rot, m.ct, m.st);
+      gl.uniform4f(U.u_c1, c1[0], c1[1], c1[2], m.a1);
+      gl.uniform4f(U.u_c2, c2[0], c2[1], c2[2], m.a2);
+      gl.uniform4f(U.u_c3, c3[0], c3[1], c3[2], m.a3);
+      gl.uniform1f(U.u_prop, m.prop);
+      gl.uniform1f(U.u_dist, m.dist);
+      gl.uniform1f(U.u_swirl, m.swirl);
+      gl.uniform1i(U.u_iters, m.iters);
+      gl.uniform1f(U.u_sf, m.shapeFactor);
+      gl.uniform1f(U.u_e1a, m.e1a);
+      gl.uniform1f(U.u_e1b, m.e1b);
+      gl.uniform1f(U.u_e2a, m.e2a);
+      gl.uniform1f(U.u_e2b, m.e2b);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      /* pass 2: frame pixels, cells -> tone LUT -> glyph tiles -> ink floor */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, g.canvas.width, g.canvas.height);
+      gl.useProgram(g.tileProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.texField);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.texDbase);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, g.texLut);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, g.texAtlas);
+      var V = g.Ut;
+      gl.uniform2f(V.u_out, g.canvas.width, g.canvas.height);
+      gl.uniform4f(V.u_cell, G.cw, G.ch, G.x0, G.y0);
+      gl.uniform2f(V.u_gridN, G.cols, G.rows);
+      gl.uniform1f(V.u_ng, g.ng);
+      gl.uniform3f(V.u_ink, A.ink[0] / 255, A.ink[1] / 255, A.ink[2] / 255);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return true;
+    } catch (e) { g.ok = false; return false; }
+  }
+
+  /* if the GPU context dies mid-session, keep the wash running on the 2D path:
+     the visible canvas is already a 2D canvas, so just drop the GPU renderer
+     and let the CPU path repaint every cell from scratch */
+  function fallbackToCpu() {
+    gpu = null;
+    if (grid) {
+      grid.painted = false;
+      grid.prev.fill(-2);
+      if (window.__bgAscii) window.__bgAscii.mode = "cpu";
+    }
+  }
+
+  /* ---------- renderer selection ----------
+     The visible element is always a 2D canvas. When WebGL2 is available the
+     frame is rendered on the GPU into an offscreen WebGL canvas and copied to
+     the visible canvas with a single drawImage per frame; the offscreen canvas
+     is never added to the DOM. */
+  var canvas = document.createElement("canvas"), ctx = null, gpu = null;
+  canvas.setAttribute("aria-hidden", "true");
+  host.appendChild(canvas);
+  ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) {
+    canvas.remove();
+    return;
+  }
+  if (useGpu && CFG.shape === 0) gpu = createGpuRenderer();
+
+  /* ---------- one CPU frame (fallback / ?bg=cpu) ----------
+     Evaluates the field in JavaScript for every cell and blits only the cells
+     whose glyph tile changed: the wash drifts slowly, so most of the grid
+     keeps its glyph from one frame to the next. */
+  function drawCpu(elapsed) {
+    if (!ctx || !grid || !lut) return;
     var G = grid, m = M, A = CFG.ascii;
     var ink = A.ink;
     var inkCss = "rgb(" + ink[0] + "," + ink[1] + "," + ink[2] + ")";
@@ -341,7 +658,7 @@
 
     var t = 0.5 * (elapsed * m.timeK + m.timeOff);
     var cols = G.cols, rows = G.rows, cw = G.cw, ch = G.ch, x0 = G.x0, y0 = G.y0;
-    var bu = G.bu, bv = G.bv, dbase = G.dbase, at = atlas, T = tiles, L = lut, prev = G.prev;
+    var bu = G.bu, bv = G.bv, dbase = G.dbase, at = atlas, T = tiles, L = lut, prev = G.prev, out = G.out;
     var c1p = m.c1p, c2p = m.c2p, c3p = m.c3p, a1 = m.a1, a2 = m.a2, a3 = m.a3;
     var e1a = m.e1a, e1b = m.e1b, e2a = m.e2a, e2b = m.e2b;
     var prop = m.prop, dist = m.dist, swirl = m.swirl, iters = m.iters, shapeMode = m.shape;
@@ -352,7 +669,6 @@
     var LN1 = L.length - 1;
     var i = 0;
     for (var r = 0; r < rows; r++) {
-      var py = y0 + r * ch;
       for (var c = 0; c < cols; c++, i++) {
         var ux = bu[i], uy = bv[i];
         var n1 = noise(ux + t, uy + t);
@@ -389,11 +705,20 @@
         var Y = 0.2126 * cr * 255 + 0.7152 * cg * 255 + 0.0722 * cb * 255 + inv * dbase[i];
         var yi = (Y * 4) | 0;
         if (yi > LN1) yi = LN1;
-        var ti = L[yi];
-        if (ti !== prev[i]) {
-          var px = x0 + c * cw;
-          if (prev[i] !== -2) ctx.fillRect(px, py, cw, ch);
-          prev[i] = ti;
+        out[i] = L[yi];
+      }
+    }
+
+    /* blit only the cells whose glyph tile changed */
+    var i2 = 0;
+    for (var r2 = 0; r2 < rows; r2++) {
+      var py = y0 + r2 * ch;
+      for (var c2 = 0; c2 < cols; c2++, i2++) {
+        var ti = out[i2];
+        if (ti !== prev[i2]) {
+          var px = x0 + c2 * cw;
+          if (prev[i2] !== -2) ctx.fillRect(px, py, cw, ch);
+          prev[i2] = ti;
           if (ti >= 0) {
             var tl = T[ti];
             ctx.drawImage(at, tl.sx, tl.sy, cw, ch, px, py, cw, ch);
@@ -401,7 +726,36 @@
         }
       }
     }
+    G.lastMode = "cpu";
     window.__bgFrames = (window.__bgFrames || 0) + 1;
+  }
+
+  /* ---------- one frame ---------- */
+  function draw(elapsed) {
+    if (!grid || !lut) return;
+    var G = grid, m = M;
+    if (gpu) {
+      if (gpu.ok) {
+        var t = 0.5 * (elapsed * m.timeK + m.timeOff);
+        if (gpuDraw(t, G, m)) {
+          /* copy the finished GPU frame onto the visible 2D canvas in one
+             blit (the ink floor is already on the canvas after a resize) */
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(gpu.canvas, 0, 0);
+          G.painted = true;
+          G.lastMode = "gpu";
+          if (window.__bgAscii) window.__bgAscii.mode = "gpu";
+          window.__bgFrames = (window.__bgFrames || 0) + 1;
+          return;
+        }
+      }
+      if (!gpu.ok) fallbackToCpu();
+    }
+    drawCpu(elapsed);
+    if (grid && window.__bgAscii) window.__bgAscii.mode = grid.lastMode;
   }
 
   /* ---------- lifecycle: same cadence and pauses as the WebGL plane ---------- */
@@ -471,8 +825,12 @@
     io.observe(host);
   }
 
-  window.__bgAscii = { glyphs: CFG.ascii.ramp.length - 1, cols: 0, rows: 0 };
+  window.__bgAscii = { glyphs: CFG.ascii.ramp.length - 1, cols: 0, rows: 0, mode: "cpu" };
   host.dataset.ready = "true";
   run();
-  if (grid) { window.__bgAscii.cols = grid.cols; window.__bgAscii.rows = grid.rows; }
+  if (grid) {
+    window.__bgAscii.cols = grid.cols;
+    window.__bgAscii.rows = grid.rows;
+    window.__bgAscii.mode = grid.lastMode || "cpu";
+  }
 })();

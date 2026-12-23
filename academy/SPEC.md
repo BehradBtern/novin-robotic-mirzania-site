@@ -364,7 +364,11 @@ Single-page local-first admin. Must deliver:
    gradient plane (`/assets/js/bg-gradient-ascii.js` filling `#page-bg`: fixed, full-viewport,
    inert, aria-hidden, a 2D canvas drawing monospace ASCII glyphs whose density and teal tint
    follow the same swirl/wave luminance field as the original WebGL shader in
-   `/assets/js/bg-gradient.js`).
+   `/assets/js/bg-gradient.js`). Since v1.6.137 the field and the glyph lookup are evaluated on
+   the GPU (offscreen WebGL2, two passes) and the finished frame is copied onto that 2D canvas
+   once per frame; when WebGL2 is unavailable or the context is lost the script falls back to
+   evaluating the field per cell in JavaScript (`?bg=cpu` forces the fallback). The visible
+   canvas stays 2D.
    The sign-in card is a frosted pane over it; admin tiles, bars, table, cards and states are
    translucent panes over the wash, with a dark veil keeping text at 4.5:1 or better even over
    the brightest frame. Reduced motion draws one static frame; `?bg=0` keeps the flat stage
