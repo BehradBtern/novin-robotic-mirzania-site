@@ -2356,9 +2356,11 @@ async function runAuthSecurityChecks() {
 }
 
 /* --------------- Glass course cards (the supplied recipe, verbatim) --------------- */
-/* G1-G5: the course cards carry the exact glass recipe the person specified:
+/* G1-G5: the course cards carry the glass recipe the person specified, with
+   the fill made transparent in the follow-up ("it has white tint. make it
+   transparent."):
      width: 420px; height: 280px; border-radius: 40px;
-     background: rgba(255, 255, 255, 0.12);
+     background: transparent;
      backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
      -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
      box-shadow:
@@ -2387,7 +2389,7 @@ async function runGlassChecks() {
     const cardBlock = (cssCode.match(/^\.card\s*\{[^}]*\}/m) || [''])[0];
     const src = {
       radius40: /border-radius:\s*40px;/.test(cardBlock),
-      fill12: /(^|[^-])background:\s*rgba\(255, 255, 255, 0\.12\);/.test(cardBlock),
+      transparentBackground: /(^|[^-])background:\s*transparent;/.test(cardBlock) && !/background:\s*rgba\(255, 255, 255, 0\.12\);/.test(cardBlock),
       backdropRecipe: /(?<!-webkit-)backdrop-filter:\s*blur\(1px\) url\(#lg-filter\) blur\(2px\) saturate\(1\.5\) brightness\(1\.1\);/.test(cardBlock),
       webkitRecipe: /-webkit-backdrop-filter:\s*blur\(8px\) saturate\(1\.8\) brightness\(1\.15\) contrast\(1\.05\);/.test(cardBlock),
       shadowRecipe: /box-shadow:\s*\n\s*inset 0 0 0 1px rgba\(255, 255, 255, 0\.15\),\s*\n\s*inset 1\.5px 1\.5px 0 rgba\(255, 255, 255, 0\.5\),\s*\n\s*inset 0 0 12px rgba\(255, 255, 255, 0\.2\),\s*\n\s*0 8px 32px rgba\(0, 0, 0, 0\.2\);/.test(cardBlock),
@@ -2415,7 +2417,7 @@ async function runGlassChecks() {
     };
     const ok = Object.values(src).every(Boolean);
     audit.g1 = { ...src };
-    add('G1', 'Glass recipe source contract: .card carries the supplied recipe verbatim — border-radius 40px; background rgba(255,255,255,0.12); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px, focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs', ok,
+    add('G1', 'Glass recipe source contract: .card carries the supplied recipe with a transparent, untinted fill — border-radius 40px; background transparent (the 12% white tint removed); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px, focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs', ok,
       JSON.stringify(audit.g1), ['academy/css/academy.css', 'academy/courses.html', 'academy/js/courses.js'],
       'read the .card block of academy/css/academy.css and the #lg-filter definition in academy/courses.html and compare them with the supplied recipe');
   } catch (e) { add('G1', 'Glass recipe source contract', false, 'exception: ' + e.message, [], ''); }
@@ -2460,7 +2462,7 @@ async function runGlassChecks() {
     const shape = mat.cards.map((c) => ({
       featured: c.featured,
       radius40: c.radius === 40 && c.corner === 'superellipse(1)',
-      fill12: c.bgColor === 'rgba(255, 255, 255, 0.12)' && c.bgImage === 'none',
+      transparentBackground: (c.bgColor === 'rgba(0, 0, 0, 0)' || c.bgColor === 'transparent') && c.bgImage === 'none',
       backdrop: c.backdrop === BACKDROP,
       shadow: c.shadow === SHADOW,
       noBorder: c.border === '0px',
@@ -2468,10 +2470,10 @@ async function runGlassChecks() {
       tallEnough: c.height >= 279.5,
       width: c.width
     }));
-    const allOk = shape.every((s) => s.radius40 && s.fill12 && s.backdrop && s.shadow && s.noBorder && s.noOldLayers && s.tallEnough);
+    const allOk = shape.every((s) => s.radius40 && s.transparentBackground && s.backdrop && s.shadow && s.noBorder && s.noOldLayers && s.tallEnough);
     const ok = mat.count === 5 && allOk && shape.filter((s) => s.featured).length === 1 && !!mat.filter && mat.filter.kids.join(',') === 'feTurbulence,feGaussianBlur,feDisplacementMap' && mat.filter.hidden && mat.overflowX === 0;
     audit.g2 = { count: mat.count, filter: mat.filter, urlBackdropSupported: mat.urlBackdropSupported, overflowX: mat.overflowX, shape, sample: mat.cards.find((c) => !c.featured) || mat.cards[0] };
-    add('G2', 'rendered glass recipe: all 5 cards compute radius 40px, background rgba(255,255,255,0.12) with no gradient, the exact backdrop-filter blur(1px) url("#lg-filter") blur(2px) saturate(1.5) brightness(1.1), the four-layer shadow (inset 1px white 15%, inset 1.5px top-left white 50%, inset 12px white 20% glow, 0 8px 32px black 20%), no border, no old lens/tint layers, and at least 280px height (featured 480px+, regular cards 600px) with the responsive column width; the inline #lg-filter SVG (hidden, aria-hidden) holds feTurbulence + feGaussianBlur + feDisplacementMap; no horizontal overflow at 1440', ok,
+    add('G2', 'rendered glass recipe: all 5 cards compute radius 40px, background transparent (rgba(0,0,0,0)) with no gradient or white tint, the exact backdrop-filter blur(1px) url("#lg-filter") blur(2px) saturate(1.5) brightness(1.1), the four-layer shadow (inset 1px white 15%, inset 1.5px top-left white 50%, inset 12px white 20% glow, 0 8px 32px black 20%), no border, no old lens/tint layers, and at least 280px height (featured 480px+, regular cards 600px) with the responsive column width; the inline #lg-filter SVG (hidden, aria-hidden) holds feTurbulence + feGaussianBlur + feDisplacementMap; no horizontal overflow at 1440', ok,
       JSON.stringify({ count: mat.count, filter: mat.filter, overflowX: mat.overflowX, shape, backdrop: mat.cards[0] && mat.cards[0].backdrop }),
       [], 'load /academy/courses.html at 1440 and read computed styles + bounding boxes of every .card and the #lg-filter SVG');
     await p.close();
@@ -2641,7 +2643,7 @@ async function runGlassChecks() {
     const fails = rows.filter((r) => r.ratio < r.need);
     rows.sort((a, b) => a.ratio - b.ratio);
     audit.g5 = { nodes: rows.length, fails: fails.length, worst: rows.slice(0, 8), all: rows };
-    add('G5', 'glass contrast on the real pixels: background-only screenshots of every card (children hidden, the 12% white pane + backdrop lens kept) at 1440/768/390 with a warm-up frame before each sample; the brightest sampled background pixel under every visible text box keeps WCAG AA (4.5:1 body / 3:1 large) with the lifted card ink tokens (--ink-1 #FFFFFF, --ink-2 #FFFFFF, --ink-3 #FCFDFD, --accent #B4F4F8)', fails.length === 0 && rows.length >= 250,
+    add('G5', 'glass contrast on the real pixels: background-only screenshots of every card (children hidden, the transparent pane + backdrop lens kept) at 1440/768/390 with a warm-up frame before each sample; the brightest sampled background pixel under every visible text box keeps WCAG AA (4.5:1 body / 3:1 large) with the lifted card ink tokens (--ink-1 #FFFFFF, --ink-2 #FFFFFF, --ink-3 #FCFDFD, --accent #B4F4F8)', fails.length === 0 && rows.length >= 250,
       JSON.stringify({ nodes: rows.length, fails: fails.length, worst: rows.slice(0, 6) }), [], 'render each card with its children hidden, screenshot the glass, take the brightest sampled background pixel under each text rect and compare with the computed text colour');
     if (fails.length) audit.g5.failRows = fails.slice(0, 20);
   } catch (e) { add('G5', 'glass card contrast audit', false, 'exception: ' + e.message, [], ''); }

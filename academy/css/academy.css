@@ -383,11 +383,11 @@ a:hover { color: var(--ink-1); }
 }
 .grid > .state { grid-column: 1 / -1; }
 
-/* Glass course cards — the material recipe, used verbatim:
+/* Glass course cards — the supplied recipe with a transparent, untinted pane:
      width: 420px;
      height: 280px;
      border-radius: 40px;
-     background: rgba(255, 255, 255, 0.12);
+     background: transparent;
      backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
      -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
      box-shadow:
@@ -395,15 +395,17 @@ a:hover { color: var(--ink-1); }
        inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
        inset 0 0 12px rgba(255, 255, 255, 0.2),
        0 8px 32px rgba(0, 0, 0, 0.2);
-   The glass sits directly on .card. #lg-filter is the inline SVG filter in
-   academy/courses.html (feTurbulence -> feGaussianBlur -> feDisplacementMap).
+   The fill is transparent rather than 12% white: the owner's follow-up
+   "it has white tint. make it transparent." The rest of the recipe is
+   unchanged. The glass sits directly on .card. #lg-filter is the inline SVG
+   filter in academy/courses.html (feTurbulence -> feGaussianBlur -> feDisplacementMap).
    Only the size is adapted to the grid: the cards keep the responsive column
    width and grow with their content (min-height 280px), because the fixed
    420 x 280 demo tile would clip the course facts and the open syllabus. */
 .card {
-  --ink-1: #FFFFFF; /* lifted on the 12% white pane: headings */
-  --ink-2: #FFFFFF; /* lifted on the 12% white pane: body copy keeps AA over the bright ASCII field */
-  --ink-3: #FCFDFD; /* lifted on the 12% white pane: micro-labels keep AA over the bright ASCII field */
+  --ink-1: #FFFFFF; /* headings on the transparent glass */
+  --ink-2: #FFFFFF; /* body copy keeps AA over the bright ASCII field */
+  --ink-3: #FCFDFD; /* micro-labels keep AA over the bright ASCII field */
   --accent: #B4F4F8;
   position: relative;
   display: flex;
@@ -412,7 +414,7 @@ a:hover { color: var(--ink-1); }
   min-height: 280px;
   padding: clamp(20px, 2.4vw, 28px);
   border-radius: 40px;
-  background: rgba(255, 255, 255, 0.12);
+  background: transparent;
   backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
   -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
   box-shadow:

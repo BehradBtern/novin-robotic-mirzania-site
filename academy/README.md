@@ -86,16 +86,17 @@ call to action (replacing the old studio credit).
   two-column grid at every width.
 - Linked from the main site, so it is indexable (no `robots noindex`).
 
-## Glass course cards (the supplied recipe, verbatim)
+## Glass course cards (the supplied recipe, transparent pane)
 
 The course cards carry the glass recipe the person supplied, applied literally on `.card`
-(`academy/css/academy.css`):
+(`academy/css/academy.css`). The follow-up "it has white tint. make it transparent." changed only
+the fill from `rgba(255, 255, 255, 0.12)` to `transparent`:
 
 ```css
 width: 420px;
 height: 280px;
 border-radius: 40px;
-background: rgba(255, 255, 255, 0.12);
+background: transparent;
 backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
 -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
 box-shadow:
@@ -105,12 +106,11 @@ box-shadow:
   0 8px 32px rgba(0, 0, 0, 0.2);
 ```
 
-- **The one deviation — the tile size.** The fixed `width: 420px; height: 280px` of the demo tile
-  is not forced on the cards: width fills the responsive grid column track (the card is
-  `width: auto` in its cell) and height is `min-height: 280px` with the content free to grow,
-  because a fixed 420x280 box clips the course
-  facts and the open syllabus and 420px overflows a 390px phone. At 1440 the featured card renders
-  792x480.7 and the regular cards 384x600.2; all other tokens are verbatim.
+- **Tile size.** The fixed `width: 420px; height: 280px` of the demo tile is not forced on the
+  cards: width fills the responsive grid column track (the card is `width: auto` in its cell) and
+  height is `min-height: 280px` with the content free to grow, because a fixed 420x280 box clips
+  the course facts and the open syllabus and 420px overflows a 390px phone. At 1440 the featured
+  card renders 792x480.7 and the regular cards 384x600.2; all other tokens are verbatim.
 - **`#lg-filter`** is an inline, hidden, `aria-hidden` SVG filter in `academy/courses.html`
   (`<svg class="glass-defs" width="0" height="0">`), referenced by `url(#lg-filter)`. The brief did
   not include the filter body, so the canonical liquid-glass chain is used: `feTurbulence
@@ -130,11 +130,12 @@ box-shadow:
   touching the material; `:focus-within` draws a 2px `--focus` ring 3px outside; `prefers-reduced-
   motion: reduce` zeroes the transition and the lift. Featured card uses the same recipe with no
   overrides.
-- **Ink lifted for legibility.** On the 12% white pane over the bright ASCII field, the card
+- **No white tint / ink lifted for legibility.** The pane itself is `background: transparent`, so
+  the moving ASCII field reads straight through the glass instead of sitting under a 12% white
+  wash; the rim highlights and dark outer shadow are kept. Over the bright ASCII field the card
   overrides `--ink-1: #FFFFFF`, `--ink-2: #FFFFFF`, `--ink-3: #FCFDFD`, `--accent: #B4F4F8`
   locally (global tokens untouched). Pixel-sampled contrast audit G5 (text children hidden, the
-  card's own material sampled, warm-up frame) passes 288 / 288 nodes at 1440 / 768 / 390, worst
-  4.83:1.
+  card's own material sampled, warm-up frame) passes 288 / 288 nodes at 1440 / 768 / 390.
 - **Fallbacks.** `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter:
   blur(1px)))` → opaque `linear-gradient(160deg, #232E33 0%, #1B2429 52%, #151B1F 100%)`;
   `prefers-reduced-transparency: reduce` → solid gradient, `backdrop-filter: none`;
@@ -143,7 +144,7 @@ box-shadow:
 
 Check G1–G5 in `qa/academy-qa.mjs` lock this contract: G1 the recipe verbatim in the `.card` block
 plus the `#lg-filter` chain in `courses.html`, no old layers/assets; G2 computed styles of all 5
-cards at 1440 (radius 40px, fill rgba(255,255,255,0.12) and no gradient, the computed
+cards at 1440 (radius 40px, background transparent with no gradient or white fill, the computed
 `url("#lg-filter")` backdrop, the four-layer shadow, no border, >= 280px tall, no overflow); G3/G3b
 hover lift, focus ring, reduced motion; G4 the three emulated fallbacks; G5 pixel contrast. Audit
 output: `qa/evidence/academy/liquid-glass-audit.json`. The rubric `qa/liquid-glass-fidelity.py`

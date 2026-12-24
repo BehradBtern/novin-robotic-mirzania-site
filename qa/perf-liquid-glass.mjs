@@ -28,7 +28,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 /* Isolation variants applied on top of the current tree, to attribute cost:
-   no-filter drops the backdrop-filter entirely (keeps the 12% white fill),
+   no-filter drops the backdrop-filter entirely (keeps the transparent fill),
    webkit-only replaces the backdrop-filter with the recipe's -webkit- line
    (blur 8px saturate 1.8 brightness 1.15 contrast 1.05, no SVG url()) so the
    cost of the url(#lg-filter) displacement stage can be read directly. */

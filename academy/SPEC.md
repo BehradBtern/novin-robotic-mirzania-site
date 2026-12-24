@@ -180,16 +180,17 @@ Must deliver:
    filters/details, visible focus, heading order h1 -> h2 -> h3, `lang="en"`, meta description,
    theme-color `#17191B`. Linked from the main site, so indexable (no `robots noindex`).
 
-### Glass course cards (the supplied recipe, verbatim)
+### Glass course cards (the supplied recipe, transparent pane)
 
-The course cards use the exact glass recipe supplied for the cards (`academy/css/academy.css`,
-`.card`):
+The course cards use the glass recipe supplied for the cards (`academy/css/academy.css`, `.card`),
+with the fill set to `transparent` in the follow-up "it has white tint. make it transparent."
+Every other token is unchanged:
 
 ```css
 width: 420px;
 height: 280px;
 border-radius: 40px;
-background: rgba(255, 255, 255, 0.12);
+background: transparent;
 backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
 -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
 box-shadow:
@@ -204,8 +205,8 @@ box-shadow:
   regular 384x600.2 at 1440; 420px would overflow a 390px phone and 280px would clip the course
   facts and open syllabus). `align-items: start` on the grid is kept; `min-width: 0`.
 - **Material on `.card` directly**: `position: relative; display: flex; flex-direction: column;
-  padding: clamp(20px, 2.4vw, 28px); border: 0; border-radius: 40px; background: rgba(255, 255,
-  255, 0.12); backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
+  padding: clamp(20px, 2.4vw, 28px); border: 0; border-radius: 40px; background: transparent;
+  backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
   -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow:
   inset 0 0 0 1px rgba(255,255,255,0.15), inset 1.5px 1.5px 0 rgba(255,255,255,0.5), inset 0 0 12px
   rgba(255,255,255,0.2), 0 8px 32px rgba(0,0,0,0.2); transition: transform 300ms var(--ease)`.
@@ -215,6 +216,9 @@ box-shadow:
   `feDisplacementMap in="SourceGraphic" in2="blurred" scale="70" xChannelSelector="R"
   yChannelSelector="G"`, `color-interpolation-filters="sRGB"`. The brief did not define the filter
   body; this is the canonical liquid-glass chain.
+- **Transparent fill**: `background` changed from `rgba(255,255,255,0.12)` to `transparent` after
+  the owner saw the 12% white tint ("it has white tint. make it transparent."). The backdrop blur,
+  displacement filter, rim highlights and outer shadow are unchanged.
 - **Computed in Chromium**: `CSS.supports('-webkit-backdrop-filter', 'blur(8px)')` is false; every
   card computes `backdrop-filter: blur(1px) url("#lg-filter") blur(2px) saturate(1.5)
   brightness(1.1)` (the unprefixed line is the active one, the `-webkit-` line is kept verbatim
@@ -230,8 +234,9 @@ box-shadow:
   removes lift and zeroes transition duration. `.card--featured` has no material overrides.
 - **Ink on glass**: `.card` sets `--ink-1: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #FCFDFD; --accent:
   #B4F4F8` locally. G5 samples the real rendered material (children hidden, the pane lives on
-  `.card`, warm-up frame) at 1440 / 768 / 390 over all 5 cards: 288 / 288 nodes pass WCAG AA,
-  worst 4.83:1.
+  `.card`, warm-up frame) at 1440 / 768 / 390 over all 5 cards: 288 / 288 nodes pass WCAG AA.
+  The pane background is `transparent` (no white tint); the rim highlights and outer shadow are
+  kept from the supplied recipe.
 - **Fallbacks**: `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter:
   blur(1px)))` → `.card` `background: linear-gradient(160deg, #232E33 0%, #1B2429 52%, #151B1F
   100%)`; `prefers-reduced-transparency: reduce` → `linear-gradient(160deg, #222A2E 0%,

@@ -1,6 +1,6 @@
-"""Course-card glass rubric — the supplied recipe, verbatim (v1.6.139).
+"""Course-card glass rubric — the supplied recipe with a transparent fill (v1.6.140).
 
-The brief: "just use these:
+The first brief: "just use these:
 
     width: 420px;
     height: 280px;
@@ -14,12 +14,17 @@ The brief: "just use these:
       inset 0 0 12px rgba(255, 255, 255, 0.2),
       0 8px 32px rgba(0, 0, 0, 0.2);"
 
+Follow-up from the owner: "it has white tint. make it transparent." The only
+change is the fill: `background: transparent` replaces the 12% white pane. The
+radius, both backdrop-filter lines, the four-layer shadow and the size
+adaptation are unchanged.
+
 The recipe is now the contract, so this rubric replaces the main-page
 similarity rubric of v1.6.138. It checks, from the QA audit and the perf
 evidence, that the shipped page carries the recipe literally and that nothing
 around it broke:
 
-  * source conformance  — .card block of academy/css/academy.css (all tokens verbatim),
+  * source conformance  — .card block of academy/css/academy.css (transparent fill; other tokens verbatim),
   * rendered material   — computed styles + boxes of all 5 cards at 1440 (G2),
   * SVG lens            — inline #lg-filter (feTurbulence -> feGaussianBlur ->
                           feDisplacementMap) and url("#lg-filter") in the computed
@@ -69,14 +74,14 @@ def band(x, lo, hi):
 
 
 # 1. source conformance ------------------------------------------------------
-recipe_keys = ['radius40', 'fill12', 'backdropRecipe', 'webkitRecipe', 'shadowRecipe', 'minHeight280',
+recipe_keys = ['radius40', 'transparentBackground', 'backdropRecipe', 'webkitRecipe', 'shadowRecipe', 'minHeight280',
                'oneBackdropProperty', 'featuredSameRecipe', 'noOldLayers', 'noSquircle', 'noOldLensAsset',
                'noInnerHtml', 'noExternal']
 recipe_hits = {k: bool(g1.get(k)) for k in recipe_keys}
 source_score = 100.0 * sum(recipe_hits.values()) / len(recipe_keys)
 
 # 2. rendered material on all five cards -------------------------------------
-mat_keys = ['radius40', 'fill12', 'backdrop', 'shadow', 'noBorder', 'noOldLayers', 'tallEnough']
+mat_keys = ['radius40', 'transparentBackground', 'backdrop', 'shadow', 'noBorder', 'noOldLayers', 'tallEnough']
 mat_hits = [all(bool(s.get(k)) for k in mat_keys) for s in shape]
 featured = [s for s in shape if s.get('featured')]
 material_score = 100.0 if (len(shape) == 5 and all(mat_hits) and len(featured) == 1) else 100.0 * sum(mat_hits) / max(len(shape), 1)
@@ -162,7 +167,7 @@ else:
     perf_score = 0.0
 
 criteria = [
-    ('Supplied recipe conformance in source', 0.24, source_score, 'academy/css/academy.css .card block: 40px radius, 12% white fill, both backdrop-filter lines, four-layer shadow, min-height 280px'),
+    ('Supplied recipe conformance in source', 0.24, source_score, 'academy/css/academy.css .card block: 40px radius, transparent fill (no white tint), both backdrop-filter lines, four-layer shadow, min-height 280px'),
     ('Rendered material on all five cards', 0.20, material_score, 'G2 computed styles + boxes at 1440: every card (featured included) renders the exact recipe, no old layers'),
     ('SVG lens #lg-filter wired in', 0.12, lens_score, 'inline feTurbulence -> feGaussianBlur -> feDisplacementMap, computed backdrop is blur(1px) url("#lg-filter") blur(2px) saturate(1.5) brightness(1.1)'),
     ('Geometry and layout fit', 0.08, geom_score, '40px round, no squircle, min-height 280px, responsive width, no horizontal overflow'),
@@ -174,12 +179,12 @@ criteria = [
 
 total = sum(w * s for _, w, s, _ in criteria)
 out = {
-    'kit': 'v1.6.139 supplied-recipe conformance',
+    'kit': 'v1.6.140 supplied-recipe conformance with transparent pane',
     'recipe': {
         'width': '420px (demo tile) -> responsive grid column',
         'height': '280px (demo tile) -> min-height: 280px; natural height',
         'border-radius': '40px',
-        'background': 'rgba(255, 255, 255, 0.12)',
+        'background': 'transparent',
         'backdrop-filter': 'blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1)',
         '-webkit-backdrop-filter': 'blur(8px) saturate(1.8) brightness(1.15) contrast(1.05)',
         'box-shadow': ['inset 0 0 0 1px rgba(255, 255, 255, 0.15)', 'inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5)', 'inset 0 0 12px rgba(255, 255, 255, 0.2)', '0 8px 32px rgba(0, 0, 0, 0.2)'],
