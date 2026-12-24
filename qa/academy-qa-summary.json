@@ -3,13 +3,13 @@
   "pass": 71,
   "fail": 0,
   "skip": 0,
-  "generatedAt": "2026-12-24T13:22:45.358Z",
+  "generatedAt": "2026-12-24T14:10:33.978Z",
   "results": [
     {
       "area": "E1",
       "criterion": "main-site wiring is limited to the closing \"See what's in session\" CTA (desktop stage + phone footer); no old credit or Hangout left",
       "status": "PASS",
-      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/css/academy.css\",\"qa/academy-qa.mjs\",\"qa/liquid-glass-fidelity.md\",\"qa/liquid-glass-fidelity.py\",\"qa/perf-liquid-glass.mjs\"],\"deleted\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
+      "detail": "{\"modified\":[\"academy/README.md\",\"academy/SPEC.md\",\"academy/courses.html\",\"academy/css/academy.css\",\"qa/academy-qa.mjs\",\"qa/liquid-glass-fidelity.md\",\"qa/liquid-glass-fidelity.py\"],\"deleted\":[],\"mainModified\":[],\"missingMod\":[\"assets/css/mobile.css\",\"assets/css/style.css\",\"assets/js/main.js\",\"content.js\",\"index.html\"],\"unexpected\":[],\"liveChecks\":{\"indexHeroLink\":true,\"indexFootLink\":true,\"contentCopy\":true,\"mainJsWiring\":true,\"styleWiring\":true,\"mobileWiring\":true,\"noOldCredit\":true,\"noHangout\":true,\"academyRefs\":true}}",
       "evidence": [
         "git status --porcelain",
         "git diff"
@@ -221,9 +221,9 @@
     },
     {
       "area": "G1",
-      "criterion": "Glass recipe source contract: .card carries the supplied recipe with a transparent, untinted fill — border-radius 40px; background transparent (the 12% white tint removed); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px, focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs",
+      "criterion": "Glass recipe source contract: .card carries the supplied recipe with a transparent, untinted fill — border-radius 40px; background transparent (the 12% white tint removed); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G, region pinned x=0 y=0 100%x100%) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px over 120ms (filter re-render cost), focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs",
       "status": "PASS",
-      "detail": "{\"radius40\":true,\"transparentBackground\":true,\"backdropRecipe\":true,\"webkitRecipe\":true,\"shadowRecipe\":true,\"minHeight280\":true,\"svgFilter\":true,\"oneBackdropProperty\":true,\"noOldLayers\":true,\"noSquircle\":true,\"noOldLensAsset\":true,\"featuredSameRecipe\":true,\"hoverLift\":true,\"focusRing\":true,\"fallbackNoBackdrop\":true,\"fallbackReducedTransparency\":true,\"fallbackContrastMore\":true,\"fallbackForcedColors\":true,\"reducedMotion\":true,\"inkLifted\":true,\"noInnerHtml\":true,\"noExternal\":true}",
+      "detail": "{\"radius40\":true,\"transparentBackground\":true,\"backdropRecipe\":true,\"webkitRecipe\":true,\"shadowRecipe\":true,\"minHeight280\":true,\"svgFilter\":true,\"filterRegionPinned\":true,\"hoverMotionCheap\":true,\"oneBackdropProperty\":true,\"noOldLayers\":true,\"noSquircle\":true,\"noOldLensAsset\":true,\"featuredSameRecipe\":true,\"hoverLift\":true,\"focusRing\":true,\"fallbackNoBackdrop\":true,\"fallbackReducedTransparency\":true,\"fallbackContrastMore\":true,\"fallbackForcedColors\":true,\"reducedMotion\":true,\"inkLifted\":true,\"noInnerHtml\":true,\"noExternal\":true}",
       "evidence": [
         "academy/css/academy.css",
         "academy/courses.html",
@@ -267,7 +267,7 @@
       "area": "G5",
       "criterion": "glass contrast on the real pixels: background-only screenshots of every card (children hidden, the transparent pane + backdrop lens kept) at 1440/768/390 with a warm-up frame before each sample; the brightest sampled background pixel under every visible text box keeps WCAG AA (4.5:1 body / 3:1 large) with the lifted card ink tokens (--ink-1 #FFFFFF, --ink-2 #FFFFFF, --ink-3 #FCFDFD, --accent #B4F4F8)",
       "status": "PASS",
-      "detail": "{\"nodes\":288,\"fails\":0,\"worst\":[{\"key\":\"tablet-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":5.91,\"variant\":\"rest\",\"bg\":[45,109,117]},{\"key\":\"tablet-4\",\"text\":\"3D Design & Printing for Robotic\",\"cls\":\"card__title\",\"size\":22.976,\"need\":4.5,\"ratio\":6.25,\"variant\":\"rest\",\"bg\":[43,105,112]},{\"key\":\"phone-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.35,\"variant\":\"rest\",\"bg\":[42,104,111]},{\"key\":\"desktop-4\",\"text\":\"3D Design & Printing for Robotic\",\"cls\":\"card__title\",\"size\":26.4,\"need\":3,\"ratio\":6.5,\"variant\":\"rest\",\"bg\":[43,102,110]},{\"key\":\"desktop-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.61,\"variant\":\"rest\",\"bg\":[41,101,109]},{\"key\":\"tablet-1\",\"text\":\"From hover to waypoint missions:\",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.61,\"variant\":\"rest\",\"bg\":[41,101,109]}]}",
+      "detail": "{\"nodes\":288,\"fails\":0,\"worst\":[{\"key\":\"tablet-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":5.91,\"variant\":\"rest\",\"bg\":[45,109,117]},{\"key\":\"tablet-4\",\"text\":\"3D Design & Printing for Robotic\",\"cls\":\"card__title\",\"size\":22.976,\"need\":4.5,\"ratio\":6.25,\"variant\":\"rest\",\"bg\":[43,105,112]},{\"key\":\"phone-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.43,\"variant\":\"rest\",\"bg\":[42,103,111]},{\"key\":\"desktop-4\",\"text\":\"3D Design & Printing for Robotic\",\"cls\":\"card__title\",\"size\":26.4,\"need\":3,\"ratio\":6.5,\"variant\":\"rest\",\"bg\":[43,102,110]},{\"key\":\"desktop-4\",\"text\":\"Model robot parts that actually \",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.61,\"variant\":\"rest\",\"bg\":[41,101,109]},{\"key\":\"tablet-1\",\"text\":\"From hover to waypoint missions:\",\"cls\":\"card__summary\",\"size\":15,\"need\":4.5,\"ratio\":6.61,\"variant\":\"rest\",\"bg\":[41,101,109]}]}",
       "evidence": [],
       "repro": "render each card with its children hidden, screenshot the glass, take the brightest sampled background pixel under each text rect and compare with the computed text colour"
     },
@@ -295,7 +295,7 @@
       "area": "A2",
       "criterion": "valid credentials sign in: the server sets an HttpOnly, SameSite=Strict session cookie and opens both the panel and /api/admin/status",
       "status": "PASS",
-      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1798122106.878666},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-24T14:21:46.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-24T14:21:46.000Z\"}}}",
+      "detail": "{\"entered\":true,\"cookie\":{\"httpOnly\":true,\"sameSite\":\"Strict\",\"secure\":false,\"path\":\"/\",\"session\":false,\"expires\":1798124975.65142},\"clientClean\":true,\"apiDetail\":{\"sStatus\":200,\"sj\":{\"authenticated\":true,\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-24T15:09:35.000Z\"},\"aStatus\":200,\"aj\":{\"ok\":true,\"scope\":\"academy-admin\",\"user\":\"qa-admin\",\"expiresAt\":\"2026-12-24T15:09:35.000Z\"}}}",
       "evidence": [
         "qa/evidence/academy/admin-1440x900.png"
       ],
@@ -403,7 +403,7 @@
       "area": "A6h",
       "criterion": "animated ASCII background plane runs on the sign-in page (frosted card) and admin panel (translucent panels), pauses to one static frame under reduced motion, and ?bg=0 keeps the flat stage",
       "status": "PASS",
-      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
+      "detail": "{\"login\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":18,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"admin\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.72\",\"frames\":19,\"cardBlur\":false,\"panelsTranslucent\":true,\"overflow\":0},\"rm\":{\"host\":true,\"ready\":true,\"canvas\":true,\"mode\":\"2d\",\"ascii\":true,\"pos\":\"fixed\",\"z\":\"0\",\"pe\":\"none\",\"aria\":\"true\",\"opacity\":\"0.86\",\"frames\":0,\"cardBlur\":true,\"panelsTranslucent\":false,\"overflow\":0},\"flatInfo\":{\"canvas\":false,\"frames\":0}}",
       "evidence": [],
       "repro": "sign-in + admin: #page-bg is fixed/inert/aria-hidden with a 2D ASCII canvas (window.__bgAscii grid, 16 glyphs) drawing frames (~20 in 650ms); the sign-in card is frosted and admin panels are translucent; reduced motion draws 0 extra frames at opacity .86; ?bg=0 appends no canvas"
     },
@@ -411,7 +411,7 @@
       "area": "A8",
       "criterion": "create a course: save adds it to the list and the store (9 courses)",
       "status": "PASS",
-      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-24T13:22:17.140Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
+      "detail": "{\"closed\":true,\"count\":9,\"id\":\"crs_qa-test-course\",\"chipAfter\":\"Edited — saved in this browser\",\"toast\":\"Created “QA Test Course” — saved in this browser.\",\"updatedAt\":\"2026-12-24T14:10:05.844Z\",\"fields\":{\"status\":\"running\",\"published\":true,\"enrolled\":5,\"capacity\":10,\"startDate\":\"2027-05-01\",\"endDate\":\"2027-07-01\",\"days\":[\"Sat\"],\"time\":\"16:00–18:00\",\"planned\":10,\"completed\":2},\"saveOpenAfter\":\"dialog still open at final save\"}",
       "evidence": [
         "qa/evidence/academy/admin-dialog-1440x900.png"
       ],

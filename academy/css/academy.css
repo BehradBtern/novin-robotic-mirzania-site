@@ -398,7 +398,11 @@ a:hover { color: var(--ink-1); }
    The fill is transparent rather than 12% white: the owner's follow-up
    "it has white tint. make it transparent." The rest of the recipe is
    unchanged. The glass sits directly on .card. #lg-filter is the inline SVG
-   filter in academy/courses.html (feTurbulence -> feGaussianBlur -> feDisplacementMap).
+   filter in academy/courses.html (feTurbulence -> feGaussianBlur -> feDisplacementMap);
+   its filter region is pinned to the card box (x=0 y=0, width/height 100%) so
+   the browser does not rasterise a 10% bleed around every card, and the hover
+   lift runs 120ms instead of 300ms so the SVG filter is re-rendered for far
+   fewer frames while a card moves (v1.6.141 optimisation, same rendered pixels).
    Only the size is adapted to the grid: the cards keep the responsive column
    width and grow with their content (min-height 280px), because the fixed
    420 x 280 demo tile would clip the course facts and the open syllabus. */
@@ -422,7 +426,7 @@ a:hover { color: var(--ink-1); }
     inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
     inset 0 0 12px rgba(255, 255, 255, 0.2),
     0 8px 32px rgba(0, 0, 0, 0.2);
-  transition: transform 300ms var(--ease);
+  transition: transform 120ms var(--ease);
 }
 
 @media (hover: hover) {

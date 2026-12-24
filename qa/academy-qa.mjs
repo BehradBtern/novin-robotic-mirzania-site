@@ -2394,8 +2394,11 @@ async function runGlassChecks() {
       webkitRecipe: /-webkit-backdrop-filter:\s*blur\(8px\) saturate\(1\.8\) brightness\(1\.15\) contrast\(1\.05\);/.test(cardBlock),
       shadowRecipe: /box-shadow:\s*\n\s*inset 0 0 0 1px rgba\(255, 255, 255, 0\.15\),\s*\n\s*inset 1\.5px 1\.5px 0 rgba\(255, 255, 255, 0\.5\),\s*\n\s*inset 0 0 12px rgba\(255, 255, 255, 0\.2\),\s*\n\s*0 8px 32px rgba\(0, 0, 0, 0\.2\);/.test(cardBlock),
       minHeight280: /min-height:\s*280px;/.test(cardBlock),
-      /* the SVG lens: fractal noise -> blur -> displacement over the backdrop */
+      /* the SVG lens: fractal noise -> blur -> displacement over the backdrop,
+         region pinned to the card box so no 10% bleed is rasterised per frame */
       svgFilter: /<filter id="lg-filter"[^>]*>[\s\S]*?<feTurbulence[^>]*type="fractalNoise"[^>]*baseFrequency="0\.008 0\.008"[^>]*numOctaves="2"[^>]*seed="92"[^>]*result="noise"[^>]*>[\s\S]*?<feGaussianBlur[^>]*in="noise"[^>]*stdDeviation="2"[^>]*result="blurred"[^>]*>[\s\S]*?<feDisplacementMap[^>]*in="SourceGraphic"[^>]*in2="blurred"[^>]*scale="70"[^>]*xChannelSelector="R"[^>]*yChannelSelector="G"[^>]*>/.test(html),
+      filterRegionPinned: (() => { const tag = (html.match(/<filter id="lg-filter"[^>]*>/) || [''])[0]; return /\bx="0"/.test(tag) && /\by="0"/.test(tag) && /\bwidth="100%"/.test(tag) && /\bheight="100%"/.test(tag); })(),
+      hoverMotionCheap: /transition:\s*transform 120ms var\(--ease\);/.test(cardBlock),
       /* only one unprefixed backdrop-filter in the whole stylesheet */
       oneBackdropProperty: (cssCode.match(/^\s*backdrop-filter:\s*blur\(/gm) || []).length === 1,
       /* the old clear-glass layers, pointer light and squircle are gone */
@@ -2417,7 +2420,7 @@ async function runGlassChecks() {
     };
     const ok = Object.values(src).every(Boolean);
     audit.g1 = { ...src };
-    add('G1', 'Glass recipe source contract: .card carries the supplied recipe with a transparent, untinted fill — border-radius 40px; background transparent (the 12% white tint removed); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px, focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs', ok,
+    add('G1', 'Glass recipe source contract: .card carries the supplied recipe with a transparent, untinted fill — border-radius 40px; background transparent (the 12% white tint removed); backdrop-filter blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1); -webkit-backdrop-filter blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow inset 0 0 0 1px rgba(255,255,255,.15), inset 1.5px 1.5px 0 rgba(255,255,255,.5), inset 0 0 12px rgba(255,255,255,.2), 0 8px 32px rgba(0,0,0,.2); min-height 280px; the #lg-filter SVG (feTurbulence fractalNoise .008/.008 2 octaves seed 92 -> feGaussianBlur 2 -> feDisplacementMap scale 70 R/G, region pinned x=0 y=0 100%x100%) lives inline in courses.html; one unprefixed backdrop-filter only; old lens/tint/pointer layers, squircle, old lens PNG and generator are gone; featured card has no material overrides; hover lifts 3px over 120ms (filter re-render cost), focus-within ring 2px; 4 fallback blocks; no innerHTML, no external URLs', ok,
       JSON.stringify(audit.g1), ['academy/css/academy.css', 'academy/courses.html', 'academy/js/courses.js'],
       'read the .card block of academy/css/academy.css and the #lg-filter definition in academy/courses.html and compare them with the supplied recipe');
   } catch (e) { add('G1', 'Glass recipe source contract', false, 'exception: ' + e.message, [], ''); }

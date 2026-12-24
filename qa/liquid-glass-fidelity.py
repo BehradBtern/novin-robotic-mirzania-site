@@ -17,7 +17,9 @@ The first brief: "just use these:
 Follow-up from the owner: "it has white tint. make it transparent." The only
 change is the fill: `background: transparent` replaces the 12% white pane. The
 radius, both backdrop-filter lines, the four-layer shadow and the size
-adaptation are unchanged.
+adaptation are unchanged. The v1.6.141 performance tuning pins the #lg-filter
+region to the card box (x=0 y=0, width/height 100%) and shortens the hover-lift
+transition to 120ms; both are render-cost only and leave the pixels unchanged.
 
 The recipe is now the contract, so this rubric replaces the main-page
 similarity rubric of v1.6.138. It checks, from the QA audit and the perf

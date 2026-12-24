@@ -116,7 +116,9 @@ box-shadow:
   not include the filter body, so the canonical liquid-glass chain is used: `feTurbulence
   type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92"` → `feGaussianBlur
   stdDeviation="2"` → `feDisplacementMap in="SourceGraphic" in2="blurred" scale="70"
-  xChannelSelector="R" yChannelSelector="G"`, with `color-interpolation-filters="sRGB"`.
+  xChannelSelector="R" yChannelSelector="G"`, with `color-interpolation-filters="sRGB"`. Its
+  filter region is pinned to the card box (`x="0" y="0" width="100%" height="100%"`) so the browser
+  does not rasterise a 10% bleed around every card while it moves.
 - **Which backdrop-filter wins in Chromium.** Measured in the QA run at 1440: `CSS.supports(
   '-webkit-backdrop-filter', ...)` is false and the computed `backdrop-filter` of every card is the
   unprefixed line — `blur(1px) url("#lg-filter") blur(2px) saturate(1.5) brightness(1.1)` — so in
@@ -126,10 +128,11 @@ box-shadow:
   `::before` top scatter, `::after` rim glint, `@property --lg-x/--lg-y`, `--glass-*` /
   `--card-radius` / `--lens-*` tokens, pointer light tracking in `courses.js`, squircle, the
   `liquid-glass-lens.png` asset) is gone. `courses.js` no longer injects spans or tracks pointers.
-- **Interaction.** Hover (fine pointers) lifts the card 3px (`transform: translateY(-3px)`) without
-  touching the material; `:focus-within` draws a 2px `--focus` ring 3px outside; `prefers-reduced-
-  motion: reduce` zeroes the transition and the lift. Featured card uses the same recipe with no
-  overrides.
+- **Interaction.** Hover (fine pointers) lifts the card 3px (`transform: translateY(-3px)`) over
+  120ms without touching the material (shorter than the original 300ms so the SVG filter is
+  re-rendered for far fewer frames while a card moves); `:focus-within` draws a 2px `--focus` ring
+  3px outside; `prefers-reduced-motion: reduce` zeroes the transition and the lift. Featured card
+  uses the same recipe with no overrides.
 - **No white tint / ink lifted for legibility.** The pane itself is `background: transparent`, so
   the moving ASCII field reads straight through the glass instead of sitting under a 12% white
   wash; the rim highlights and dark outer shadow are kept. Over the bright ASCII field the card

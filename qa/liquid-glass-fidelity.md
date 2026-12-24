@@ -1,4 +1,4 @@
-# Course-card glass - supplied-recipe conformance with transparent pane (v1.6.140)
+# Course-card glass - supplied-recipe conformance with transparent pane (v1.6.140, performance tuning v1.6.141)
 
 Threshold: **> 85 / 100**. Result for the shipped round: **100.0 / 100 - PASS**.
 
@@ -47,7 +47,10 @@ evidence and scores, with weights:
 At the owner's request the pane's fill changed from `rgba(255, 255, 255, 0.12)` to `transparent`
 so the card no longer carries a grey/white wash over the animated background. This is the only
 change to the supplied recipe besides tile size: the rim highlights, outer shadow, blur and SVG
-displacement filter are untouched.
+displacement filter are untouched. The v1.6.141 performance follow-up pins the `#lg-filter` region
+to the card box (`x="0" y="0" width="100%" height="100%"`) and shortens the hover-lift transition
+from 300ms to 120ms; rendered pixels are unchanged (frozen-background diff mean < 0.2/255 outside
+the hover state), while the pointer sweep recovers ~10-17 fps on the Intel UHD test machine.
 
 `width: 420px; height: 280px` remains a demo tile. The cards keep the responsive grid column width
 and use `min-height: 280px` with natural height (featured 792×480.7, regular 384×600.2 at 1440;
@@ -60,12 +63,14 @@ The brief referenced `url(#lg-filter)` without its body; no definition existed i
 inline SVG in `academy/courses.html` uses the canonical liquid-glass chain:
 
 ```xml
-<filter id="lg-filter" color-interpolation-filters="sRGB">
+<filter id="lg-filter" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
   <feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92" result="noise"/>
   <feGaussianBlur in="noise" stdDeviation="2" result="blurred"/>
   <feDisplacementMap in="SourceGraphic" in2="blurred" scale="70" xChannelSelector="R" yChannelSelector="G"/>
 </filter>
 ```
+
+The filter region is pinned to the card box (no 10% bleed rasterised per frame).
 
 ## Empirical result in Chromium
 
@@ -82,9 +87,10 @@ inline SVG in `academy/courses.html` uses the canonical liquid-glass chain:
 - Computed `background-color` on all 5 cards is `rgba(0, 0, 0, 0)` with no background image, so
   the interior is untinted: the ASCII background passes straight through the glass.
 - Performance (fresh browser per variant, Intel UHD, `qa/evidence/academy/liquid-glass-perf.json`):
-  current **144 fps idle, 144 fps scroll, 125 fps pointer**, p95 13.9 ms, 0 long frames;
-  `webkit-only` (blur 8px only, no SVG url) **144 / 144 / 144 fps**. The active displacement
-  filter costs ~19 fps while pointing and nothing at rest or while scrolling.
+  current **144 fps idle, 144 fps scroll, 141.3 fps pointer**, p95 7 ms, 0 long frames;
+  `webkit-only` (blur 8px only, no SVG url) **144 / 144 / 144 fps**. Before the v1.6.141 tuning
+  the same probe measured 123-125 fps while pointing; the pinned filter region and 120ms lift
+  recover it to ~140 (1440 DPR1), 136 (DPR1.5), 144 (phone 390 DPR2).
 - Old material was removed: `.card__lens`, `.card__tint`, `::before`, `::after`, `@property
   --lg-x/--lg-y`, `.card--lit`, `--glass-*` / `--card-radius` / `--lens-*`, pointer tracking in
   `courses.js`, `corner-shape`, `academy/assets/liquid-glass-lens.png` and its generator.

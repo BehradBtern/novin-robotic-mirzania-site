@@ -209,13 +209,19 @@ box-shadow:
   backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
   -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05); box-shadow:
   inset 0 0 0 1px rgba(255,255,255,0.15), inset 1.5px 1.5px 0 rgba(255,255,255,0.5), inset 0 0 12px
-  rgba(255,255,255,0.2), 0 8px 32px rgba(0,0,0,0.2); transition: transform 300ms var(--ease)`.
+  rgba(255,255,255,0.2), 0 8px 32px rgba(0,0,0,0.2); transition: transform 120ms var(--ease)`.
 - **`#lg-filter`** (inline SVG, `academy/courses.html`, hidden, `aria-hidden`):
   `feTurbulence type="fractalNoise" baseFrequency="0.008 0.008" numOctaves="2" seed="92"
   result="noise"` → `feGaussianBlur in="noise" stdDeviation="2" result="blurred"` →
   `feDisplacementMap in="SourceGraphic" in2="blurred" scale="70" xChannelSelector="R"
-  yChannelSelector="G"`, `color-interpolation-filters="sRGB"`. The brief did not define the filter
+  yChannelSelector="G"`, `color-interpolation-filters="sRGB"`, with the filter region pinned to
+  the card box (`x="0" y="0" width="100%" height="100%"`). The brief did not define the filter
   body; this is the canonical liquid-glass chain.
+- **Performance tuning (v1.6.141)**: only two render-cost changes, no visual recipe change - the
+  filter region is pinned to the card box (no 10% bleed rasterised per frame) and the hover lift
+  transition is 120ms instead of 300ms (fewer frames re-rendering the SVG filter while a card
+  moves). Idle and scroll were already at display rate; the pointer sweep recovers from ~124 to
+  ~140 fps at 1440 DPR1 (and ~119 to ~136 at DPR1.5; phone stays 144) on the Intel UHD test machine.
 - **Transparent fill**: `background` changed from `rgba(255,255,255,0.12)` to `transparent` after
   the owner saw the 12% white tint ("it has white tint. make it transparent."). The backdrop blur,
   displacement filter, rim highlights and outer shadow are unchanged.
@@ -229,9 +235,9 @@ box-shadow:
   pointer tracking block in `academy/js/courses.js`, and the `liquid-glass-lens.png` asset and its
   generator. `.card--in` entrance animation and the hairline dividers (`rgba(255,255,255,0.07)`)
   are unchanged.
-- **Interaction**: `@media (hover: hover) { .card:hover { transform: translateY(-3px) } }`;
-  `.card:focus-within { outline: 2px solid var(--focus); outline-offset: 3px }`; reduced motion
-  removes lift and zeroes transition duration. `.card--featured` has no material overrides.
+- **Interaction**: `@media (hover: hover) { .card:hover { transform: translateY(-3px) } }` over
+  120ms; `.card:focus-within { outline: 2px solid var(--focus); outline-offset: 3px }`; reduced
+  motion removes lift and zeroes transition duration. `.card--featured` has no material overrides.
 - **Ink on glass**: `.card` sets `--ink-1: #FFFFFF; --ink-2: #FFFFFF; --ink-3: #FCFDFD; --accent:
   #B4F4F8` locally. G5 samples the real rendered material (children hidden, the pane lives on
   `.card`, warm-up frame) at 1440 / 768 / 390 over all 5 cards: 288 / 288 nodes pass WCAG AA.
