@@ -239,15 +239,6 @@
   function buildCard(course, index, animate) {
     var card = el("article", "card" + (course.featured === true ? " card--featured" : "") +
       (animate ? " card--in" : ""));
-    /* clear glass pane (the main page's grouped glass): an optical layer
-       (soft blur + veil) and the white-wash face with its teal corner light and
-       pointer pool, both under the edge scatter and the content (academy.css) */
-    var lens = el("span", "card__lens");
-    lens.setAttribute("aria-hidden", "true");
-    card.appendChild(lens);
-    var tint = el("span", "card__tint");
-    tint.setAttribute("aria-hidden", "true");
-    card.appendChild(tint);
     var catLabel = labelOf(course.category);
     var levelLabel = labelOf(course.level);
     card.dataset.courseId = course.id || "";
@@ -407,7 +398,6 @@
   /* ---------- render ---------- */
 
   function renderCards() {
-    clearLit();
     var list = running.filter(matchesFilter);
 
     var animate = firstPaint;
@@ -564,49 +554,6 @@
         showError();
       });
   }
-
-  /* ---------- Liquid Glass light tracking ---------- */
-
-  /* Clear glass cards: a fine pointer glides the soft light pool across the
-     pane and the glint around the hairline rim through --lg-x / --lg-y.
-     Coarse pointers and reduced motion keep the still glass. */
-  var litCard = null;
-  var finePointer = window.matchMedia
-    ? window.matchMedia("(hover: hover) and (pointer: fine)")
-    : null;
-  var calmMotion = window.matchMedia
-    ? window.matchMedia("(prefers-reduced-motion: reduce)")
-    : null;
-
-  function clearLit() {
-    if (litCard) litCard.classList.remove("card--lit");
-    litCard = null;
-  }
-
-  function moveLit(event) {
-    if (calmMotion && calmMotion.matches) return;
-    if (finePointer && !finePointer.matches) return;
-    var target = event.target;
-    var card = target && target.closest
-      ? target.closest("#grid .card")
-      : null;
-    if (!card) {
-      clearLit();
-      return;
-    }
-    if (card !== litCard) {
-      clearLit();
-      litCard = card;
-      card.classList.add("card--lit");
-    }
-    var rect = card.getBoundingClientRect();
-    card.style.setProperty("--lg-x", Math.round(event.clientX - rect.left) + "px");
-    card.style.setProperty("--lg-y", Math.round(event.clientY - rect.top) + "px");
-  }
-
-  grid.addEventListener("pointermove", moveLit, { passive: true });
-  grid.addEventListener("pointerleave", clearLit, { passive: true });
-  grid.addEventListener("pointercancel", clearLit, { passive: true });
 
   load();
 })();

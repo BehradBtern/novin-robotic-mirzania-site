@@ -13,7 +13,7 @@
 //   --before <dir>  also measure the same page from another checkout (the
 //                   pre-fix build) as variant "before" — e.g. a git worktree of
 //                   the previous commit:  git worktree add --detach qa/.tmp/lg-before HEAD~1
-// Variants: before | current | no-lens | no-frost   (default: before current)
+// Variants: before | current | no-filter | webkit-only   (default: before current)
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,13 +28,14 @@ for (let i = 0; i < args.length; i++) {
 }
 
 /* Isolation variants applied on top of the current tree, to attribute cost:
-   no-lens removes the optical layer (.card__lens: the single backdrop-filter
-   + veil), no-frost hides the ::before top-edge scatter (clear glass has no
-   backdrop-filter on ::before; the name is kept for continuity). */
+   no-filter drops the backdrop-filter entirely (keeps the 12% white fill),
+   webkit-only replaces the backdrop-filter with the recipe's -webkit- line
+   (blur 8px saturate 1.8 brightness 1.15 contrast 1.05, no SVG url()) so the
+   cost of the url(#lg-filter) displacement stage can be read directly. */
 const VARIANTS = {
   current: {},
-  'no-lens': { css: '.card__lens{display:none!important}' },
-  'no-frost': { css: '.card::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' },
+  'no-filter': { css: '.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' },
+  'webkit-only': { css: '.card{backdrop-filter:blur(8px) saturate(1.8) brightness(1.15) contrast(1.05)!important}' },
 };
 
 const PORT = 8111, PORT_BEFORE = 8112;

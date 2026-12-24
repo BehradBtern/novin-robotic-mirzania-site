@@ -48,15 +48,6 @@
   --content: min(1200px, 100% - 2 * clamp(20px, 5vw, 64px));
   --gutter: clamp(16px, 2.2vw, 24px);
   --radius: 10px;
-  /* Glass cards — the phone edition's grouped glass (assets/css/mobile.css
-     .m-page): 22px rounded panes, a 1px 8.5% white edge with a 1px top
-     highlight, a soft 42px shadow and a nearly clear white wash (5.5% -> 1.8%).
-     The courses cards carry the same sheet at card scale over the ASCII stage. */
-  --card-radius: 22px;
-  --glass-rim: rgba(255, 255, 255, 0.085);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.085);
-  --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
-  --glass-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
@@ -392,151 +383,50 @@ a:hover { color: var(--ink-1); }
 }
 .grid > .state { grid-column: 1 / -1; }
 
-/* Clear glass course cards — the main page's glass material (the phone
-   edition's grouped panels in assets/css/mobile.css: .m-stats, .m-medal,
-   .m-contact__list). Those panes are barely-there white washes over the ASCII
-   field with a hairline edge, a 1px top highlight and one soft shadow; nothing
-   is magnified or tinted across the face, so the glyphs stay crisp and legible
-   through the glass. The cards carry that same sheet at card scale:
-   - .card__lens is the optical layer: a 0.7px blur, 135% saturation and a soft
-     stage-coloured veil dim the field just enough under the card that body copy
-     and micro-labels keep WCAG AA even when a bright glyph passes behind them;
-   - .card__tint is the glass face itself: the main page's --m-glass wash
-     (white 5.5% -> 1.8%), a quiet teal light in the top-left corner borrowed
-     from the masthead Contact pill, and the pointer caustic pool (white light
-     gliding with --lg-x / --lg-y);
-   - ::before adds the top-edge scatter and carries the lit state; ::after is a
-     1px rim glint that follows the pointer, like light catching the pane edge;
-   - border, radius (22px), top inset highlight and the 42px soft shadow are the
-     main page's tokens verbatim.
-   Compositor-only: one backdrop-filter (blur 0.7px), no SVG filter and no
-   external lens image. */
-@property --lg-x { syntax: "<length-percentage>"; inherits: true; initial-value: 22%; }
-@property --lg-y { syntax: "<length-percentage>"; inherits: true; initial-value: 2%; }
-
+/* Glass course cards — the material recipe, used verbatim:
+     width: 420px;
+     height: 280px;
+     border-radius: 40px;
+     background: rgba(255, 255, 255, 0.12);
+     backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
+     -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
+     box-shadow:
+       inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+       inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
+       inset 0 0 12px rgba(255, 255, 255, 0.2),
+       0 8px 32px rgba(0, 0, 0, 0.2);
+   The glass sits directly on .card. #lg-filter is the inline SVG filter in
+   academy/courses.html (feTurbulence -> feGaussianBlur -> feDisplacementMap).
+   Only the size is adapted to the grid: the cards keep the responsive column
+   width and grow with their content (min-height 280px), because the fixed
+   420 x 280 demo tile would clip the course facts and the open syllabus. */
 .card {
-  --ink-2: #EAF0F1; /* lifted on glass: body text keeps its hierarchy */
-  --ink-3: #E0E8EA; /* lifted on glass: labels stay >=4.5:1 over the clear pane */
+  --ink-1: #FFFFFF; /* lifted on the 12% white pane: headings */
+  --ink-2: #FFFFFF; /* lifted on the 12% white pane: body copy keeps AA over the bright ASCII field */
+  --ink-3: #FCFDFD; /* lifted on the 12% white pane: micro-labels keep AA over the bright ASCII field */
   --accent: #B4F4F8;
-  --lens-blur: 0.7px;
-  --lens-veil: linear-gradient(180deg, rgba(20, 24, 26, 0.32) 0%, rgba(14, 18, 20, 0.41) 100%);
   position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 280px;
   padding: clamp(20px, 2.4vw, 28px);
-  border: 1px solid var(--glass-rim);
-  border-radius: var(--card-radius);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-  transition: border-color 240ms var(--ease), box-shadow 300ms var(--ease),
-    transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
-    --lg-x 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    --lg-y 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* The optical layer (z -3): the stage shows through, slightly softened and
-   dimmed by a stage-coloured veil, so the pane reads as calm dark glass. */
-.card__lens {
-  position: absolute;
-  z-index: -3;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--lens-veil);
-  -webkit-backdrop-filter: blur(var(--lens-blur)) saturate(135%) brightness(0.92);
-  backdrop-filter: blur(var(--lens-blur)) saturate(135%) brightness(0.92);
-}
-
-/* The glass face (z -2): main-page white wash + Contact-pill teal corner
-   light + the pointer caustic pool. */
-.card__tint {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(300px circle at var(--lg-x) var(--lg-y),
-      rgba(255, 255, 255, 0.05) 0%, rgba(214, 246, 252, 0.02) 30%, rgba(255, 255, 255, 0) 64%),
-    radial-gradient(110% 72% at 0% 0%,
-      rgba(86, 193, 201, 0.07) 0%, rgba(86, 193, 201, 0.024) 38%, rgba(86, 193, 201, 0) 66%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
-}
-
-.card::before,
-.card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-/* Top-edge scatter under the hairline; brightens when the card is lit. */
-.card::before {
-  z-index: -1;
-  background: linear-gradient(180deg,
-    rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.018) 13%, rgba(255, 255, 255, 0) 34%);
-  opacity: 0.75;
-  transition: opacity 260ms var(--ease);
-}
-
-/* 1px rim glint: a soft white catch-light on the edge nearest the pointer. */
-.card::after {
-  z-index: 1;
-  padding: 1px;
-  background: radial-gradient(260px circle at var(--lg-x) var(--lg-y),
-    rgba(255, 255, 255, 0.46) 0%, rgba(226, 248, 252, 0.16) 26%, rgba(255, 255, 255, 0) 62%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
-
-.card--lit::before { opacity: 1; }
-
-@media (hover: hover) {
-  .card:hover {
-    border-color: rgba(255, 255, 255, 0.22);
-    transform: translateY(-3px);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 22px 48px rgba(0, 0, 0, 0.30);
-  }
-  .card:hover::before { opacity: 1; }
-}
-.card:focus-within {
-  border-color: rgba(206, 240, 244, 0.30);
-}
-.card:focus-within::before { opacity: 1; }
-
-/* The lead card is the same sheet a breath heavier: a deeper veil and blur so
-   its wider face stays calm, more Contact-pill teal in the corner and a longer
-   shadow (the main page's glass, sized for a larger surface). */
-.card--featured {
-  --lens-blur: 1px;
-  --lens-veil: linear-gradient(180deg, rgba(20, 24, 26, 0.36) 0%, rgba(14, 18, 20, 0.45) 100%);
-  border-color: rgba(255, 255, 255, 0.11);
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(1px) url(#lg-filter) blur(2px) saturate(1.5) brightness(1.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.8) brightness(1.15) contrast(1.05);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 22px 52px rgba(0, 0, 0, 0.28);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 12px rgba(255, 255, 255, 0.2),
+    0 8px 32px rgba(0, 0, 0, 0.2);
+  transition: transform 300ms var(--ease);
 }
-.card--featured .card__tint {
-  background:
-    radial-gradient(300px circle at var(--lg-x) var(--lg-y),
-      rgba(255, 255, 255, 0.05) 0%, rgba(214, 246, 252, 0.02) 30%, rgba(255, 255, 255, 0) 64%),
-    radial-gradient(110% 72% at 0% 0%,
-      rgba(86, 193, 201, 0.10) 0%, rgba(86, 193, 201, 0.03) 38%, rgba(86, 193, 201, 0) 66%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
-}
+
 @media (hover: hover) {
-  .card--featured:hover {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 26px 58px rgba(0, 0, 0, 0.32);
-  }
+  .card:hover { transform: translateY(-3px); }
 }
+.card:focus-within { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .card__top {
   display: flex;
@@ -984,73 +874,41 @@ a:hover { color: var(--ink-1); }
 
 /* ---------- Glass card fallbacks ---------- */
 
-/* No backdrop-filter in this engine: the card turns opaque (solid stage
-   gradient on .card) and the optical veil layer is removed, so text never
-   sits on an unsoftened ASCII field; the white wash and light layers stay. */
+/* No backdrop-filter in this engine: the card turns opaque so text never sits
+   on an unsoftened ASCII field. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card {
     background: linear-gradient(160deg, #232E33 0%, #1B2429 52%, #151B1F 100%);
   }
-  .card__lens {
-    display: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: none;
-  }
 }
 
-/* Reduce Transparency: a solid, slightly lighter material with the sheen
-   kept quiet (matches the system's opaque material switch). */
+/* Reduce Transparency: a solid, slightly lighter material. */
 @media (prefers-reduced-transparency: reduce) {
   .card {
     background: linear-gradient(160deg, #222A2E 0%, var(--surface) 46%, #191E21 100%);
-  }
-  .card__lens {
-    display: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: none;
-  }
-  .card__tint {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.018) 100%);
-  }
-  .card::before {
-    opacity: 0.4;
-  }
-  .card::after {
-    display: none;
   }
 }
 
-/* Increase Contrast: darker glass, a crisp pale rim, no soft light pool. */
+/* Increase Contrast: darker solid glass, a crisp pale rim, no blur or glow. */
 @media (prefers-contrast: more) {
   .card {
     background: #12171A;
-    border-color: #93B0B5;
-    box-shadow: none;
-  }
-  .card__lens,
-  .card__tint {
-    display: none;
-  }
-  .card::before {
-    display: none;
-  }
-  .card::after {
-    display: none;
+    box-shadow: inset 0 0 0 1px #93B0B5;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
 @media (forced-colors: active) {
   .card {
     background: Canvas;
-    border-color: CanvasText;
+    border: 1px solid CanvasText;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .card__lens,
-  .card__tint { display: none; }
-  .card::before,
-  .card::after { display: none; }
 }
 
 /* ---------- motion preferences ---------- */
