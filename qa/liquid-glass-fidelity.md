@@ -1,126 +1,119 @@
-# Liquid Glass course cards — WWDC25-anchored fidelity rubric
+# Course-card glass — main-page fidelity rubric
 
-Threshold: **> 85 / 100**. Result for the shipped round (`r13`, v1.6.136 GPU-only lens):
-**94.1 / 100 — PASS**.
+Threshold: **> 85 / 100**. Result for the shipped round (`r22`, v1.6.138 clear glass):
+**89.3 / 100 — PASS**.
 
-- Script: `qa/liquid-glass-fidelity.py` (`python qa/liquid-glass-fidelity.py r13 qa/evidence/academy`)
+- Script: `qa/liquid-glass-fidelity.py` (`python qa/liquid-glass-fidelity.py r22 qa/evidence/academy`)
 - Machine-readable metrics + scores: `qa/evidence/academy/liquid-glass-fidelity.json` (regenerated output, git-ignored)
 - Behavioural contract: `qa/academy-qa.mjs` G1–G5 → `qa/evidence/academy/liquid-glass-audit.json`
 - Performance A/B: `qa/perf-liquid-glass.mjs` → `qa/evidence/academy/liquid-glass-perf.json`
-- Reference frames: Apple WWDC25 session 219 "Meet Liquid Glass"
-  (`qa/.tmp/liquid-glass-refs/wwdc219/t*.jpg`, HIG `hig-materials.md`, `apple-ref-*.jpg`)
+- Main-page reference: `assets/css/mobile.css` `.m-page` tokens (read live by the script) and the
+  phone-edition captures `qa/.tmp/lg-r11/main-phone-{hero,stats,medals,contact}.png`
 
-## Why this rubric is different from the rejected earlier passes
+## What is being matched
 
-The first web-searched "Apple glass" attempt was a dark smoked panel, and the next single-layer
-lens attempts blurred the backdrop so hard the glass went opaque. This rubric is anchored only on
-what WWDC25 actually shows and measures the rendered pixels of the card material itself (children
-hidden, warm-up frame before every capture):
+The brief for v1.6.138: *"make the liquid glass on the courses cards similar to the ones used in
+the main page."* The main page's glass is the phone edition's grouped panels — `.m-stats`,
+`.m-medal`, `.m-contact__list`, `.m-flag` — built from one set of tokens:
 
-1. the backdrop is **bent at a clear rim** and left **neutral in the pane centre**,
-2. the **interior is frosted** but the backdrop still modulates through it (translucent, not opaque),
-3. a bright **specular hairline** rides the rim with a teal counter-reflection,
-4. surfaces are **squircles** and thicker when larger,
-5. the material responds to **pointer light** and stays legible.
+| Token | Value | Where on the main page |
+| --- | --- | --- |
+| `--m-radius` | `22px` | every grouped panel |
+| `--m-edge` | `rgba(255,255,255,0.085)` | 1px hairline border |
+| `--m-highlight` | `inset 0 1px 0 rgba(255,255,255,0.085)` | 1px top highlight |
+| `--m-shadow` | `0 18px 42px rgba(0,0,0,0.24)` | one soft shadow |
+| `--m-glass` | `linear-gradient(180deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.018) 100%)` | the pane's white wash |
+| `.m-hero__contact` | `linear-gradient(180deg, rgba(86,193,201,0.2), rgba(86,193,201,0.08))` | teal accent pill only |
 
-## What changed in v1.6.136 (why the lens is no longer an SVG filter)
+So the main-page glass is **clear, neutral, barely-there**: the ASCII field is fully crisp through
+it (those panels have no `backdrop-filter` at all; the only blur on the main page is the lightbox),
+teal appears only as a small accent, the corners are round 22px, and there is one soft shadow.
+The desktop main page has no glass surfaces.
 
-v1.6.135 shipped the look with `backdrop-filter: url("#lg-lens") …` over inline
-`<feImage>`/`<feDisplacementMap>` filters and a 640×400 displacement-map PNG. It matched the WWDC25
-frames (93.0 on this rubric) but Chromium rasterises an SVG-filtered backdrop on the CPU, so the
-animated page ran at **44.6–45.7 fps idle and 26.6–29.5 fps while the pointer swept the grid** on
-the QA machine's Intel UHD Graphics (and ~20–23 fps in earlier multi-variant profiling).
+The previous courses material (v1.6.136–137) was the opposite: a 2.44× zoom lens at the rim, a
+deep teal-tinted face, six inner bevels, two backdrop-filter layers, a conic specular ring, four
+shadows and 26–38px squircles. It scored 94.1 on a WWDC25-anchored rubric, but it did not resemble
+the main page. This rubric replaces that one and measures similarity to the main-page recipe.
 
-The rework keeps the same four-layer material and moves the refraction onto the compositor:
+## What changed in v1.6.138
 
-- `.card__lens` reaches 72% past the card on every side, is scaled back to the card box
-  (0.409836 = 1 / 2.44) and is masked to its outer ring. The backdrop therefore arrives **magnified
-  ~2.44× at the rim**, visibly growing and compressing the halftone dots as they cross the edge —
-  the same read as a thick glass rim, with no SVG filter in the pipeline. It is lightly blurred
-  (`blur(3.6px) saturate(200%) brightness(1.26) contrast(1.15)`).
-- `.card__tint` (a new `aria-hidden` span) carries the rim-dim + sheen + teal settle gradients and
-  six inset bevels; `.card` keeps the squircle, outer shadows and hover lift.
-- `.card::before` frosts the centre (`blur(14px) saturate(170%) brightness(1.03) contrast(1.06)`,
-  opaque to 50%, gone by 80%) and carries the pointer caustic pool; `.card::after` is the 1px conic
-  specular rim.
-- Glass ink tokens were lifted (`--ink-2: #EAF0F1`, `--ink-3: #E0E8EA`, `--accent: #B4F4F8`) and the
-  rim dim balanced (0.18 at 88%, 0.38 at 100%) so the brighter magnified corner backdrop still
-  holds AA for the 11–12px corner labels.
-
-Measured effect on the same Intel UHD machine, fresh browser process per variant
-(`qa/perf-liquid-glass.mjs`, two runs):
-
-| Variant | idle | wheel scroll down | wheel scroll up | pointer sweep |
-| --- | --- | --- | --- | --- |
-| `before` (v1.6.135, SVG lens) | 44.6 / 45.7 fps | 38.2 / 33.3 fps | 63.1 / 56.9 fps | 26.6 / 29.5 fps |
-| `current` (v1.6.136, GPU lens) | 129.3 / 128.5 fps | 122.4 / 130.8 fps | 113.9 / 116.3 fps | 58.1 / 60.3 fps |
-
-Frame-time p95 also fell from ~35–42 ms (`before`) to ~14 ms (`current`) while idle/scrolling, with
-0 long (>34 ms) frames in the idle window (vs 32–38 of ~180). The isolation variants in the same
-evidence file (`no-lens`, `no-frost`) show neither backdrop-filter layer is the bottleneck now.
+- **Tokens copied verbatim**: `--card-radius: 22px`, `--glass-rim: rgba(255,255,255,0.085)`,
+  `--glass-highlight: inset 0 1px 0 rgba(255,255,255,0.085)`, `--glass-shadow: 0 18px 42px
+  rgba(0,0,0,0.24)`, `--glass-fill` = `--m-glass`. `.card` uses them directly; no squircle.
+- **`.card__lens` is now the optical layer** at the card box itself (`inset: 0`, no transform, no
+  mask): one gentle `backdrop-filter: blur(0.7px) saturate(135%) brightness(0.92)` plus a
+  stage-coloured veil (`rgba(20,24,26,0.32)` → `rgba(14,18,20,0.41)`; featured 1px, 0.36 → 0.45).
+  This is the single deliberate departure from the main page: the cards cross the bright halftone
+  field (raw ASCII peaks L≈131), so a light veil + 0.7px softness keeps the 11–12px labels at AA
+  while the glyphs stay visible through the pane.
+- **`.card__tint`** = main-page white wash + Contact-pill teal as a quiet top-left corner light
+  (7%, featured 10%) + the pointer light pool (white 5%, 300px, at `--lg-x` / `--lg-y`). No shadow,
+  no bevels.
+- **`.card::before`** = pale top-edge scatter only (white 7% → 1.8% → 0 by 34%, opacity 0.75 → 1
+  when lit); no backdrop-filter, no mask. **`.card::after`** = 1px pointer-fed rim catch-light
+  masked to the ring; no conic gradient.
+- **Dividers** → `rgba(255,255,255,0.07)` pale hairlines. **Featured card** = same sheet, a breath
+  heavier (edge 11%, highlight 10%, shadow 22px/52px/.28, deeper veil/blur, teal 10%).
+- **Fallbacks** simplified for one blur layer: no backdrop-filter → opaque gradient + lens removed;
+  reduced transparency → solid gradient, lens removed, tint = plain white wash, scatter 0.4, rim
+  removed; contrast more → `#12171A`, no shadow, `#93B0B5` border, lens/tint/pseudos removed;
+  forced colors → Canvas/CanvasText, layers removed.
 
 ## Method
 
-Captures (`qa/.tmp/lg-r10/r13-*.png`, Chromium 1440×900 @1x, card 02, 436×360 clip, 26 px pad):
+Captures (`qa/.tmp/lg-r10/r22-*.png`, Chromium 1440×900 @1x, card 02, 436×360 clip, 26 px pad,
+warm-up frame before every capture):
 
 | File | What it shows |
 | --- | --- |
-| `r13-mat.png` | card glass only (text children hidden; `.card__lens` + `.card__tint` + frosted `::before` well kept) |
-| `r13-mat-nofrost.png` | same with `.card::before { display: none }`: raw lensed + tinted pane |
-| `r13-lens-on.png` / `r13-lens-off.png` | card with the zoom lens as shipped vs the same lens layer neutralised (`transform: none; inset: 0; border-radius: inherit` — same mask, blur and tint), ASCII stage frozen between captures so only the magnification differs |
-| `r13-featured-tl.png`, `r13-cards-top.png`, `r13-cards-bottom.png`, `r13-phone-card.png` | visual review of the featured card, grid and 390 px layout |
+| `r22-mat0..15.png` / `r22-raw0..15.png` | paired frames across the ASCII animation cycle: card glass only (text children hidden; lens + tint + `::before` scatter kept) vs the stage alone behind those same pixels (material and children hidden). Pairs 6–15 are the bright phase where the field behind the pane carries glyphs (raw inner σ ≥ 25 grey levels) and are the ones scored. |
+| `r22-mat.png` / `r22-mat-nofrost.png` | glass only vs the same with `::before` scatter disabled (scatter measurement) |
+| `r22-lens-on.png` / `r22-lens-off.png` | full card, stage frozen, before/after the `transform: none; inset: 0; border-radius: inherit` override. The old zoom lens moved pixels here; the clear pane is pixel-identical. |
+| `r22-card2-glint.png` / `r22-card2-tl.png` | pointer parked at 30% / 28% of card 02 vs at rest (light pool) |
+| `r22-cards-top.png`, `r22-cards-bottom.png`, `r22-phone-card.png` | visual review at 1440 and 390 |
 
-The ASCII backdrop animation is frozen with `cancelAnimationFrame` for the lens pair so backdrop
-drift between frames cannot masquerade as refraction.
+The animation drifts slightly between the raw and material frame of a pair, so the paired energy
+measurements are reported as medians over the ten bright pairs; the DOM contract (G3) is the
+authoritative pointer check and the computed styles (G2) the authoritative token check.
 
 ## Criteria, weights, measurements, scores
 
-| # | Criterion | Weight | WWDC25 anchor | Measured (r13) | Score |
+| # | Criterion | Weight | Main-page anchor | Measured (r22) | Score |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Refractive edge lensing | 0.16 | t260, t100, t650, t680 — clear content visibly bends at the edge | rim band mean abs shift **6.97** levels on local contrast σ **25.6** → relative shift **0.273**; **25.6%** of rim pixels move > 10 levels (max **23.0**); pane centre moves **0.22** levels (leak ratio **0.032**) | **95.9** |
-| 2 | Frosted well vs clear lensed rim | 0.16 | t440, t560, t500 (frosted, readable interior), t260 (clear edge band) | well detail attenuation **72.7%** (hf 9.27 vs 33.9 raw); rim transmission **1.000** (left/right/top/corners all 1.000) — the rim is fully outside the frost mask | **100.0** |
-| 3 | Translucency, tint and depth | 0.12 | t440, t410, t560 — tinted glass you can still see through | frosted well luminance CV **0.529** vs raw **0.958** → **55%** of the backdrop modulation survives the frost; mean sRGB (19, 46, 53) = deep teal regular material over a stage mean of (25, 39, 41) with CV 1.40 | **85.2** |
-| 4 | Specular rim highlights | 0.10 | t650, t260, t740 — bright hairline on the lit arc | top rim peak **sRGB 237.3** (linear 0.866), **12.4×** the interior median; left arc peak linear 0.888; teal counter-reflection in the conic ring | **80.2** |
-| 5 | Squircle geometry and concentric rim | 0.10 | t070, t740, t410 | `corner-shape: squircle`, radius `clamp(26px, 2.9vw, 38px)` (computed 38 px at 1440), lens radius ×2.44/×2.45 (≥ 90 px computed) keeps the scaled layer concentric; 1px `::after` ring with `mask-composite: exclude`; confirmed in zooms | **96.0** |
-| 6 | Adaptive thickness (featured card) | 0.08 | t440 vs t680 — larger surfaces read denser | featured: lens inset 72.5% / scale 0.408163 / radius ×2.45 vs 72% / 0.409836 / ×2.44, frost **16px** vs 14px, stronger inner glow, longer outer shadow; computed styles verified by G2 | **94.0** |
-| 7 | Interactive light / plasticity | 0.10 | t230, t260, t170 — light and lensing respond to touch/pointer | G3: hover adds `.card--lit`, sets `--lg-x/--lg-y` following the pointer, opacity 0.92→0.97 over 260 ms, cleared on leave, lit by keyboard focus, disabled under reduced motion; visible soft caustic pool in `r13-card2-glint.png` | **100.0** |
-| 8 | Legibility and accessibility on glass | 0.10 | HIG Materials: text must stay legible on glass | G5 pixel audit: **288 / 288** text nodes pass WCAG AA across rest + 4 pointer glints at 1440 / 768 / 390, **0 fails**, worst **5.54:1** (11 px "In focus" flag, featured card, phone 390 top-left glint); reduced-transparency / contrast / forced-colors / no-backdrop fallbacks pass G4 | **100.0** |
-| 9 | Craft: identity, typography, responsiveness | 0.08 | HIG Adopting Liquid Glass — don't fight the app's identity | teal tint, Cormorant Garamond / Inter, halftone ASCII stage kept; desktop 1440, tablet 768, phone 390 shots clean, no console/page errors, no horizontal overflow | **93.0** |
-| | **Weighted total** | **1.00** | | | **94.1** |
+| 1 | Main-page token conformance | 0.16 | `--m-radius` / `--m-edge` / `--m-highlight` / `--m-shadow` / `--m-glass` in `mobile.css` | all six tokens read verbatim from `mobile.css` and matched in source + computed styles: radius 22px, border `rgba(255,255,255,0.086)` (computed rounding of 8.5%), shadow `inset 0 1px 0 rgba(255,255,255,0.086), rgba(0,0,0,0.24) 0 18px 42px`, wash ends in `linear-gradient(rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.02) 100%)`, no squircle | **100.0** |
+| 2 | Pane lift and neutrality | 0.12 | white wash adds ~+12 levels at the top over a dark field, ~+4 at the bottom; no tint across the face | paired medians: raw (31.4, 48.1, 51.1) → pane (36.6, 51.4, 54.5), lift **+3.98 levels** (RGB +5.21 / +3.37 / +3.36) vs **+7.72** the wash alone would give over that field (the veil takes back ~3.7); teal excess raw 18.21 → pane 16.37 (**−1.84**, neutral, no added face tint; main page wash is neutral) | **71.3** |
+| 3 | Clarity of the field through the pane | 0.14 | main-page panels are unblurred: detail transmission 1.0, modulation 1.0 | median glyph-edge detail transmission **0.229** (0.155–0.321 across the bright pairs, main page 1.0); luminance modulation retained **0.50** of the raw field — dots read clearly through the pane but softened and dimmed | **50.2** |
+| 4 | Hairline edge and 1px top highlight | 0.12 | `--m-edge` + `--m-highlight` | top-edge luminance peak **2.86×** the pane interior (linear 0.1063 vs 0.0371); the next row is **1.00×** the interior — the highlight is one pixel tall; hairline visible on all sides in the captures | **100.0** |
+| 5 | Round 22px geometry, clear pane | 0.08 | `--m-radius: 22px`, concentric layers, nothing bent | computed radius 22px on `.card` and `.card__lens`, corner `superellipse(1)` (no squircle), lens `transform: none`, `mask: none`; lens-override pair pixel-identical (max diff **0.0**); no SVG filter nodes, no lens PNG fetched | **100.0** |
+| 6 | Restrained teal accent (Contact pill) | 0.07 | `.m-hero__contact` teal gradient as accent only | top-left corner keeps **+1.96** more teal excess than bottom-right (dTeal TL −0.63 vs BR −2.59) and lifts **+0.023** linear luminance vs −0.004 at bottom-right; tint teal tokens 7% (featured 10%) vs the pill's 20% → 8% | **84.6** |
+| 7 | Quiet top scatter and pointer pool | 0.07 | clear pane; light only as a restrained accent | `::before` scatter adds **+0.0083** linear (**+7.4** sRGB levels) in the top 70px band — a soft top light, not a frost; pointer pool adds RGB (+2.23, +4.69, +4.83) near the pointer vs (+0.27, +0.02, −0.02) far from it | **82.0** |
+| 8 | Interactive light / plasticity | 0.08 | — (site identity kept from v1.6.136) | G3: hover adds `.card--lit` (scatter 0.75 → 1) and `--lg-x/--lg-y` following the pointer (198,145 → 594,294 px), cleared on leave; keyboard focus lights the card; reduced motion keeps light still and `transform: none` | **100.0** |
+| 9 | Legibility and accessibility on glass | 0.10 | WCAG AA | G5 pixel audit: **288 / 288** text nodes pass across rest + 4 pointer lights at 1440 / 768 / 390, **0 fails**, worst **4.94:1** (12px card index "02", card 02, desktop, rest — bg (64,104,110)); G4 fallbacks pass | **100.0** |
+| 10 | Featured card: same family, a breath heavier | 0.04 | larger surfaces read denser | G2 computed: featured edge 11%, highlight 10%, shadow 22px/52px/.28, blur 1px, veil 0.36 → 0.45, teal 10% → 3%; all shape checks pass | **100.0** |
+| 11 | Compositor-only craft | 0.04 | — | one `backdrop-filter` in the stylesheet, applied by `.card__lens` on all five cards; no SVG filter, no external asset, no `innerHTML`, reduced motion + pointer tracking present; perf: 142.5 fps idle / 137.5 fps pointer (hiding the optical layer: 143.8 / 142.5) | **100.0** |
+| | **Weighted total** | **1.00** | | | **89.3** |
 
-Criteria 5, 6, 7, 9 are partly or wholly verified by the source/computed/DOM contract (G1–G5)
-rather than image statistics; criteria 1–4 are measured directly from the rendered pixels.
+Criteria 1, 4–11 are verified by source/computed styles, the DOM contract or direct pixel
+measurement on single frames; criteria 2 and 3 are measured from the paired raw/material captures.
+
+## Why the score is not higher
+
+- **Clarity (50.2) and pane lift (71.3) are the honest gap.** The main-page panels are a pure white
+  wash over a dimmer part of the stage; the course cards cross the bright halftone field (raw ASCII
+  peaks L≈131, p99≈123) and carry dense 11–12px labels. A pure wash there fails AA. Veil tuning was
+  swept: veil 0.28 → 0.36 with 0.8px blur dropped the worst label to 4.43:1 (1 fail); 0.32 → 0.41
+  with 0.7px blur holds 4.94:1 with 0.13 linear-level detail transmission and 0.50 modulation. The
+  pane is therefore a clear-but-veiled pane, not a crystal-clear one: dots read through every card
+  (see `r22-cards-top.png`) but softer and dimmer than on the main page.
+- The ASCII animation drifts between the raw and material frame of a pair, which adds noise to the
+  lift measurement (paired deltas vary by a few levels); the median is reported and the token-level
+  wash is verified independently in criterion 1.
 
 ## Round history
 
 | Round | Change | Outcome |
 | --- | --- | --- |
-| pre-r1 | Smoked dark glass panel, single heavy blur | rejected — not WWDC25 Liquid Glass |
-| r1 | Lens + 5 px blur, single layer | opaque, dark, unreadable |
-| sweep 2–6 | blur / saturation / brightness sweep | proved the two-optical-layer structure is needed |
-| r2 | Dual layer: `#lg-lens` pane + masked `::before` frost (78% → 100%) | visual structure right; 40 contrast fails |
-| r3 → r4 | Token lifts, veil / frost tuning | 4 fails, all 12 px corner labels |
-| r5 | Rim-dim layer moved onto the pane (unmasked) so clear corners are dimmed | 0 contrast fails, worst ≈ 6.3; but rim clarity ≈ 1.00 (rim not clearer than well) |
-| r7 → r8 | Frost mask widened to clear rim band (opaque to 68%, 62% at 79%, 20% at 89%, gone at 97%) | rim transmission 0.85 → **0.996**, well attenuation held ~0.45, contrast 0 fails / worst 6.31; rubric 93.0 > 85 |
-| r9 (v1.6.135) | Shipped SVG-lens dual layer | **93.0 / 100**; ~45 fps idle / ~28 fps pointer on Intel UHD (CPU-rasterised SVG backdrop) |
-| r10 → r11 | GPU-only rework: masked zoom ring lens (72% inset, scale 0.41) + `.card__tint`, earlier frost fade (80%) | rubric 94.4 but the brighter magnified rim broke AA at the corner labels: 7 / 288 fails, worst 3.41 |
-| r12 | Stronger rim dim (0.26 / 0.52) | AA restored (0 fails, worst 5.79) but the lens metric fell (60.7): total **88.4** |
-| r13 (v1.6.136) | Rim dim balanced to 0.18 / 0.38; glass ink tokens lifted (#EAF0F1 / #E0E8EA / #B4F4F8) | lens **95.9**, total **94.1**, 288 / 288 AA worst 5.54; perf **129 fps idle / ~59 fps pointer** vs 45 / 28 before → **shipped** |
-
-## Residual gaps (why not higher)
-
-- The zoom lens is a magnification-and-mask approximation of refraction, not a per-pixel normal
-  field: the rim content grows and compresses radially but does not bend along a continuous surface
-  normal, and there is no chromatic dispersion. That is the price of keeping the whole material
-  compositor-only (GPU) after the SVG displacement lens proved CPU-bound.
-- The interior keeps more teal tint than Apple's lightest dark-mode widgets, deliberately, to hold
-  AA on the busy halftone stage and over the brighter magnified rim (the brief's legibility
-  constraint).
-- On very bright parts of the ASCII stage the frosted well still shows a soft dot pattern through
-  the text area; it reads as translucent glass but is busier than Apple's uniform blur over a
-  smooth photo.
-- Pointer light is deliberately soft (pool alpha ≤ 0.075) so it never lifts text contrast; Apple's
-  demo glass has brighter specular sweeps because its backdrops are bright photos.
-- The wheel-scroll and pointer-sweep frame rates are lower than idle because each wheel/mouse event
-  and the `.card--lit` transitions add main-thread work on this integrated-GPU machine; they are
-  still ~2–3× the old build and stay above 55 fps.
+| v1.6.135 | SVG displacement lens, teal smoked panel | 93.0 on the old WWDC25 rubric; ~45 fps idle / ~28 fps pointer (CPU-rasterised SVG backdrop) |
+| v1.6.136–137 | GPU zoom-lens rework (2.44× rim lens, masked frost well, tint + bevels, conic rim, squircle 26–38px) | 94.1 on the old rubric, 129 fps idle / 60 fps pointer — but the brief is the main page's glass, which is the opposite material |
+| r14–r21 (v1.6.138 dev) | Clear pane: main-page tokens verbatim, 22px round, single soft shadow, white wash + teal corner light + pointer pool, optical layer reduced to one light blur + veil; veil/blur tuned against the G5 pixel audit | veil 0.28/0.36 + 0.8px: 1 fail (worst 4.43); 0.31/0.40 + 1px: 0 fails, worst 4.73; **0.32/0.41 + 0.7px: 0 fails, worst 4.94, clarity 50.2** |
+| r22 (v1.6.138) | Final captures, rubric rewritten against the main-page tokens, perf + QA refreshed | **89.3 / 100 PASS**, 288/288 AA (worst 4.94), perf **142.5 fps idle / 137.5 fps pointer** (p95 7.1 ms, 0 long frames) → shipped |

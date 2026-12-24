@@ -239,8 +239,9 @@
   function buildCard(course, index, animate) {
     var card = el("article", "card" + (course.featured === true ? " card--featured" : "") +
       (animate ? " card--in" : ""));
-    /* refracting glass pane: a rim-only backdrop-blurred lens under the tinted
-       pane, itself under the frosted text well and the content (academy.css) */
+    /* clear glass pane (the main page's grouped glass): an optical layer
+       (soft blur + veil) and the white-wash face with its teal corner light and
+       pointer pool, both under the edge scatter and the content (academy.css) */
     var lens = el("span", "card__lens");
     lens.setAttribute("aria-hidden", "true");
     card.appendChild(lens);
@@ -566,9 +567,9 @@
 
   /* ---------- Liquid Glass light tracking ---------- */
 
-  /* The cards are a regular Liquid Glass material: a fine pointer glides the
-     caustic pool across the frosted well and the glint around the rim through
-     --lg-x / --lg-y. Coarse pointers and reduced motion keep the still sheen. */
+  /* Clear glass cards: a fine pointer glides the soft light pool across the
+     pane and the glint around the hairline rim through --lg-x / --lg-y.
+     Coarse pointers and reduced motion keep the still glass. */
   var litCard = null;
   var finePointer = window.matchMedia
     ? window.matchMedia("(hover: hover) and (pointer: fine)")

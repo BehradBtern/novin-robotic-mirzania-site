@@ -2355,72 +2355,93 @@ async function runAuthSecurityChecks() {
   } catch (e) { add('A24', 'shipped-source hygiene', false, 'exception: ' + e.message, [], ''); }
 }
 
-/* --------------------- Liquid Glass course cards ---------------------- */
-/* G1-G5: the course cards are Apple-style regular Liquid Glass built as one
-   material in four compositor-only layers (no SVG displacement filter, which
-   Chromium rasterises on the CPU): .card__lens is an oversized, masked rim layer
-   scaled back onto the card so the backdrop is magnified through the edge like
-   a thick glass rim; .card__tint carries the rim-dim, sheen, teal settle and
-   inner bevels; a masked ::before frosts the text well while leaving the lensed
-   rim clear and carries the pointer caustic pool; a 1px conic ::after ring is
-   the specular rim; a fine pointer moves the light through --lg-x / --lg-y;
-   reduced-transparency / contrast / forced-colors / no-backdrop engines get
-   solid fallbacks; and real pixel-sampled contrast stays >= 4.5:1 across
-   pointer glints at 1440/768/390. */
+/* --------------- Clear glass course cards (main-page material) --------------- */
+/* G1-G5: the course cards carry the main page's glass (the phone edition's
+   grouped panels: --m-glass white wash 5.5%->1.8%, --m-edge hairline 8.5%,
+   --m-highlight 1px top inset, --m-shadow 0 18px 42px / .24, radius 22px) at
+   card scale, with no refraction zoom and no squircle. One compositor-only
+   backdrop-filter (0.7px blur + stage-coloured veil on .card__lens) keeps the
+   crisp ASCII field visible but calm enough for AA text; .card__tint adds the
+   white wash, a restrained Contact-pill teal corner light and the pointer pool;
+   ::before is the top-edge scatter (lit state); ::after a pointer-fed 1px rim
+   glint. A fine pointer moves the light through --lg-x / --lg-y; reduced-
+   transparency / contrast / forced-colors / no-backdrop engines get solid
+   fallbacks; and real pixel-sampled contrast stays >= 4.5:1 across pointer
+   lights at 1440/768/390. */
 async function runGlassChecks() {
   const css = fs.readFileSync(path.join(ROOT, 'academy/css/academy.css'), 'utf8');
+  const mainCss = fs.readFileSync(path.join(ROOT, 'assets/css/mobile.css'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'academy/courses.html'), 'utf8');
   const js = fs.readFileSync(path.join(ROOT, 'academy/js/courses.js'), 'utf8');
   const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const audit = {};
 
-  /* ---------- G1: source contract (material layers, GPU-only lens, no SVG filter) ---------- */
+  /* ---------- G1: source contract — the main page's glass material, verbatim ---------- */
   try {
     const lensFile = path.join(ROOT, 'academy/assets/liquid-glass-lens.png');
     const toolFile = path.join(ROOT, 'tools/make-liquid-glass-lens.py');
     const blockOf = (sel) => (cssCode.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{[^}]*\\}', 'g')) || []).join('\n');
+    const cardBlock = (cssCode.match(/^\.card\s*\{[^}]*\}/m) || [''])[0];
     const lensBlock = blockOf('.card__lens');
     const tintBlock = blockOf('.card__tint');
     const beforeBlock = blockOf('.card::before');
     const afterBlock = blockOf('.card::after');
     const featuredBlock = blockOf('.card--featured');
+    const featuredTintBlock = blockOf('.card--featured .card__tint');
+    /* the phone edition's grouped glass tokens (assets/css/mobile.css .m-page):
+       the courses cards must carry the same literal recipe */
+    const mainTokens = {
+      radius: /--m-radius:\s*22px;/.test(mainCss),
+      edge: /--m-edge:\s*rgba\(255, 255, 255, 0\.085\);/.test(mainCss),
+      highlight: /--m-highlight:\s*inset 0 1px 0 rgba\(255, 255, 255, 0\.085\);/.test(mainCss),
+      shadow: /--m-shadow:\s*0 18px 42px rgba\(0, 0, 0, 0\.24\);/.test(mainCss),
+      fill: /--m-glass:\s*linear-gradient\(180deg, rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.018\) 100%\);/.test(mainCss),
+      tealPill: /linear-gradient\(180deg, rgba\(86, 193, 201, 0\.2\) 0%, rgba\(86, 193, 201, 0\.08\) 100%\)/.test(mainCss)
+    };
     const src = {
-      radiusToken: /--card-radius:\s*clamp\(/.test(cssCode),
-      rimToken: /--glass-rim:\s*rgba\(/.test(cssCode),
-      squircle: /corner-shape:\s*squircle/.test(cssCode),
-      /* the CPU-rasterised SVG displacement lens is gone: no url(#lg-lens) in
-         CSS, no filter defs / preload / map PNG in HTML, asset and generator removed */
+      /* main-page tokens copied verbatim into the academy stylesheet */
+      mainPageTokensPresent: Object.values(mainTokens).every(Boolean),
+      radiusToken: /--card-radius:\s*22px;/.test(cssCode),
+      rimToken: /--glass-rim:\s*rgba\(255, 255, 255, 0\.085\);/.test(cssCode),
+      highlightToken: /--glass-highlight:\s*inset 0 1px 0 rgba\(255, 255, 255, 0\.085\);/.test(cssCode),
+      shadowToken: /--glass-shadow:\s*0 18px 42px rgba\(0, 0, 0, 0\.24\);/.test(cssCode),
+      fillToken: /--glass-fill:\s*linear-gradient\(180deg, rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.018\) 100%\);/.test(cssCode),
+      cardUsesTokens: /\.card\s*\{[^}]*border:\s*1px solid var\(--glass-rim\);[^}]*border-radius:\s*var\(--card-radius\);[^}]*box-shadow:\s*var\(--glass-highlight\), var\(--glass-shadow\);[^}]*\}/s.test(cssCode),
+      /* the cards are round like the main page panels: no squircle anywhere */
+      noSquircle: !/corner-shape:/.test(cssCode),
+      /* no SVG displacement filter, no external lens image, generator removed */
       noSvgLens: !/url\(["']?#lg-lens/.test(cssCode) && !/glass-defs|feDisplacementMap|feImage|lg-lens-deep|lg-lens"/.test(html) &&
         !/liquid-glass-lens\.png/.test(css + html + js) && !fs.existsSync(lensFile) && !fs.existsSync(toolFile),
-      lensTokens: /--lens-inset:\s*72%/.test(cssCode) && /--lens-scale:\s*0\.409836/.test(cssCode) && /--lens-radius-k:\s*2\.44/.test(cssCode) && /--lens-blur:\s*3\.6px/.test(cssCode),
-      lensLayer: /position:\s*absolute/.test(lensBlock) && /z-index:\s*-3/.test(lensBlock) && /inset:\s*calc\(-1 \* var\(--lens-inset\)\)/.test(lensBlock) &&
-        /border-radius:\s*calc\(var\(--card-radius\) \* var\(--lens-radius-k\)\)/.test(lensBlock) && /transform:\s*scale\(var\(--lens-scale\)\)/.test(lensBlock) &&
-        /transform-origin:\s*50% 50%/.test(lensBlock) && /corner-shape:\s*inherit/.test(lensBlock) && /pointer-events:\s*none/.test(lensBlock),
-      lensBackdrop: /-webkit-backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(200%\) brightness\(1\.26\) contrast\(1\.15\)/.test(lensBlock) &&
-        /(?<!-webkit-)backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(200%\) brightness\(1\.26\) contrast\(1\.15\)/.test(lensBlock),
-      lensMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*transparent 0%, transparent 68%, rgba\(0, 0, 0, 0\.45\) 82%, #000 93%, #000 100%\)/.test(lensBlock) &&
-        /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*transparent 0%, transparent 68%, rgba\(0, 0, 0, 0\.45\) 82%, #000 93%, #000 100%\)/.test(lensBlock),
-      tintLayer: /position:\s*absolute/.test(tintBlock) && /inset:\s*0/.test(tintBlock) && /z-index:\s*-2/.test(tintBlock) && /corner-shape:\s*inherit/.test(tintBlock) && /pointer-events:\s*none/.test(tintBlock),
-      tintRimDim: /radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.015\) 64%,\s*\n\s*rgba\(8, 23, 30, 0\.18\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(tintBlock),
-      tintSheen: /linear-gradient\(152deg,\s*\n\s*rgba\(214, 246, 252, 0\.086\) 0%,\s*\n\s*rgba\(126, 204, 218, 0\.038\) 16%,/.test(tintBlock),
-      tintSettle: /linear-gradient\(180deg,\s*\n\s*rgba\(14, 33, 40, 0\.150\) 0%,\s*\n\s*rgba\(9, 23, 29, 0\.203\) 48%,\s*\n\s*rgba\(7, 18, 24, 0\.247\) 100%\)/.test(tintBlock),
-      tintBevels: /inset 0 1\.5px 0 rgba\(255, 255, 255, 0\.46\),\s*\n\s*inset 0 -1\.5px 0 rgba\(150, 230, 242, 0\.26\)/.test(tintBlock) &&
-        /inset 0 22px 28px -20px rgba\(214, 246, 252, 0\.42\)/.test(tintBlock) && /inset 0 -26px 34px -26px rgba\(86, 200, 220, 0\.24\)/.test(tintBlock) &&
-        /inset 0 0 30px rgba\(120, 214, 230, 0\.085\)/.test(tintBlock),
-      featuredThicker: /--frost-blur:\s*16px/.test(featuredBlock) && /--lens-inset:\s*72\.5%/.test(featuredBlock) && /--lens-scale:\s*0\.408163/.test(featuredBlock) && /--lens-radius-k:\s*2\.45/.test(featuredBlock),
-      frostLayer: /--frost-blur:\s*14px/.test(cssCode) && /backdrop-filter:\s*blur\(var\(--frost-blur\)\) saturate\(170%\) brightness\(1\.03\) contrast\(1\.06\)/.test(beforeBlock),
-      frostMask: /-webkit-mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, transparent 80%\)/.test(beforeBlock) &&
-        /(?<!-webkit-)mask:\s*radial-gradient\(ellipse 50% 50% at 50% 50%,\s*\n\s*#000 0%, #000 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, transparent 80%\)/.test(beforeBlock),
-      frostOpacity: /\.card::before\s*\{[^}]*opacity:\s*0\.92/.test(cssCode),
-      pool: /radial-gradient\(300px circle at var\(--lg-x\) var\(--lg-y\),/.test(beforeBlock),
-      rimRing: /mask-composite:\s*exclude/.test(afterBlock) && /conic-gradient\(from 0deg at 50% 50%,/.test(afterBlock),
+      lensTokens: /--lens-blur:\s*0\.7px;/.test(cardBlock) && /--lens-veil:\s*linear-gradient\(180deg, rgba\(20, 24, 26, 0\.32\) 0%, rgba\(14, 18, 20, 0\.41\) 100%\);/.test(cardBlock),
+      /* optical layer: the card's box, no zoom, no mask — one gentle blur + veil */
+      lensLayer: /position:\s*absolute/.test(lensBlock) && /z-index:\s*-3/.test(lensBlock) && /inset:\s*0;/.test(lensBlock) &&
+        /border-radius:\s*inherit/.test(lensBlock) && /pointer-events:\s*none/.test(lensBlock) && /background:\s*var\(--lens-veil\)/.test(lensBlock) &&
+        !/transform:/.test(lensBlock) && !/mask:/.test(lensBlock),
+      lensBackdrop: /-webkit-backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(135%\) brightness\(0\.92\)/.test(lensBlock) &&
+        /(?<!-webkit-)backdrop-filter:\s*blur\(var\(--lens-blur\)\) saturate\(135%\) brightness\(0\.92\)/.test(lensBlock),
+      singleBackdrop: (cssCode.match(/(?<!-webkit-)backdrop-filter:\s*blur\(var\(/g) || []).length === 1,
+      tintLayer: /position:\s*absolute/.test(tintBlock) && /inset:\s*0;/.test(tintBlock) && /z-index:\s*-2/.test(tintBlock) && /border-radius:\s*inherit/.test(tintBlock) && /pointer-events:\s*none/.test(tintBlock),
+      tintPool: /radial-gradient\(300px circle at var\(--lg-x\) var\(--lg-y\),\s*\n\s*rgba\(255, 255, 255, 0\.05\) 0%, rgba\(214, 246, 252, 0\.02\) 30%, rgba\(255, 255, 255, 0\) 64%\)/.test(tintBlock),
+      tintTeal: /radial-gradient\(110% 72% at 0% 0%,\s*\n\s*rgba\(86, 193, 201, 0\.07\) 0%, rgba\(86, 193, 201, 0\.024\) 38%, rgba\(86, 193, 201, 0\) 66%\)/.test(tintBlock),
+      tintMainFill: /linear-gradient\(180deg, rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.018\) 100%\);\s*\n\}/.test(tintBlock),
+      /* ::before carries only the top-edge scatter (no blur, no mask) */
+      beforeScatter: /z-index:\s*-1;/.test(beforeBlock) && /linear-gradient\(180deg,\s*\n\s*rgba\(255, 255, 255, 0\.07\) 0%, rgba\(255, 255, 255, 0\.018\) 13%, rgba\(255, 255, 255, 0\) 34%\)/.test(beforeBlock) &&
+        /opacity:\s*0\.75;/.test(beforeBlock) && !/backdrop-filter/.test(beforeBlock) && !/mask:/.test(beforeBlock),
+      /* ::after is only the pointer-fed 1px rim glint (no conic ring, no teal arc) */
+      rimGlint: /z-index:\s*1;/.test(afterBlock) && /padding:\s*1px;/.test(afterBlock) &&
+        /radial-gradient\(260px circle at var\(--lg-x\) var\(--lg-y\),\s*\n\s*rgba\(255, 255, 255, 0\.46\) 0%, rgba\(226, 248, 252, 0\.16\) 26%, rgba\(255, 255, 255, 0\) 62%\)/.test(afterBlock) &&
+        /mask-composite:\s*exclude/.test(afterBlock) && !/conic-gradient/.test(afterBlock),
       pointerProps: /@property --lg-x \{ syntax: "<length-percentage>"; inherits: true; initial-value: 22%; \}/.test(cssCode) && /@property --lg-y \{ syntax: "<length-percentage>"; inherits: true; initial-value: 2%; \}/.test(cssCode),
-      pointerVars: /radial-gradient\(340px circle at var\(--lg-x\) var\(--lg-y\),/.test(afterBlock) && /--lg-x 260ms/.test(cssCode) && /--lg-y 260ms/.test(cssCode),
-      litState: /\.card--lit::before \{ opacity: 0\.97; \}/.test(cssCode),
-      fallbackNoBackdrop: /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/.test(cssCode),
-      fallbackReducedTransparency: /@media \(prefers-reduced-transparency: reduce\)/.test(cssCode),
-      fallbackContrastMore: /@media \(prefers-contrast: more\)/.test(cssCode),
-      fallbackForcedColors: /@media \(forced-colors: active\)/.test(cssCode),
+      pointerVars: /--lg-x 260ms/.test(cssCode) && /--lg-y 260ms/.test(cssCode),
+      litState: /\.card--lit::before \{ opacity: 1; \}/.test(cssCode),
+      /* the lead card: same sheet, a deeper veil/blur and more teal in the corner */
+      featuredHeavier: /--lens-blur:\s*1px;/.test(featuredBlock) && /--lens-veil:\s*linear-gradient\(180deg, rgba\(20, 24, 26, 0\.36\) 0%, rgba\(14, 18, 20, 0\.45\) 100%\);/.test(featuredBlock) &&
+        /border-color:\s*rgba\(255, 255, 255, 0\.11\);/.test(featuredBlock) && /rgba\(86, 193, 201, 0\.10\) 0%, rgba\(86, 193, 201, 0\.03\) 38%/.test(featuredTintBlock) &&
+        /linear-gradient\(180deg, rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.018\) 100%\)/.test(featuredTintBlock),
+      fallbackNoBackdrop: /@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/.test(cssCode) && /\.card\s*\{\s*background:\s*linear-gradient\(160deg, #232E33 0%, #1B2429 52%, #151B1F 100%\);\s*\}\s*\.card__lens\s*\{\s*display:\s*none;/.test(cssCode),
+      fallbackReducedTransparency: /@media \(prefers-reduced-transparency: reduce\)/.test(cssCode) && /@media \(prefers-reduced-transparency: reduce\)\s*\{[\s\S]*?\.card__lens\s*\{[^}]*display:\s*none;[\s\S]*?\.card::after\s*\{\s*display:\s*none;\s*\}\s*\}/.test(cssCode),
+      fallbackContrastMore: /@media \(prefers-contrast: more\)/.test(cssCode) && /@media \(prefers-contrast: more\)\s*\{[\s\S]*?background:\s*#12171A;[\s\S]*?border-color:\s*#93B0B5;[\s\S]*?box-shadow:\s*none;/.test(cssCode),
+      fallbackForcedColors: /@media \(forced-colors: active\)/.test(cssCode) && /@media \(forced-colors: active\)\s*\{[\s\S]*?background:\s*Canvas;[\s\S]*?border-color:\s*CanvasText;[\s\S]*?box-shadow:\s*none;/.test(cssCode),
       reducedMotion: /@media \(prefers-reduced-motion: reduce\)/.test(cssCode),
       lensElements: /el\("span", "card__lens"\)/.test(js) && /el\("span", "card__tint"\)/.test(js) && /lens\.setAttribute\("aria-hidden", "true"\)/.test(js) && /tint\.setAttribute\("aria-hidden", "true"\)/.test(js),
       noInnerHtml: !/\.innerHTML\b/.test(js),
@@ -2428,11 +2449,11 @@ async function runGlassChecks() {
       noExternal: !/https?:\/\//.test(cssCode + '\n' + js + '\n' + html.replace(/<!--[\s\S]*?-->/g, ''))
     };
     const ok = Object.values(src).every(Boolean);
-    audit.g1 = src;
-    add('G1', 'Liquid Glass source contract, GPU-only material: no SVG displacement filter anywhere (no #lg-lens / #lg-lens-deep, no feImage/feDisplacementMap, no preload, 640x400 lens PNG and its generator removed); .card__lens is a compositor-only refracting rim (inset -1 * 72% / 72.5% featured, scale 0.409836 / 0.408163, radius x2.44 / x2.45, radial mask clear to 68% then solid by 93%, backdrop blur 3.6px saturate 200% brightness 1.26 contrast 1.15); .card__tint pane carries rim-dim + sheen + teal settle gradients and inner bevels; masked ::before frost (blur var(--frost-blur) 14px / 16px, saturate 170%, brightness 1.03, contrast 1.06, opacity 0.92, clear from 80%) with pointer pool; conic 1px ::after rim; @property pointer vars inherit:true + 260ms glide; 4 fallback media blocks; lens + tint spans injected with aria-hidden; no innerHTML, no external URLs', ok,
-      JSON.stringify(src), ['academy/css/academy.css', 'academy/courses.html', 'academy/js/courses.js'],
-      'inspect academy/css/academy.css, academy/courses.html and academy/js/courses.js; confirm the old lens asset and generator are absent');
-  } catch (e) { add('G1', 'Liquid Glass source contract', false, 'exception: ' + e.message, [], ''); }
+    audit.g1 = { ...src, mainTokens };
+    add('G1', 'Main-page glass source contract: the phone edition\'s grouped-glass tokens are copied verbatim (22px radius, 1px rgba(255,255,255,.085) edge + 1px inset top highlight, 0 18px 42px rgba(0,0,0,.24) shadow, white 5.5%->1.8% fill); .card carries them with no squircle; .card__lens is the optical layer at the card box itself (inset 0, z -3, no zoom/mask, single backdrop-filter blur 0.7px saturate 135% brightness .92 + stage-coloured veil); .card__tint carries the pointer pool, the Contact-pill teal corner light (7% / 10% featured) and the main-page white fill; ::before is top-edge scatter only (opacity .75 -> 1 lit), ::after a pointer-fed 1px rim glint (no conic ring); @property pointer vars glide 260ms; 4 fallback blocks; lens + tint spans injected with aria-hidden; no SVG filter, no external URLs, old lens PNG and generator absent', ok,
+      JSON.stringify(audit.g1), ['assets/css/mobile.css', 'academy/css/academy.css', 'academy/courses.html', 'academy/js/courses.js'],
+      'compare the glass tokens of assets/css/mobile.css (.m-page) with academy/css/academy.css and confirm the old lens asset and generator are absent');
+  } catch (e) { add('G1', 'Main-page glass source contract', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- G2: rendered material at 1440 ---------- */
   try {
@@ -2451,12 +2472,13 @@ async function runGlassChecks() {
           featured: card.classList.contains('card--featured'),
           backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '',
           bg: cs.backgroundImage,
-          radius: parseFloat(cs.borderRadius) || 0,
+          radius: parseFloat(cs.borderTopLeftRadius) || 0,
           corner: cs.cornerShape,
           isolation: cs.isolation,
           shadow: cs.boxShadow,
+          border: cs.borderTopColor,
           lensFirst: card.children[0] === l && card.children[1] === t,
-          lens: ls && { display: ls.display, position: ls.position, z: ls.zIndex, inset: ls.inset, radius: parseFloat(ls.borderRadius) || 0, corner: ls.cornerShape, transform: ls.transform, origin: ls.transformOrigin, backdrop: ls.backdropFilter || ls.webkitBackdropFilter || '', mask: ls.maskImage || ls.webkitMaskImage || '', bg: ls.backgroundImage, shadow: ls.boxShadow },
+          lens: ls && { display: ls.display, position: ls.position, z: ls.zIndex, inset: ls.inset, radius: parseFloat(ls.borderRadius) || 0, corner: ls.cornerShape, transform: ls.transform, backdrop: ls.backdropFilter || ls.webkitBackdropFilter || '', mask: ls.maskImage || ls.webkitMaskImage || '', bg: ls.backgroundImage },
           tint: ts && { display: ts.display, z: ts.zIndex, bg: ts.backgroundImage, shadow: ts.boxShadow },
           beforeContent: b.content, beforeOpacity: parseFloat(b.opacity), beforeBg: b.backgroundImage, beforeZ: b.zIndex,
           beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeMask: b.maskImage || b.webkitMaskImage || '',
@@ -2473,37 +2495,42 @@ async function runGlassChecks() {
       };
     });
     const shape = mat.cards.map((c) => {
-      const shadows = c.shadow.split(/,(?=\s*(?:rgba?\(|#[0-9a-f]{3,8}))/i).length;
-      const blur = c.featured ? 'blur(16px)' : 'blur(14px)';
-      const scale = c.featured ? 'matrix(0.408163,' : 'matrix(0.409836,';
       const l = c.lens || {}, t = c.tint || {};
+      const f = c.featured;
       return {
-        featured: c.featured,
+        featured: f,
         noOwnBackdrop: c.backdrop === 'none' && c.bg === 'none',
-        lens: c.lensFirst && l.display !== 'none' && l.position === 'absolute' && l.z === '-3' && l.corner === 'superellipse(2)' && l.transform.startsWith(scale) && l.transform.endsWith(', 0, 0)') && /^-\d+(\.\d+)?px -\d+(\.\d+)?px$/.test(l.inset) && l.radius >= 90 && l.bg === 'none' &&
-          l.backdrop === 'blur(3.6px) saturate(2) brightness(1.26) contrast(1.15)' &&
-          /^radial-gradient\(50% 50%, rgba\(0, 0, 0, 0\) 0%, rgba\(0, 0, 0, 0\) 68%, rgba\(0, 0, 0, 0\.45\) 82%, rgb\(0, 0, 0\) 93%, rgb\(0, 0, 0\) 100%\)$/.test(l.mask),
-        tint: t.display !== 'none' && t.z === '-2' &&
-          /^radial-gradient\(50% 50%, rgba\(8, 23, 30, 0\) 0%, rgba\(8, 23, 30, 0\.016\) 64%, rgba\(8, 23, 30, 0\.18\) 88%, rgba\(7, 21, 28, 0\.38\) 100%\)/.test(t.bg) &&
-          /linear-gradient\(152deg, rgba\(214, 246, 252, 0\.086\) 0%, rgba\(126, 204, 218, 0\.04\) 16%/.test(t.bg) &&
-          /rgba\(6, 17, 23, 0\.224\) 100%\)/.test(t.bg) && /rgba\(7, 18, 24, 0\.247\) 100%\)/.test(t.bg) &&
-          (t.shadow.match(/inset/g) || []).length === 6,
-        radius: c.radius >= 30,
-        squircle: c.corner === 'superellipse(2)',
+        round: c.radius === 22 && c.corner === 'superellipse(1)',
         isolate: c.isolation === 'isolate',
-        shadow: shadows === 4 && (c.shadow.match(/inset/g) || []).length === 0,
-        before: c.beforeContent === '""' && c.beforeOpacity === 0.92 && c.beforeZ === '-1' && /^radial-gradient\(300px at 22% 2%, rgba\(226, 248, 252, 0\.075\) 0%/.test(c.beforeBg) && /linear-gradient\(rgba\(226, 248, 252, 0\.08\) 0%/.test(c.beforeBg) && /radial-gradient\(120% 70% at 50% 116%, rgba\(74, 190, 208, 0\.09\) 0%/.test(c.beforeBg) && /linear-gradient\(158deg, rgba\(11, 30, 37, 0\.28\) 0%, rgba\(8, 23, 30, 0\.34\) 55%, rgba\(6, 18, 24, 0\.4\) 100%\)/.test(c.beforeBg) && c.beforeBackdrop.includes(blur) && /saturate\(1\.7\) brightness\(1\.03\) contrast\(1\.06\)/.test(c.beforeBackdrop) && /radial-gradient\(50% 50%, rgb\(0, 0, 0\) 0%, rgb\(0, 0, 0\) 50%, rgba\(0, 0, 0, 0\.66\) 62%, rgba\(0, 0, 0, 0\.24\) 72%, rgba\(0, 0, 0, 0\) 80%\)/.test(c.beforeMask),
-        after: c.afterContent === '""' && c.afterZ === '1' && /radial-gradient\(340px at 22% 2%, rgb\(255, 255, 255\) 0%/.test(c.afterBg) && /conic-gradient\(rgba\(255, 255, 255, 0\.7\) 0deg,/.test(c.afterBg) && /rgba\(150, 232, 244, 0\.38\) 182deg/.test(c.afterBg) && /exclude/.test(c.afterMask) && c.afterPad === 1
+        shadow: f
+          ? /^rgba\(255, 255, 255, 0\.1\) 0px 1px 0px 0px inset, rgba\(0, 0, 0, 0\.28\) 0px 22px 52px 0px$/.test(c.shadow)
+          : /^rgba\(255, 255, 255, 0\.08\d*\) 0px 1px 0px 0px inset, rgba\(0, 0, 0, 0\.24\) 0px 18px 42px 0px$/.test(c.shadow),
+        border: f ? /^rgba\(255, 255, 255, 0\.11\)$/.test(c.border) : /^rgba\(255, 255, 255, 0\.08\d*\)$/.test(c.border),
+        lens: c.lensFirst && l.display !== 'none' && l.position === 'absolute' && l.z === '-3' && l.inset === '0px' && l.radius === 22 && l.corner === 'superellipse(1)' &&
+          l.transform === 'none' && l.mask === 'none' &&
+          l.backdrop === (f ? 'blur(1px) saturate(1.35) brightness(0.92)' : 'blur(0.7px) saturate(1.35) brightness(0.92)') &&
+          l.bg === (f ? 'linear-gradient(rgba(20, 24, 26, 0.36) 0%, rgba(14, 18, 20, 0.45) 100%)' : 'linear-gradient(rgba(20, 24, 26, 0.32) 0%, rgba(14, 18, 20, 0.41) 100%)'),
+        tint: t.display !== 'none' && t.z === '-2' && t.shadow === 'none' &&
+          /^radial-gradient\(300px at 22% 2%, rgba\(255, 255, 255, 0\.05\) 0%, rgba\(214, 246, 252, 0\.02\) 30%, rgba\(255, 255, 255, 0\) 64%\)/.test(t.bg) &&
+          (f
+            ? /radial-gradient\(110% 72% at 0% 0%, rgba\(86, 193, 201, 0\.1\) 0%, rgba\(86, 193, 201, 0\.03\) 38%, rgba\(86, 193, 201, 0\) 66%\)/.test(t.bg)
+            : /radial-gradient\(110% 72% at 0% 0%, rgba\(86, 193, 201, 0\.07\) 0%, rgba\(86, 193, 201, 0\.024\) 38%, rgba\(86, 193, 201, 0\) 66%\)/.test(t.bg)) &&
+          /linear-gradient\(rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.02\) 100%\)$/.test(t.bg),
+        before: c.beforeContent === '""' && c.beforeOpacity === 0.75 && c.beforeZ === '-1' && c.beforeBackdrop === 'none' && c.beforeMask === 'none' &&
+          /^linear-gradient\(rgba\(255, 255, 255, 0\.07\) 0%, rgba\(255, 255, 255, 0\.02\) 13%, rgba\(255, 255, 255, 0\) 34%\)$/.test(c.beforeBg),
+        after: c.afterContent === '""' && c.afterZ === '1' && c.afterPad === 1 &&
+          /^radial-gradient\(260px at 22% 2%, rgba\(255, 255, 255, 0\.46\) 0%, rgba\(226, 248, 252, 0\.16\) 26%, rgba\(255, 255, 255, 0\) 62%\)$/.test(c.afterBg) &&
+          /exclude/.test(c.afterMask)
       };
     });
-    const allOk = shape.every((s) => s.noOwnBackdrop && s.lens && s.tint && s.radius && s.squircle && s.isolate && s.shadow && s.before && s.after);
+    const allOk = shape.every((s) => s.noOwnBackdrop && s.round && s.isolate && s.shadow && s.border && s.lens && s.tint && s.before && s.after);
     const ok = mat.count === 5 && allOk && shape.filter((s) => s.featured).length === 1 && mat.svgFilters === 0 && !mat.lensAssetFetched;
-    audit.g2 = { count: mat.count, svgFilters: mat.svgFilters, lensAssetFetched: mat.lensAssetFetched, shape, sample: mat.cards[0] };
-    add('G2', 'rendered Liquid Glass material: all 5 cards render the GPU-only stack in order (.card__lens z -3 -> .card__tint z -2 -> ::before z -1 -> content -> ::after z 1); lens computes scale 0.409836 (featured 0.408163) and the oversized negative inset + radius >= 90px, backdrop blur(3.6px) saturate(2) brightness(1.26) contrast(1.15) and the radial rim-only mask (clear to 68%, solid by 93%), no own background; tint computes the rim-dim + sheen + teal settle gradients and 6 inner bevels; card keeps squircle radius (>=30px), isolate, 4 outer shadows and no own backdrop; ::before frost blur 14px (featured 16px) saturate(1.7) brightness(1.03) contrast(1.06), opacity 0.92, opaque to 50%, gone by 80%, carrying the pool; 1px conic masked ::after rim; no SVG filter nodes in DOM and the old lens PNG is never fetched', ok,
+    audit.g2 = { count: mat.count, svgFilters: mat.svgFilters, lensAssetFetched: mat.lensAssetFetched, shape, sample: mat.cards.find((c) => !c.featured) || mat.cards[0] };
+    add('G2', 'rendered main-page glass material: all 5 cards render the stack in order (.card__lens z -3 -> .card__tint z -2 -> ::before z -1 -> content -> ::after z 1); .card has no own background/backdrop, round 22px radius (not squircle), isolate, border 8.5% white (11% featured) and the main-page shadow (18px/42px/.24 regular; 22px/52px/.28 featured); lens computes inset 0, radius 22px, transform none, mask none, backdrop blur 0.7px (1px featured) saturate 1.35 brightness 0.92 with the stage veil gradient; tint computes pointer pool + teal corner light (7% / 10% featured) + the main-page white fill (5.5% -> 1.8%), no shadow; ::before computes top-edge scatter at opacity .75, no backdrop/mask; ::after is the 1px masked radial rim glint; no SVG filter nodes in DOM and the old lens PNG is never fetched', ok,
       JSON.stringify({ count: mat.count, svgFilters: mat.svgFilters, lensAssetFetched: mat.lensAssetFetched, shape }),
       [], 'load /academy/courses.html at 1440 and read computed styles of .card, .card__lens, .card__tint and both pseudos + resource entries');
     await p.close();
-  } catch (e) { add('G2', 'rendered Liquid Glass material', false, 'exception: ' + e.message, [], ''); }
+  } catch (e) { add('G2', 'rendered main-page glass material', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- G3: pointer light tracking, keyboard focus, reduced motion ---------- */
   try {
@@ -2529,11 +2556,11 @@ async function runGlassChecks() {
     await delay(560);
     const focused = await p.evaluate(() => { const el = document.activeElement; const c = el && el.closest ? el.closest('.card') : null; return c ? { before: getComputedStyle(c, '::before').opacity, border: getComputedStyle(c).borderTopColor } : null; });
     const px = (v) => /^\d+px$/.test(v);
-    const ok = moved.lit === 1 && moved.litIsFirst && px(moved.x) && px(moved.y) && moved.beforeOpacity === '0.97' &&
+    const ok = moved.lit === 1 && moved.litIsFirst && px(moved.x) && px(moved.y) && moved.beforeOpacity === '1' &&
       Math.abs(parseInt(moved2.x) - parseInt(moved.x)) > 20 && Math.abs(parseInt(moved2.y) - parseInt(moved.y)) > 20 &&
-      left.lit === 0 && left.beforeOpacity === '0.92' && !!focused && focused.before === '0.97';
+      left.lit === 0 && left.beforeOpacity === '0.75' && !!focused && focused.before === '1';
     audit.g3 = { moved, moved2, left, focused };
-    add('G3', 'pointer moves the card light: hovering the featured card adds .card--lit (::before opacity 0.92 -> 0.97) and sets --lg-x/--lg-y in px that follow the pointer, gliding the caustic pool and rim glint (260ms); leaving the grid clears the light; keyboard focus on the details summary lights the card the same way', ok,
+    add('G3', 'pointer moves the card light: hovering the featured card adds .card--lit (::before top scatter opacity .75 -> 1) and sets --lg-x/--lg-y in px that follow the pointer, gliding the soft white pool across the clear pane and the 1px rim glint (260ms); leaving the grid clears the light; keyboard focus on the details summary lights the card the same way', ok,
       JSON.stringify(audit.g3), [], 'move the mouse over the first card, then to another point, then out of the grid; focus the first card details summary');
     await p.close();
 
@@ -2564,8 +2591,8 @@ async function runGlassChecks() {
         const l = getComputedStyle(c.querySelector('.card__lens')), t = getComputedStyle(c.querySelector('.card__tint'));
         return {
           backdrop: cs.backdropFilter || cs.webkitBackdropFilter || '', bgColor: cs.backgroundColor, bgImage: cs.backgroundImage, border: cs.borderTopColor, shadow: cs.boxShadow,
-          lensDisplay: l.display, lensBackdrop: l.backdropFilter || l.webkitBackdropFilter || '', tintDisplay: t.display,
-          beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeDisplay: b.display, beforeOpacity: b.opacity, beforeMask: b.maskImage || b.webkitMaskImage || '',
+          lensDisplay: l.display, lensBackdrop: l.backdropFilter || l.webkitBackdropFilter || '', tintDisplay: t.display, tintBg: t.backgroundImage,
+          beforeBackdrop: b.backdropFilter || b.webkitBackdropFilter || '', beforeDisplay: b.display, beforeOpacity: b.opacity,
           afterDisplay: a.display, afterBg: a.backgroundImage,
           mq: {
             reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches,
@@ -2580,14 +2607,17 @@ async function runGlassChecks() {
     const rt = await probe([{ name: 'prefers-reduced-transparency', value: 'reduce' }]);
     const cm = await probe([{ name: 'prefers-contrast', value: 'more' }]);
     const fc = await probe([{ name: 'forced-colors', value: 'active' }]);
-    const rtOk = rt.mq.reducedTransparency && rt.backdrop === 'none' && rt.lensBackdrop === 'none' && rt.beforeBackdrop === 'none' && rt.beforeMask === 'none' && /^linear-gradient\(160deg, rgb\(/.test(rt.bgImage) && !/rgba\(/.test(rt.bgImage) && rt.beforeOpacity === '0.4';
-    const cmOk = cm.mq.contrastMore && cm.backdrop === 'none' && cm.lensDisplay === 'none' && cm.tintDisplay === 'none' && cm.bgColor === 'rgb(18, 23, 26)' && cm.border === 'rgb(147, 176, 181)' && cm.beforeDisplay === 'none' && /linear-gradient/.test(cm.afterBg);
+    const rtOk = rt.mq.reducedTransparency && rt.backdrop === 'none' && rt.lensDisplay === 'none' && rt.lensBackdrop === 'none' && rt.beforeBackdrop === 'none' &&
+      /^linear-gradient\(160deg, rgb\(/.test(rt.bgImage) && !/rgba\(/.test(rt.bgImage) && rt.beforeOpacity === '0.4' && rt.afterDisplay === 'none' &&
+      /linear-gradient\(rgba\(255, 255, 255, 0\.055\) 0%, rgba\(255, 255, 255, 0\.02\) 100%\)$/.test(rt.tintBg);
+    const cmOk = cm.mq.contrastMore && cm.backdrop === 'none' && cm.lensDisplay === 'none' && cm.tintDisplay === 'none' && cm.bgColor === 'rgb(18, 23, 26)' &&
+      cm.border === 'rgb(147, 176, 181)' && cm.beforeDisplay === 'none' && cm.afterDisplay === 'none' && cm.shadow === 'none';
     const fcOk = fc.mq.forcedColors && fc.backdrop === 'none' && fc.lensDisplay === 'none' && fc.tintDisplay === 'none' && fc.beforeDisplay === 'none' && fc.afterDisplay === 'none' && fc.shadow === 'none';
     audit.g4 = { rt, cm, fc };
-    add('G4', 'Liquid Glass fallbacks: prefers-reduced-transparency -> solid opaque gradient, lens backdrop-filter none, unmasked ::before without blur, quieter sheen (0.4); prefers-contrast: more -> #12171A solid, lens + tint layers removed (display none), no blur, #93B0B5 crisp border, no soft pool, crisp rim; forced-colors -> Canvas, lens + tint + pseudos removed, no blur/shadow', rtOk && cmOk && fcOk,
-      JSON.stringify({ rtOk, cmOk, fcOk, rt: { backdrop: rt.backdrop, lensBackdrop: rt.lensBackdrop, beforeBackdrop: rt.beforeBackdrop, bgImage: rt.bgImage.slice(0, 150), beforeOpacity: rt.beforeOpacity, mq: rt.mq }, cm: { backdrop: cm.backdrop, lensDisplay: cm.lensDisplay, tintDisplay: cm.tintDisplay, bgColor: cm.bgColor, border: cm.border, beforeDisplay: cm.beforeDisplay, mq: cm.mq }, fc: { backdrop: fc.backdrop, lensDisplay: fc.lensDisplay, tintDisplay: fc.tintDisplay, bgColor: fc.bgColor, border: fc.border, beforeDisplay: fc.beforeDisplay, afterDisplay: fc.afterDisplay, shadow: fc.shadow, mq: fc.mq } }),
+    add('G4', 'glass card fallbacks: prefers-reduced-transparency -> solid opaque gradient, optical lens layer removed (display none, no blur), tint keeps only the quiet white wash, ::before dimmed to 0.4 and the rim glint removed; prefers-contrast: more -> #12171A solid, no shadow, crisp #93B0B5 border, lens + tint + both pseudos removed; forced-colors -> Canvas, layers and pseudos removed, no blur/shadow', rtOk && cmOk && fcOk,
+      JSON.stringify({ rtOk, cmOk, fcOk, rt: { backdrop: rt.backdrop, lensDisplay: rt.lensDisplay, lensBackdrop: rt.lensBackdrop, beforeBackdrop: rt.beforeBackdrop, bgImage: rt.bgImage.slice(0, 150), beforeOpacity: rt.beforeOpacity, afterDisplay: rt.afterDisplay, tintBg: rt.tintBg, mq: rt.mq }, cm: { backdrop: cm.backdrop, lensDisplay: cm.lensDisplay, tintDisplay: cm.tintDisplay, bgColor: cm.bgColor, border: cm.border, beforeDisplay: cm.beforeDisplay, afterDisplay: cm.afterDisplay, shadow: cm.shadow, mq: cm.mq }, fc: { backdrop: fc.backdrop, lensDisplay: fc.lensDisplay, tintDisplay: fc.tintDisplay, bgColor: fc.bgColor, border: fc.border, beforeDisplay: fc.beforeDisplay, afterDisplay: fc.afterDisplay, shadow: fc.shadow, mq: fc.mq } }),
       [], 'emulate each media feature through CDP Emulation.setEmulatedMedia and read the first card computed styles');
-  } catch (e) { add('G4', 'Liquid Glass fallbacks', false, 'exception: ' + e.message, [], ''); }
+  } catch (e) { add('G4', 'glass card fallbacks', false, 'exception: ' + e.message, [], ''); }
 
   /* ---------- G5: pixel-sampled contrast audit of the real glass ---------- */
   try {
@@ -2639,7 +2669,7 @@ async function runGlassChecks() {
           }, i, pos);
           await delay(400);
           const rect = await p.evaluate((idx) => { const r = document.querySelectorAll('#grid .card')[idx].getBoundingClientRect(); return { x: Math.floor(r.x + window.scrollX), y: Math.floor(r.y + window.scrollY), width: Math.ceil(r.width) + 1, height: Math.ceil(r.height) + 1 }; }, i);
-          // software-rendered lensed backdrop-filter needs a warm-up frame before it settles
+          // compositor needs a warm-up frame before a backdrop-filter capture settles
           await p.screenshot({ clip: rect, captureBeyondViewport: false });
           await delay(180);
           const b64 = await p.screenshot({ clip: rect, captureBeyondViewport: false, encoding: 'base64' });
@@ -2687,10 +2717,10 @@ async function runGlassChecks() {
     const fails = rows.filter((r) => r.ratio < r.need);
     rows.sort((a, b) => a.ratio - b.ratio);
     audit.g5 = { nodes: rows.length, fails: fails.length, worst: rows.slice(0, 8), all: rows };
-    add('G5', 'Liquid Glass contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer glints (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#EAF0F1 body, #E0E8EA labels, #B4F4F8 accent)', fails.length === 0 && rows.length >= 250,
-      JSON.stringify({ nodes: rows.length, fails: fails.length, worst: rows.slice(0, 6) }), [], 'render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y glints, take the brightest sampled background pixel under each text rect and compare with the computed text colour');
+    add('G5', 'glass card contrast on the real pixels: background-only screenshots of every card at 1440/768/390 under rest + 4 pointer lights (warm-up frame before each sample), brightest sampled background pixel under every visible text box, keeps WCAG AA (4.5:1 body / 3:1 large) for all lifted ink tokens (#EAF0F1 body, #E0E8EA labels, #B4F4F8 accent)', fails.length === 0 && rows.length >= 250,
+      JSON.stringify({ nodes: rows.length, fails: fails.length, worst: rows.slice(0, 6) }), [], 'render each card with children hidden, screenshot its material at rest and with --lg-x/--lg-y lights, take the brightest sampled background pixel under each text rect and compare with the computed text colour');
     if (fails.length) audit.g5.failRows = fails.slice(0, 20);
-  } catch (e) { add('G5', 'Liquid Glass contrast audit', false, 'exception: ' + e.message, [], ''); }
+  } catch (e) { add('G5', 'glass card contrast audit', false, 'exception: ' + e.message, [], ''); }
 
   try { fs.writeFileSync(path.join(EV, 'liquid-glass-audit.json'), JSON.stringify(audit, null, 2)); } catch (e) {}
 }

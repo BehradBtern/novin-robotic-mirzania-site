@@ -180,80 +180,87 @@ Must deliver:
    filters/details, visible focus, heading order h1 -> h2 -> h3, `lang="en"`, meta description,
    theme-color `#17191B`. Linked from the main site, so indexable (no `robots noindex`).
 
-### Liquid Glass course cards (Apple "regular" material, dark tint)
+### Clear glass course cards (the main page's glass material)
 
-The course cards are the one deliberate exception to the quiet flat-panel rule: each card is a
-translucent Liquid Glass pane floating over the animated ASCII stage, tuned against Apple's WWDC25
-Liquid Glass frames (session 219 "Meet Liquid Glass", HIG Materials) as a dark-tinted regular
-material, while every ink token still passes WCAG AA on real pixels.
+The course cards carry the main page's glass: the phone edition's grouped panels in
+`assets/css/mobile.css` (`.m-page` tokens `--m-radius: 22px`, `--m-edge: rgba(255,255,255,0.085)`,
+`--m-highlight: inset 0 1px 0 rgba(255,255,255,0.085)`, `--m-shadow: 0 18px 42px rgba(0,0,0,0.24)`,
+`--m-glass: linear-gradient(180deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.018) 100%)`) at
+card scale, with the masthead Contact pill's teal as the only accent. Clear, neutral, round 22px
+panes over the animated ASCII stage — no refraction zoom, no squircle, no conic specular ring, no
+SVG filter, no external lens image. (The desktop main page has no glass surfaces; its only
+`backdrop-filter` is the lightbox blur.)
 
-- **Why no SVG lens**: the first v1.6.135 build bent the backdrop with `backdrop-filter:
-  url("#lg-lens") …` over an inline `<feDisplacementMap>` + 640×400 map PNG. It matched the look but
-  Chromium rasterises SVG-filtered backdrops on the CPU: on the Intel UHD QA machine the page ran at
-  ~45 fps idle and ~28 fps while pointing (it had measured ~20–23 fps in earlier multi-variant
-  profiling). The SVG filters, map PNG, preload and generator are removed; the lens is now a
-  zoom-and-mask backdrop layer that the compositor handles on the GPU.
-- **Tokens** (`:root` / `.card` in `academy/css/academy.css`): `--card-radius: clamp(26px, 2.9vw,
-  38px)`, `--glass-rim: rgba(255,255,255,0.20)`; on `.card`: `--frost-blur: 14px`,
-  `--lens-blur: 3.6px`, `--lens-inset: 72%`, `--lens-scale: 0.409836` (1 / 2.44),
-  `--lens-radius-k: 2.44`. The featured card overrides `--frost-blur: 16px`, `--lens-inset: 72.5%`,
-  `--lens-scale: 0.408163`, `--lens-radius-k: 2.45` (a bigger surface reads thicker).
-  `corner-shape: squircle` on the card, inherited by `.card__lens`, `.card__tint` and both
-  pseudo-elements; `isolation: isolate` keeps the stack local.
-- **Stack** (all inside `.card`, which itself has no background or backdrop-filter):
-  `.card__lens` (z -3) → `.card__tint` (z -2) → `.card::before` (z -1) → content → `.card::after`
-  (z 1). `courses.js` injects the two `aria-hidden` spans ahead of the card content.
-- **Refracting rim** (`.card__lens`): `position: absolute; inset: calc(-1 * var(--lens-inset));
-  border-radius: calc(var(--card-radius) * var(--lens-radius-k)); transform: scale(var(--lens-scale));
-  transform-origin: 50% 50%`. The layer is 2.44× the card on each axis and is transformed back to
-  the card box, so every pixel shows backdrop from further out, magnified. Backdrop filter:
-  `blur(var(--lens-blur)) saturate(200%) brightness(1.26) contrast(1.15)`. Mask:
-  `radial-gradient(ellipse 50% 50% at 50% 50%, transparent 0%, transparent 68%, rgba(0,0,0,.45) 82%,
-  #000 93%, #000 100%)` — only the outer ring is visible, the centre stays transparent.
-- **Tinted pane** (`.card__tint`): background layers top to bottom: rim-dim gradient
-  (`radial-gradient(ellipse 50% 50% at 50% 50%, rgba(8,23,30,0) 0%, rgba(8,23,30,.015) 64%,
-  rgba(8,23,30,.18) 88%, rgba(7,21,28,.38) 100%)`), cool top-left sheen (`linear-gradient(152deg,
-  rgba(214,246,252,.086) 0%, rgba(126,204,218,.038) 16%, rgba(26,56,66,.011) 38%,
-  rgba(9,25,32,.128) 66%, rgba(6,17,23,.225) 100%)`), and the vertical teal settle
-  (`linear-gradient(180deg, rgba(14,33,40,.150) 0%, rgba(9,23,29,.203) 48%, rgba(7,18,24,.247) 100%)`).
-  Six inset shadows: top/bottom 1.5px highlights, a 1px inner hairline, a top inner glow (22px), a
-  bottom teal inner glow (26px) and a soft teal inner hairline (30px). `.card` keeps four outer
-  contact/ambient drops (longer on the featured card) and hover/focus lifts.
-- **Frosted text well + light**: `.card::before` runs a second blur `blur(var(--frost-blur))
-  saturate(170%) brightness(1.03) contrast(1.06)` masked by `radial-gradient(ellipse 50% 50% at 50%
-  50%, #000 0%, #000 50%, rgba(0,0,0,.66) 62%, rgba(0,0,0,.24) 72%, transparent 80%)`, so the centre
-  frosts while a clear zoom-lensed rim band stays all around the pane. Its background paints the
-  pointer-tracked caustic pool (300px), top-edge scatter, teal bottom bounce and a teal settle veil;
-  resting opacity 0.92 (0.97 when lit). `.card::after` (z-index 1) is the 1px rim: a conic gradient
-  hairline (specular arc top-left, teal bounce below) plus a 340px pointer-tracked hotspot, masked
-  to the ring with `mask-composite: exclude`.
+- **Tokens** (`:root` in `academy/css/academy.css`, copied verbatim from `mobile.css`):
+  `--card-radius: 22px`, `--glass-rim: rgba(255,255,255,0.085)`, `--glass-highlight: inset 0 1px 0
+  rgba(255,255,255,0.085)`, `--glass-shadow: 0 18px 42px rgba(0,0,0,0.24)`, `--glass-fill:
+  linear-gradient(180deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.018) 100%)`. On `.card`:
+  `--lens-blur: 0.7px`, `--lens-veil: linear-gradient(180deg, rgba(20,24,26,0.32) 0%,
+  rgba(14,18,20,0.41) 100%)`. `isolation: isolate` keeps the stack local.
+- **Stack** (inside `.card`, which itself has no background or backdrop-filter): `.card__lens`
+  (z -3) → `.card__tint` (z -2) → `.card::before` (z -1) → content → `.card::after` (z 1).
+  `courses.js` injects the two `aria-hidden` spans ahead of the card content.
+- **Optical layer** (`.card__lens`): `position: absolute; inset: 0; z-index: -3; border-radius:
+  inherit; pointer-events: none`. No transform, no mask — the layer is the card box itself.
+  Background: `var(--lens-veil)`; backdrop-filter: `blur(var(--lens-blur)) saturate(135%)
+  brightness(0.92)` (with the `-webkit-` prefix). This is the only `backdrop-filter` in the
+  stylesheet. The veil is a deliberate, measured departure from the main page (whose panels are
+  unblurred): it keeps the glyphs visible through the pane while dimming the bright field enough for
+  AA on the 11–12px labels.
+- **Glass face** (`.card__tint`): `inset: 0; z-index: -2; border-radius: inherit; pointer-events:
+  none`. Background layers top to bottom: pointer light pool (`radial-gradient(300px circle at
+  var(--lg-x) var(--lg-y), rgba(255,255,255,0.05) 0%, rgba(214,246,252,0.02) 30%,
+  rgba(255,255,255,0) 64%)`), Contact-pill teal corner light (`radial-gradient(110% 72% at 0% 0%,
+  rgba(86,193,201,0.07) 0%, rgba(86,193,201,0.024) 38%, rgba(86,193,201,0) 66%)`) and the main-page
+  white wash (`linear-gradient(180deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.018) 100%)`).
+  No shadow, no bevels.
+- **Top scatter** (`.card::before`): `z-index: -1`; `linear-gradient(180deg, rgba(255,255,255,0.07)
+  0%, rgba(255,255,255,0.018) 13%, rgba(255,255,255,0) 34%)` at opacity 0.75 (1 when `.card--lit`).
+  No backdrop-filter, no mask.
+- **Rim glint** (`.card::after`): `z-index: 1; padding: 1px`; `radial-gradient(260px circle at
+  var(--lg-x) var(--lg-y), rgba(255,255,255,0.46) 0%, rgba(226,248,252,0.16) 26%,
+  rgba(255,255,255,0) 62%)`, masked to the 1px ring with `mask-composite: exclude`.
+- **Card**: `border: 1px solid var(--glass-rim)`, `border-radius: var(--card-radius)`,
+  `box-shadow: var(--glass-highlight), var(--glass-shadow)`; transition on border-color, box-shadow,
+  transform and `--lg-x` / `--lg-y`. Hover (fine pointers): border `rgba(255,255,255,0.22)`,
+  `translateY(-3px)`, shadow `inset 0 1px 0 rgba(255,255,255,0.12), 0 22px 48px rgba(0,0,0,0.30)`.
+  `:focus-within`: border `rgba(206,240,244,0.30)`.
+- **Featured card** (`.card--featured`): same sheet a breath heavier — `--lens-blur: 1px`,
+  `--lens-veil: linear-gradient(180deg, rgba(20,24,26,0.36) 0%, rgba(14,18,20,0.45) 100%)`, border
+  `rgba(255,255,255,0.11)`, shadow `inset 0 1px 0 rgba(255,255,255,0.10), 0 22px 52px
+  rgba(0,0,0,0.28)` (hover: 26px / 58px / 0.32, highlight 0.12); tint teal corner 0.10 → 0.03 → 0.
+- **Dividers**: `.card__meta`, `.card__details`, `.card__enquire` top borders
+  `rgba(255,255,255,0.07)`.
 - **Pointer / focus**: `academy/js/courses.js` delegates `pointermove` / `pointerleave` /
   `pointercancel` on `#grid`, sets `--lg-x` / `--lg-y` (px within the card) and toggles
-  `.card--lit` (which raises `::before` opacity from 0.92 to 0.97), gated by
-  `(hover: hover) and (pointer: fine)` and skipped under `prefers-reduced-motion: reduce`.
-  `--lg-x` / `--lg-y` are registered with `@property` (`<length-percentage>`, `inherits: true`,
-  initial 22% / 2%) and glide over 260ms. Keyboard focus inside a card (`:focus-within`) lights the
-  same material. `clearLit()` runs on every re-render and `pointerleave`.
+  `.card--lit` (which raises `::before` opacity from 0.75 to 1), gated by `(hover: hover) and
+  (pointer: fine)` and skipped under `prefers-reduced-motion: reduce`. `--lg-x` / `--lg-y` are
+  registered with `@property` (`<length-percentage>`, `inherits: true`, initial 22% / 2%) and glide
+  over 260ms. Keyboard focus inside a card (`:focus-within`) lights the same material. `clearLit()`
+  runs on every re-render and `pointerleave`.
 - **Contrast**: cards override `--ink-2: #EAF0F1`, `--ink-3: #E0E8EA` and `--accent: #B4F4F8`
   locally (global tokens untouched). QA check G5 samples the real rendered glass (text children
-  hidden, lens + tint layers kept visible, warm-up frame per sample) at rest and under four
-  pointer-glint positions at 1440 / 768 / 390 and holds every visible text box to 4.5:1 (3:1 large):
-  288 / 288 pass, worst 5.54:1.
-- **Fallbacks**: `@supports not (backdrop-filter…)` → opaque gradient, lens layer neutralised,
-  unmasked quiet `::before`; `prefers-reduced-transparency: reduce` → solid gradient, no blur on
-  lens or `::before`, unmasked `::before` opacity 0.4; `prefers-contrast: more` → `#12171A` solid,
-  lens + tint `display: none`, no blur, `#93B0B5` crisp border, no soft pool, crisp rim;
-  `forced-colors: active` → Canvas / CanvasText, lens + tint + pseudos removed, no blur/shadow;
-  `prefers-reduced-motion: reduce` → no lift, no pointer light.
-- QA: `qa/academy-qa.mjs` checks G1–G5 lock the source contract (including no SVG filter / no lens
-  PNG), computed material, pointer/focus, system fallbacks and the pixel contrast audit; evidence
-  lands in `qa/evidence/academy/liquid-glass-audit.json`. The WWDC25-anchored fidelity rubric
-  (`qa/liquid-glass-fidelity.py`, documented in `qa/liquid-glass-fidelity.md`) measures the rendered
-  material against session 219 frames and scores the final round **94.1 / 100** (threshold 85;
-  metrics in `qa/evidence/academy/liquid-glass-fidelity.json`). Performance A/B:
-  `qa/perf-liquid-glass.mjs` (fresh browser process per variant): before 44.6–45.7 fps idle /
-  26.6–29.5 fps pointer → after 128.5–129.3 fps idle / 58.1–60.3 fps pointer, 114–131 fps wheel
-  scrolling (`qa/evidence/academy/liquid-glass-perf.json`).
+  hidden, lens + tint layers kept visible, warm-up frame per sample) at rest and under four pointer
+  light positions at 1440 / 768 / 390 and holds every visible text box to 4.5:1 (3:1 large):
+  288 / 288 pass, worst 4.94:1 (12px card index over the bright field at rest).
+- **Fallbacks**: `@supports not (backdrop-filter…)` → opaque gradient
+  `linear-gradient(160deg, #232E33 0%, #1B2429 52%, #151B1F 100%)` on `.card`, `.card__lens`
+  `display: none`; `prefers-reduced-transparency: reduce` → solid gradient
+  `linear-gradient(160deg, #222A2E 0%, var(--surface) 46%, #191E21 100%)`, `.card__lens` removed,
+  `.card__tint` reduced to the plain main-page white wash, `.card::before` opacity 0.4, `.card::after`
+  removed; `prefers-contrast: more` → `#12171A` solid, no shadow, `#93B0B5` crisp border, lens + tint
+  + both pseudos `display: none`; `forced-colors: active` → Canvas / CanvasText, layers and pseudos
+  removed, no blur/shadow; `prefers-reduced-motion: reduce` → no lift, no pointer light.
+- QA: `qa/academy-qa.mjs` checks G1–G5 lock the main-page token contract (tokens present verbatim in
+  `assets/css/mobile.css` and copied to `:root`/`.card`; no squircle / conic ring / SVG filter / lens
+  PNG), the computed stack, pointer/focus/reduced-motion, system fallbacks and the pixel contrast
+  audit; evidence lands in `qa/evidence/academy/liquid-glass-audit.json`. The main-page-anchored
+  fidelity rubric (`qa/liquid-glass-fidelity.py`, documented in `qa/liquid-glass-fidelity.md`)
+  compares the rendered pane against the paired raw stage behind it and scores the final round
+  **89.3 / 100** (threshold 85; metrics in `qa/evidence/academy/liquid-glass-fidelity.json`).
+  Performance A/B (`qa/perf-liquid-glass.mjs`, fresh browser process per variant): **142.5 fps idle /
+  137.5 fps pointer / 140–142.8 fps wheel-scrolling**, p95 7.1 ms, 0 long frames (previous zoom-lens
+  material: 128.5 / 60.3 fps).
 
 ## Admin authentication
 

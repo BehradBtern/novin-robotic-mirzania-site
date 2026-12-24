@@ -28,8 +28,9 @@ for (let i = 0; i < args.length; i++) {
 }
 
 /* Isolation variants applied on top of the current tree, to attribute cost:
-   no-lens removes the refracting rim layer (the zoomed backdrop-filter),
-   no-frost removes the frosted text-well backdrop-filter. */
+   no-lens removes the optical layer (.card__lens: the single backdrop-filter
+   + veil), no-frost hides the ::before top-edge scatter (clear glass has no
+   backdrop-filter on ::before; the name is kept for continuity). */
 const VARIANTS = {
   current: {},
   'no-lens': { css: '.card__lens{display:none!important}' },
